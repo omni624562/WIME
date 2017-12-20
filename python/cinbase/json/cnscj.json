@@ -212855,13 +212855,15 @@
         "big5S": 10,
         "bopomofo": 0,
         "cjk": 7593,
+        "cjkCI": 5,
         "cjkCIS": 532,
         "cjkExtA": 6581,
         "cjkExtB": 42709,
         "cjkExtC": 0,
         "cjkExtD": 0,
         "cjkExtE": 0,
-        "cjkOther": 115,
+        "cjkExtF": 0,
+        "cjkOther": 110,
         "phrases": 0,
         "privateuse": 10790,
         "totalchardefs": 82173
@@ -215266,6 +215268,9 @@
         ],
         "cgti": [
             "󻤍"
+        ],
+        "cgtj": [
+            "﨨"
         ],
         "cgtp": [
             "󻤋"
@@ -221612,6 +221617,9 @@
         "grgrr": [
             "󻢼"
         ],
+        "grhne": [
+            "嗀"
+        ],
         "grhu": [
             "󽴴"
         ],
@@ -224523,6 +224531,9 @@
         "hxt": [
             "舁",
             "舁"
+        ],
+        "hxu": [
+            "龜"
         ],
         "hybu": [
             "󽙯"
@@ -231220,6 +231231,9 @@
         "mtub": [
             "󽅛"
         ],
+        "mu": [
+            "兀"
+        ],
         "mua": [
             "󽲃"
         ],
@@ -234625,6 +234639,9 @@
         ],
         "phoh": [
             "󻳠"
+        ],
+        "phpu": [
+            "慨"
         ],
         "phqm": [
             "󼰼"
