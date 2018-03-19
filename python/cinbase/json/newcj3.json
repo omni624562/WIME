@@ -314135,13 +314135,15 @@
         "big5S": 11,
         "bopomofo": 133,
         "cjk": 6011,
+        "cjkCI": 11,
         "cjkCIS": 118,
         "cjkExtA": 4523,
         "cjkExtB": 22357,
         "cjkExtC": 0,
         "cjkExtD": 0,
         "cjkExtE": 0,
-        "cjkOther": 2198,
+        "cjkExtF": 0,
+        "cjkOther": 2187,
         "phrases": 69672,
         "privateuse": 5642,
         "totalchardefs": 140615
@@ -319390,6 +319392,12 @@
         "grbm": [
             "󽓤"
         ],
+        "grhe": [
+            "嗀"
+        ],
+        "grhne": [
+            "嗀"
+        ],
         "grhu": [
             "󽴴"
         ],
@@ -323770,6 +323778,9 @@
         "mtub": [
             "󽅛"
         ],
+        "mu": [
+            "兀"
+        ],
         "muam": [
             "󼯋"
         ],
@@ -325632,6 +325643,9 @@
         ],
         "phoh": [
             "󻳠"
+        ],
+        "phpu": [
+            "慨"
         ],
         "phuk": [
             "󼰫"
