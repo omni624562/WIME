@@ -1564,7 +1564,7 @@ class CinBase:
                 if cbTS.compositionBufferMode:
                     if cbTS.compositionChar != "":
                         if not cbTS.selcandmode:
-                            keyLength = self.calcRemoveStringLength(cbTS)
+                            keyLength = self.shownCompositionLength(cbTS)
                             self.removeCompositionBufferString(cbTS, keyLength, True)
                         self.resetComposition(cbTS)
                         cbTS.keyUsedState = True
@@ -3124,14 +3124,26 @@ class CinBase:
         return ((keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU))
                 and self.isLetterChar(keyEvent.keyCode))
 
-    # 組字中按程式的快捷鍵：組字區模式已選好的字送出，沒打完的字根丟掉，組字結束
+    # 組字區模式下，正在打的那一段在緩衝裡（游標前）佔幾個字。大易符號（＝ 加一個鍵）
+    # 顯示的是「＝」或查到的符號，只有一個字 (見 setOutputString、Backspace)；以前照
+    # 字根名稱算成兩個，Esc 會連前一個已選好的字一起刪掉
+    def shownCompositionLength(self, cbTS):
+        if cbTS.dayisymbolsmode and cbTS.compositionChar != '':
+            return len(cbTS.DayiSymbolString) if len(cbTS.compositionChar) == 1 else 1
+        return self.calcRemoveStringLength(cbTS)
+
+    # 組字中按程式的快捷鍵：組字區裡看得到的字送出，組字結束。Ctrl 符號、大易符號
+    # 顯示的就是符號本身，一起送出；字根、選單標記丟掉 (跟 Esc 一樣)
     def commitForShortcut(self, cbTS):
+        symbolShown = not cbTS.selcandmode and (
+            cbTS.ctrlsymbolsmode or (cbTS.dayisymbolsmode and len(cbTS.compositionChar) > 1))
         if cbTS.compositionBufferMode:
-            # 字根也顯示在組字區裡 (游標前)，跟 Esc 一樣先拿掉
-            if cbTS.compositionChar != '' and not cbTS.selcandmode:
-                self.removeCompositionBufferString(cbTS, self.calcRemoveStringLength(cbTS), True)
+            if cbTS.compositionChar != '' and not cbTS.selcandmode and not symbolShown:
+                self.removeCompositionBufferString(cbTS, self.shownCompositionLength(cbTS), True)
             if cbTS.compositionBufferString != '':
                 cbTS.setCommitString(cbTS.compositionBufferString)
+        elif symbolShown and cbTS.compositionString != '':
+            cbTS.setCommitString(cbTS.compositionString)
         self.resetComposition(cbTS)
         self.resetCompositionBuffer(cbTS)
         cbTS.compositionBufferChar = {}

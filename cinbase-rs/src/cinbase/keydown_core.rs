@@ -705,7 +705,7 @@ impl CbTs {
                 if self.composition_buffer_mode {
                     if !self.composition_char.is_empty() {
                         if !self.selcandmode {
-                            let key_length = self.calc_remove_string_length()?;
+                            let key_length = self.shown_composition_length()?;
                             self.remove_composition_buffer_string(key_length, true);
                         }
                         self.reset_composition();

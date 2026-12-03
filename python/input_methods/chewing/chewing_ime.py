@@ -536,8 +536,10 @@ class ChewingTextService(TextService):
         if self.isComposing():
             # 組字中按 Ctrl/Alt + 字母等是應用程式的快速鍵 (Ctrl+C、Ctrl+Z、Alt+F…)，
             # C++ 端送來的字元不含 Ctrl，以前會被當成注音 ('c' 變成ㄏ)
+            # 但程式的快捷鍵 (Ctrl+V、Ctrl+P、Alt+F) 要先攔下：onKeyDown 先送出打好的字、
+            # 再交給程式 (見 isAppShortcut)，送字要在 onKeyDown 的 edit session 裡做
             if keyEvent.isPrintableChar() and (keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU)):
-                return self.isImeCtrlKey(keyEvent)
+                return self.isImeCtrlKey(keyEvent) or self.isAppShortcut(keyEvent)
             return True
         # --------------   以下都是「沒有」正在輸入中文的狀況   --------------
 
