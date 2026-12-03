@@ -3,7 +3,8 @@
     重新建置內附的新酷音引擎：python\libchewing\chewing.dll 與 data\ 下的詞庫。
 
 .DESCRIPTION
-    來源是 libchewing 子模組（https://codeberg.org/chewing/libchewing.git，tag v0.13.1）
+    來源是 libchewing 子模組（https://github.com/omni624562/libchewing.git 的
+    wime/v0.13.1-trie-fix 分支：上游 v0.13.1 加上損壞使用者詞庫的修正，已送回上游）
     與它的 data 子模組（libchewing-data）。不經過上游的 CMake：它會從 GitHub 下載
     Corrosion，這裡直接用 cargo。
 

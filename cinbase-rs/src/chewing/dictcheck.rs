@@ -8,6 +8,9 @@
 //! caught at all, so a bad file used to take down the settings tool on import,
 //! or the backend -- 大易, 酷倉 and 注音 with it -- every time 新酷音 started.
 //! Found by the user_dictionary fuzz target (fuzz/regressions/user_dictionary).
+//! The libchewing submodule now carries a fix for those two (the
+//! wime/v0.13.1-trie-fix branch of omni624562/libchewing, sent upstream); this
+//! check stays for whatever else a damaged file can do to it.
 //!
 //! check_dictionary() runs `wime-cinbase.exe --check-chewing-dict <file> <syspath>`
 //! (run_check below): that process caps its own memory and lets libchewing read
@@ -106,9 +109,34 @@ fn run_checker(exe: &Path, path: &Path, syspath: &str) -> Result<(), DictError> 
 /// the memory allowed, ends the process otherwise.
 pub fn run_check(path: &Path, syspath: &str) -> i32 {
     limit_own_memory(MEMORY_LIMIT);
+    if crate::env::test_mode() {
+        simulate_failure(path);
+    }
     match count_phrases(path, syspath) {
         Ok(_) => 0,
         Err(_) => EXIT_REFUSED,
+    }
+}
+
+/// WIME_TEST_MODE only: files that fail the check the ways libchewing 0.13.1
+/// did on damaged dictionaries (the fixed libchewing reads those files now, so
+/// tests/test_chewing_damaged_dictionary.py needs its own failures).
+fn simulate_failure(path: &Path) {
+    use std::io::Read;
+    let mut head = [0u8; 16];
+    let n = std::fs::File::open(path).and_then(|mut f| f.read(&mut head)).unwrap_or(0);
+    match &head[..n] {
+        b"WIME-TEST-CRASH\n" => std::process::abort(),
+        b"WIME-TEST-HANG\n\n" => loop {
+            std::thread::sleep(Duration::from_secs(1));
+        },
+        b"WIME-TEST-OOM\n\n\n" => {
+            let mut hog: Vec<Vec<u8>> = Vec::new();
+            loop {
+                hog.push(vec![1u8; 16 * 1024 * 1024]);
+            }
+        }
+        _ => {}
     }
 }
 
