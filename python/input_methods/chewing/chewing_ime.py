@@ -609,6 +609,28 @@ class ChewingTextService(TextService):
             return True
         return bool(chewingConfig.easySymbolsWithCtrl) and self.langMode == CHINESE_MODE
 
+    # 程式的快捷鍵：Ctrl 或 Alt 加英文字母，而且不是輸入法自己用的 Ctrl 鍵
+    def isAppShortcut(self, keyEvent):
+        if not (keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU)):
+            return False
+        return 0x41 <= keyEvent.keyCode <= 0x5A and not self.isImeCtrlKey(keyEvent)
+
+    # 組字中按程式的快捷鍵：打好的字送出，沒打完的注音丟掉，組字結束
+    def commitForShortcut(self):
+        chewingContext = self.chewingContext
+        if self.showCandidates:
+            chewingContext.cand_close()
+        if chewingContext.bopomofo_Check():
+            chewingContext.clean_bopomofo_buf()
+        if chewingContext.buffer_Check():
+            chewingContext.commit_preedit_buf()
+            if chewingContext.commit_Check():
+                self.setCommitString(decodeText(chewingContext.commit_String()))
+        self.clearCompositionState()
+        # 只有注音時組字區裡是一個零寬空白（compositionString 本身是空的）：也要結束
+        self.setCompositionString("")
+        self.setCompositionCursor(0)
+
     # 候選字視窗每一列最多幾個候選字 (送給候選窗的 candPerRow)
     def candidatesPerUiRow(self):
         cfg = chewingConfig
@@ -682,6 +704,12 @@ class ChewingTextService(TextService):
             self.syncComposition()
             if not self.isComposing() and not self.filterKeyDown(keyEvent):
                 return False
+        # 組字中按程式的快捷鍵（Ctrl+V 貼上、Ctrl+P 列印、Alt+F…）：先把打好的字送出，
+        # 再把按鍵交給程式。以前組字留著就交出去，程式把剪貼簿貼在還沒送出的字上，
+        # 或結束組字，打好的字就不見了
+        if self.isComposing() and self.isAppShortcut(keyEvent):
+            self.commitForShortcut()
+            return False
         cfg = chewingConfig
         charCode = keyEvent.charCode
         keyCode = keyEvent.keyCode

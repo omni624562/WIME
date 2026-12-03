@@ -423,6 +423,10 @@ CHEWING_DEFAULT = scenarios(
     ctrl_shift=seq("C+SHIFT a SPACE ESC"),
     # Ctrl and Alt
     ctrl_passthrough=seq("C+a C+c A+a s u 3 C+c A+f C+SPACE ENTER"),
+    # an app shortcut while composing commits what was typed first, then the app
+    # gets the key (it used to paste over the unsent text): a sentence, bopomofo
+    # alone (dropped), a word with its candidates up
+    ctrl_shortcut_while_composing=seq("s u 3 c l 3 C+v SPACE", "s u C+p ENTER", "s u 3 DOWN C+c ESC", "s u 3 A+f ENTER"),
     ctrl_number_adds_phrase=seq("s u 3 c l 3 C+2 ENTER s u 3 c l 3 HOME DOWN ESC ESC"),
     ctrl_delete_phrase=seq("h k 4 g 4 C+2 ESC h k 4 g 4 HOME DOWN C+DEL ESC ESC h k 4 g 4 HOME DOWN C+DEL ESC ESC"),
     ctrl_page_frequency=seq("h k 4 g 4 C+2 ESC h k 4 g 4 HOME DOWN C+PGUP C+PGDN ESC ESC"),

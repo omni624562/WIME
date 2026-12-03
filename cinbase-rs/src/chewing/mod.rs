@@ -535,6 +535,41 @@ impl ChewingService {
         cfg_truthy("easySymbolsWithCtrl") && self.lang_mode == CHINESE_MODE
     }
 
+    /// CI: isAppShortcut -- Ctrl or Alt with a letter, not one of the IME's own Ctrl keys
+    fn is_app_shortcut(&self, ev: &KeyEvent) -> bool {
+        if !(ev.is_key_down(VK_CONTROL) || ev.is_key_down(VK_MENU)) {
+            return false;
+        }
+        (0x41..=0x5A).contains(&ev.key_code) && !self.is_ime_ctrl_key(ev)
+    }
+
+    /// CI: commitForShortcut -- what was typed is committed, unfinished
+    /// bopomofo dropped, the composition ended
+    fn commit_for_shortcut(&mut self) {
+        let show = self.ts.show_candidates;
+        let ctx = self.ctx();
+        if show {
+            ctx.cand_close();
+        }
+        if ctx.bopomofo_check() {
+            ctx.clean_bopomofo_buf();
+        }
+        let mut commit = None;
+        if ctx.buffer_check() {
+            ctx.commit_preedit_buf();
+            if ctx.commit_check() {
+                commit = Some(ctx.commit_string());
+            }
+        }
+        if let Some(commit) = commit {
+            self.ts.set_commit_string(&commit);
+        }
+        self.clear_composition_state();
+        // only bopomofo: the composition holds a zero-width space (compositionString is empty)
+        self.ts.set_composition_string("");
+        self.ts.set_composition_cursor(0);
+    }
+
     /// CI:613 candidatesPerUiRow
     fn candidates_per_ui_row(&self) -> Value {
         if cfg_value("candidateLayout") == json!("vertical") {
@@ -819,6 +854,13 @@ impl Service for ChewingService {
             if !self.ts.is_composing() && !crate::cinbase::pyutil::py_truthy(&self.filter_key_down(ev)?) {
                 return Ok(json!(false));
             }
+        }
+        // CI: 組字中按程式的快捷鍵（Ctrl+V 貼上、Ctrl+P 列印、Alt+F…）：先把打好的字
+        // 送出，再把按鍵交給程式。以前組字留著就交出去，程式把剪貼簿貼在還沒送出的
+        // 字上，或結束組字，打好的字就不見了
+        if self.ts.is_composing() && self.is_app_shortcut(ev) {
+            self.commit_for_shortcut();
+            return Ok(json!(false));
         }
         let mut char_code = ev.char_code as i32;
         let key_code = ev.key_code;
