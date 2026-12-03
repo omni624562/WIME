@@ -462,12 +462,17 @@ class CinBase:
             cbTS.setShowCandidates(False)
             return False
 
-        # 組字中（打了字根還沒選字）按 Ctrl/Alt 快捷鍵（Ctrl+V、Ctrl+Z）：交給應用程式，
-        # 字根和候選窗留著。以前一律攔下，快捷鍵被吃掉，貼上沒有反應
+        # 組字中按 Ctrl/Alt 快捷鍵：交給應用程式。Ctrl/Alt 加英文字母（Ctrl+V 貼上、
+        # Ctrl+P 列印、Alt+F）先送出組字區看得到的字（見 commitForShortcut）：以前
+        # 組字留著就交出去，程式把剪貼簿貼在還沒送出的字上，或結束組字，打好的字就
+        # 不見了。C++ 端在這個按鍵的 edit session 裡先送字，再把按鍵交給程式；不能
+        # 回 True 改在 onKeyDown 送字，攔下的按鍵回不去程式 (CUAS 變成 VK_PROCESSKEY)
         if ((cbTS.isComposing() or cbTS.showCandidates)
                 and (keyEvent.isKeyDown(VK_MENU) or keyEvent.isKeyDown(VK_CONTROL))
                 and not (keyEvent.isKeyDown(VK_CONTROL) and self.isCtrlSymbolsChar(keyEvent.keyCode)
                          and cbTS.langMode == CHINESE_MODE)):
+            if self.isAppShortcut(cbTS, keyEvent):
+                self.commitForShortcut(cbTS)
             return False
 
         # 使用者開始輸入，還沒送出前的編輯區內容稱 composition string
@@ -1556,7 +1561,7 @@ class CinBase:
                 if cbTS.compositionBufferMode:
                     if cbTS.compositionChar != "":
                         if not cbTS.selcandmode:
-                            keyLength = self.calcRemoveStringLength(cbTS)
+                            keyLength = self.shownCompositionLength(cbTS)
                             self.removeCompositionBufferString(cbTS, keyLength, True)
                         self.resetComposition(cbTS)
                         cbTS.keyUsedState = True
@@ -3110,6 +3115,40 @@ class CinBase:
     # 判斷字母鍵?
     def isLetterChar(self, keyCode):
         return keyCode >= 0x41 and keyCode <= 0x5A
+
+    # 程式的快捷鍵：Ctrl 或 Alt 加英文字母
+    def isAppShortcut(self, cbTS, keyEvent):
+        return ((keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU))
+                and self.isLetterChar(keyEvent.keyCode))
+
+    # 組字區模式下，正在打的那一段在緩衝裡（游標前）佔幾個字。大易符號（＝ 加一個鍵）
+    # 顯示的是「＝」或查到的符號，只有一個字 (見 setOutputString、Backspace)；以前照
+    # 字根名稱算成兩個，Esc 會連前一個已選好的字一起刪掉
+    def shownCompositionLength(self, cbTS):
+        if cbTS.dayisymbolsmode and cbTS.compositionChar != '':
+            return len(cbTS.DayiSymbolString) if len(cbTS.compositionChar) == 1 else 1
+        return self.calcRemoveStringLength(cbTS)
+
+    # 組字中按程式的快捷鍵：組字區裡看得到的字送出，組字結束。Ctrl 符號、大易符號
+    # 顯示的就是符號本身，一起送出；字根、選單標記丟掉 (跟 Esc 一樣)
+    def commitForShortcut(self, cbTS):
+        symbolShown = not cbTS.selcandmode and (
+            cbTS.ctrlsymbolsmode or (cbTS.dayisymbolsmode and len(cbTS.compositionChar) > 1))
+        if cbTS.compositionBufferMode:
+            if cbTS.compositionChar != '' and not cbTS.selcandmode and not symbolShown:
+                self.removeCompositionBufferString(cbTS, self.shownCompositionLength(cbTS), True)
+            if cbTS.compositionBufferString != '':
+                cbTS.setCommitString(cbTS.compositionBufferString)
+        elif symbolShown and cbTS.compositionString != '':
+            cbTS.setCommitString(cbTS.compositionString)
+        self.resetComposition(cbTS)
+        self.resetCompositionBuffer(cbTS)
+        cbTS.compositionBufferChar = {}
+        cbTS.tempEnglishMode = False
+        cbTS.phrasemode = False
+        cbTS.isShowPhraseCandidates = False
+        cbTS.setCompositionString('')
+        cbTS.setCompositionCursor(0)
 
     # 判斷符號及數字字元?
     def isSymbolsAndNumberChar(self, char):

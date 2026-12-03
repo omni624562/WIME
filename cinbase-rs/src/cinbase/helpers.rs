@@ -225,6 +225,51 @@ impl CbTs {
         (0x41..=0x5A).contains(&key_code)
     }
 
+    // CB: isAppShortcut -- Ctrl or Alt with a letter
+    pub fn is_app_shortcut(&self, key_event: &KeyEvent) -> bool {
+        (key_event.is_key_down(VK_CONTROL) || key_event.is_key_down(VK_MENU)) && self.is_letter_char(key_event.key_code)
+    }
+
+    // CB: shownCompositionLength -- the characters the composition being typed
+    // takes in the buffer (before the cursor): a 大易 symbol (= and a key) shows
+    // 「＝」 or the symbol found, one character
+    pub fn shown_composition_length(&self) -> Result<i64, String> {
+        if self.dayisymbolsmode && !self.composition_char.is_empty() {
+            return Ok(if py_len(&self.composition_char) == 1 { py_len(&self.dayi_symbol_string) } else { 1 });
+        }
+        self.calc_remove_string_length()
+    }
+
+    // CB: commitForShortcut -- what the composition shows is committed, the
+    // composition ended. A Ctrl symbol or 大易 symbol shows the symbol itself and
+    // goes too; roots and menu marks are dropped (as Esc does)
+    pub fn commit_for_shortcut(&mut self) -> Result<(), String> {
+        let symbol_shown =
+            !self.selcandmode && (self.ctrlsymbolsmode || (self.dayisymbolsmode && py_len(&self.composition_char) > 1));
+        if self.composition_buffer_mode {
+            if !self.composition_char.is_empty() && !self.selcandmode && !symbol_shown {
+                let n = self.shown_composition_length()?;
+                self.remove_composition_buffer_string(n, true);
+            }
+            if !self.composition_buffer_string.is_empty() {
+                let s = self.composition_buffer_string.clone();
+                self.set_commit_string(&s);
+            }
+        } else if symbol_shown && !self.ts.composition_string.is_empty() {
+            let s = self.ts.composition_string.clone();
+            self.set_commit_string(&s);
+        }
+        self.reset_composition();
+        self.reset_composition_buffer();
+        self.composition_buffer_char = IndexMap::new();
+        self.temp_english_mode = false;
+        self.phrasemode = false;
+        self.is_show_phrase_candidates = false;
+        self.set_composition_string("");
+        self.set_composition_cursor(0);
+        Ok(())
+    }
+
     // CB:3100 isSymbolsAndNumberChar(char): ord() of a one-char string
     pub fn is_symbols_and_number_char(&self, ch: &str) -> Result<bool, String> {
         let mut it = ch.chars();

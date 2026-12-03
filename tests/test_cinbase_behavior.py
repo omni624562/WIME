@@ -224,19 +224,48 @@ class PhraseListTests(unittest.TestCase):
         self.assertIs(reply.get("showCandidates"), False)
         self.assertFalse(service.phrasemode)
 
-    def test_app_shortcut_while_composing_keeps_the_roots(self):
+    def test_app_shortcut_while_composing_ends_the_composition(self):
+        # Ctrl+V while composing used to go to the application with the roots
+        # still there: the application pasted over the composition or ended it,
+        # and the typed text was lost. The roots are dropped (nothing chosen yet)
+        # and the composition ends in filterKeyDown, which lets the key through: a
+        # key answered as eaten never reaches the application (CUAS turns it into
+        # VK_PROCESSKEY), so the C++ side applies the reply in this key's edit
+        # session and hands the key on
         for ime in ("chedayi", "checj"):
             with self.subTest(ime=ime):
                 service = h.make_service(ime)
                 h.type_keys(service, ["a", "b"])
-                candidates = list(service.candidateList)
-                self.assertTrue(candidates)
+                self.assertTrue(service.candidateList)
                 reply = h._send(service, "filterKeyDown", h.key_event("v", ctrl=True), "Ctrl+V")
-                self.assertFalse(reply.get("return"))
-                self.assertEqual(service.compositionChar, "ab")
-                self.assertTrue(service.showCandidates)
-                commits, _ = h.type_keys(service, ["SPACE"])
-                self.assertEqual(commits, [candidates[0]])
+                self.assertIs(reply.get("return"), False)     # the application gets Ctrl+V
+                self.assertNotIn("commitString", reply)
+                self.assertEqual(reply.get("compositionString"), "")
+                self.assertEqual(service.compositionChar, "")
+                self.assertFalse(service.showCandidates)
+                commits, _ = h.type_keys(service, ["a", "SPACE"])
+                self.assertEqual(len(commits), 1)
+
+    def test_ctrl_arrow_while_composing_keeps_the_roots(self):
+        # only Ctrl/Alt with a letter ends the composition
+        service = h.make_service("chedayi")
+        h.type_keys(service, ["a", "b"])
+        reply = h._send(service, "filterKeyDown", h.key_event("LEFT", ctrl=True), "Ctrl+Left")
+        self.assertFalse(reply.get("return"))
+        self.assertEqual(service.compositionChar, "ab")
+
+    def test_app_shortcut_in_buffer_mode_commits_the_chosen_characters(self):
+        # 組字區模式: the characters already chosen are committed, the roots typed
+        # after them dropped
+        service = h.make_service("chedayi", compositionBufferMode=True)
+        h.type_keys(service, ["x", "SPACE", "a", "SPACE", "b"])
+        self.assertEqual(service.compositionBufferString[:2], "水人")
+        reply = h._send(service, "filterKeyDown", h.key_event("v", ctrl=True), "Ctrl+V")
+        self.assertIs(reply.get("return"), False)
+        self.assertEqual(reply.get("commitString"), "水人")
+        self.assertEqual(reply.get("compositionString"), "")
+        self.assertEqual(service.compositionBufferString, "")
+        self.assertFalse(service.isComposing())
 
 
 @h.requires_tables

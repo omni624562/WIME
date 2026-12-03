@@ -41,8 +41,9 @@ class KeyEventTests(unittest.TestCase):
         big = keys.key_event("a", "S")
         self.assertEqual(big["charCode"], ord("A"))
         self.assertEqual(big["keyStates"][str(keys.VK_LSHIFT)], 0x80)
-        self.assertEqual(keys.key_event("a", "C")["charCode"], 1)
-        self.assertEqual(keys.key_event("a", "A")["charCode"], 0)
+        # what libIME2 sends: ToAscii with Ctrl cleared (KeyEvent.cpp)
+        self.assertEqual(keys.key_event("a", "C")["charCode"], ord("a"))
+        self.assertEqual(keys.key_event("a", "A")["charCode"], ord("a"))
 
     def test_shift_alone_carries_its_side(self):
         left, right = keys.key_event("SHIFT"), keys.key_event("SHIFT", "R")

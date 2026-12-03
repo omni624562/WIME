@@ -76,10 +76,11 @@ def key_event(key, mods="", down=True):
             shift = shift or key in SHIFTED_SYMBOLS
         else:
             raise ValueError("unknown key %r" % (key,))
-        if ctrl and key.isascii() and key.isalpha():
-            char_code = ord(key.upper()) - 0x40     # Ctrl+A -> 0x01
-    if alt:
-        char_code = 0
+        # Ctrl and Alt leave the character as it is: libIME2 KeyEvent.cpp calls
+        # ToAscii with Ctrl cleared (Ctrl+V -> 'v'), and Alt does not change it
+        # (Alt+F -> 'f'). Measured with ToAscii on Windows 11; this used to send
+        # Ctrl+A as 0x01 and Alt+x as 0, so a backend that let a printable
+        # Ctrl+letter through never met one here
     states = {str(VK_NUMLOCK): 0x01}
     if down:
         states[str(key_code)] = 0x80

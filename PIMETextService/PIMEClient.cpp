@@ -370,6 +370,8 @@ Client::Client(TextService* service, REFIID langProfileGuid):
 }
 
 Client::~Client(void) {
+	if (keyReplayWindow_ != nullptr)
+		::DestroyWindow(keyReplayWindow_);
 	closeRpcConnection();
 	resetTextServiceState();
 	LangBarButton::clearIconCache();
@@ -1035,9 +1037,49 @@ bool Client::filterKeyDown(Ime::KeyEvent& keyEvent) {
 	json req = createRpcRequest("filterKeyDown");
 	addKeyEventToRpcRequest(req, keyEvent);
 
+	// The same key filtered again before onKeyDown(): CUAS calls OnTestKeyDown and
+	// OnKeyDown with different repeat counts in lParam, so libIME2 does not reuse
+	// its cached answer. Still eaten, the reply waits for onKeyDown()
+	if (hasPendingKeyReply_) {
+		if (isPendingKey(keyEvent))
+			return true;
+		hasPendingKeyReply_ = false;
+	}
 	json ret;
 	callKeyRpcMethod(req, ret);
-	if (handleRpcResponse(ret)) {
+	// A key the backend lets through after committing the composition (Ctrl+V,
+	// Ctrl+P while composing): the application must get the key after the commit.
+	// - Answering "not eaten" and committing in this key's edit session puts the
+	//   commit in the document, but an application going through CUAS (Edit,
+	//   RichEdit controls) gets it as IME messages handled after the key: Ctrl+V
+	//   pasted before the committed text.
+	// - Answering "eaten" and committing in onKeyDown() loses the key: CUAS has
+	//   made it VK_PROCESSKEY, onKeyDown() returning false does not bring it back.
+	// So the key is eaten, onKeyDown() applies this reply and posts the key to the
+	// focus window again: a posted message comes after the IME messages of the
+	// commit, and before the input still queued (the key up of V, Ctrl). The key
+	// comes back through filterKeyDown(), which lets it through: nothing is being
+	// composed any more. Without a focus window (immersive apps) the commit is
+	// applied in this key's edit session instead and the key goes on as it is.
+	bool handled = false;
+	bool applied = false;
+	if (ret.is_object() && isTrueMember(ret, "success") && !isTrueMember(ret, "return")
+		&& (isNonEmptyStringMember(ret, "commitString")
+			|| (isEmptyStringMember(ret, "compositionString") && textService_->isComposing()))) {
+		if (::GetFocus() != nullptr && !textService_->isImmersive()) {
+			pendingKeyReply_ = std::move(ret);
+			pendingKeyCode_ = keyEvent.keyCode();
+			pendingKeyLParam_ = keyEvent.lParam();
+			hasPendingKeyReply_ = true;
+			return true;
+		}
+		applied = textService_->runFilterKeyEditSession([&](Ime::EditSession* session) {
+			handled = handleRpcResponse(ret, session);
+		});
+	}
+	if (!applied)
+		handled = handleRpcResponse(ret);
+	if (handled) {
 		bool eaten = isTrueMember(ret, "return");
 		// The key goes to the app (Esc, Enter, Backspace, arrows, a Shift tap
 		// switching to English...): a message window left up while nothing is
@@ -1051,7 +1093,72 @@ bool Client::filterKeyDown(Ime::KeyEvent& keyEvent) {
 	return shouldHoldKeyWhenBackendUnavailable(keyEvent);
 }
 
+// Posts the key filterKeyDown() took back to the application, after the commit.
+// CUAS (Edit, RichEdit controls) turns the commit into IME messages posted after
+// onKeyDown() returns: a key posted from onKeyDown() still comes before them and
+// Ctrl+V pastes in front of the committed text. So a message to a window of ours
+// first; when it comes, the IME messages are queued, and the key posted then
+// comes after them. Posted messages come before queued input, so the key still
+// arrives before the key up of V and of Ctrl. Returns false when the key had to
+// be posted at once (no window).
+static const UINT WM_PIME_REPLAY_KEY = WM_APP + 0x51;
+
+LRESULT CALLBACK Client::keyReplayWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+	if (msg == WM_PIME_REPLAY_KEY) {
+		auto client = reinterpret_cast<Client*>(::GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+		if (client != nullptr && client->replayKeyPending_) {
+			client->replayKeyPending_ = false;
+			::PostMessageW(client->replayTarget_, client->replayMessage_, client->replayWParam_, client->replayLParam_);
+		}
+		return 0;
+	}
+	return ::DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+bool Client::postKeyAfterCommit(HWND target, UINT message, WPARAM wParam, LPARAM lParam) {
+	if (keyReplayWindow_ == nullptr) {
+		// a message-only window; its procedure is ours, no class to register
+		keyReplayWindow_ = ::CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
+		if (keyReplayWindow_ != nullptr) {
+			::SetWindowLongPtrW(keyReplayWindow_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+			::SetWindowLongPtrW(keyReplayWindow_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&Client::keyReplayWindowProc));
+		}
+	}
+	replayTarget_ = target;
+	replayMessage_ = message;
+	replayWParam_ = wParam;
+	replayLParam_ = lParam;
+	replayKeyPending_ = true;
+	if (keyReplayWindow_ != nullptr && ::PostMessageW(keyReplayWindow_, WM_PIME_REPLAY_KEY, 0, 0))
+		return true;
+	replayKeyPending_ = false;
+	::PostMessageW(target, message, wParam, lParam);
+	return false;
+}
+
+// the key filterKeyDown() took to commit first: same key, same lParam apart
+// from the repeat count (bits 0-15)
+bool Client::isPendingKey(Ime::KeyEvent& keyEvent) const {
+	return pendingKeyCode_ == keyEvent.keyCode()
+		&& (pendingKeyLParam_ & ~LPARAM(0xFFFF)) == (keyEvent.lParam() & ~LPARAM(0xFFFF));
+}
+
 bool Client::onKeyDown(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
+	// the key filterKeyDown() took to commit before the application gets it
+	if (hasPendingKeyReply_) {
+		hasPendingKeyReply_ = false;
+		json reply = std::move(pendingKeyReply_);
+		if (isPendingKey(keyEvent)) {
+			handleRpcResponse(reply, session);
+			HWND focus = ::GetFocus();
+			if (focus == nullptr)
+				return false;
+			// lParam bit 29: Alt is down, the key came as WM_SYSKEYDOWN
+			const bool alt = (keyEvent.lParam() & (1 << 29)) != 0;
+			postKeyAfterCommit(focus, alt ? WM_SYSKEYDOWN : WM_KEYDOWN, keyEvent.keyCode(), keyEvent.lParam());
+			return true;
+		}
+	}
 	json req = createRpcRequest("onKeyDown");
 	addKeyEventToRpcRequest(req, keyEvent);
 

@@ -1093,18 +1093,185 @@
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 15, "success": true}, "scenario": "ctrl_passthrough", "step": "5:3"}
 {"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 16, "showCandidates": false, "success": true}, "scenario": "ctrl_passthrough", "step": "5:3"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 17, "success": true}, "scenario": "ctrl_passthrough", "step": "5:3"}
-{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 18, "success": true}, "scenario": "ctrl_passthrough", "step": "6:C+c"}
-{"method": "onKeyDown", "reply": {"return": false, "seqNum": 19, "success": true}, "scenario": "ctrl_passthrough", "step": "6:C+c"}
-{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 20, "success": true}, "scenario": "ctrl_passthrough", "step": "6:C+c"}
-{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 21, "success": true}, "scenario": "ctrl_passthrough", "step": "7:A+f"}
-{"method": "onKeyDown", "reply": {"return": false, "seqNum": 22, "success": true}, "scenario": "ctrl_passthrough", "step": "7:A+f"}
-{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 23, "success": true}, "scenario": "ctrl_passthrough", "step": "7:A+f"}
-{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 24, "success": true}, "scenario": "ctrl_passthrough", "step": "8:C+SPACE"}
-{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 25, "success": true}, "scenario": "ctrl_passthrough", "step": "8:C+SPACE"}
-{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 26, "success": true}, "scenario": "ctrl_passthrough", "step": "9:ENTER"}
-{"method": "onKeyDown", "reply": {"commitString": "擬", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 27, "success": true}, "scenario": "ctrl_passthrough", "step": "9:ENTER"}
-{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 28, "success": true}, "scenario": "ctrl_passthrough", "step": "9:ENTER"}
-{"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "seqNum": 29, "success": true}, "scenario": "ctrl_passthrough", "step": "deactivate"}
+{"method": "filterKeyDown", "reply": {"commitString": "擬", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 18, "success": true}, "scenario": "ctrl_passthrough", "step": "6:C+c"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 19, "success": true}, "scenario": "ctrl_passthrough", "step": "6:C+c"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 20, "success": true}, "scenario": "ctrl_passthrough", "step": "7:A+f"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 21, "success": true}, "scenario": "ctrl_passthrough", "step": "7:A+f"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 22, "success": true}, "scenario": "ctrl_passthrough", "step": "8:C+SPACE"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 23, "success": true}, "scenario": "ctrl_passthrough", "step": "8:C+SPACE"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 24, "success": true}, "scenario": "ctrl_passthrough", "step": "9:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 25, "success": true}, "scenario": "ctrl_passthrough", "step": "9:ENTER"}
+{"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "seqNum": 26, "success": true}, "scenario": "ctrl_passthrough", "step": "deactivate"}
+{"method": "init", "reply": {"seqNum": 1, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "init"}
+{"method": "onActivate", "reply": {"addButton": [{"commandId": 1, "icon": "traC.ico", "id": "switch-lang", "tooltip": "中英文切換"}, {"commandId": 2, "icon": "half.ico", "id": "switch-shape", "tooltip": "全形/半形切換"}, {"icon": "config.ico", "id": "settings", "tooltip": "設定", "type": "menu"}, {"commandId": 4, "icon": "traC.ico", "id": "windows-mode-icon", "tooltip": "新酷音：中文、半形（按一下切換中英文）"}], "addPreservedKey": [{"guid": "{f1dae0fb-8091-44a7-8a0c-3082a1515447}", "keyCode": 32, "modifiers": 4}], "customizeUI": {"candFontName": "Microsoft JhengHei", "candFontSize": 16, "candPerRow": 6, "candUseCursor": true, "candidateColors": {}, "candidateEdgeAvoidance": true, "candidateHeaderStyle": "accent", "candidateKeyStyle": "word-first", "candidateLayout": "horizontal", "candidateMaxWidth": 340, "candidateMessageStyle": "badge", "candidateMinWidth": 286, "candidateOpacity": 100, "candidatePerRow": 6, "candidatePositionMode": 0, "candidateStableWidth": true, "candidateStyle": {"borderRadius": 6, "contentMargin": 6, "textMargin": 4}, "candidateTheme": "Light", "candidateWrapToMaxWidth": true}, "openKeyboard": true, "seqNum": 2, "setSelKeys": "1234567890", "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "activate"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 3, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "0:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 4, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "0:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 5, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "0:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 6, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "1:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 7, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "1:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 8, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "1:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 9, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "2:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 10, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "2:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 11, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "2:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 12, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "3:c"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄏ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 13, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "3:c"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 14, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "3:c"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 15, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "4:l"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄏㄠ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 16, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "4:l"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 17, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "4:l"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 18, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "5:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 2, "compositionString": "你郝", "return": true, "seqNum": 19, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "5:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 20, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "5:3"}
+{"method": "filterKeyDown", "reply": {"commitString": "你郝", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 21, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "6:C+v"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 22, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "6:C+v"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 23, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "7:SPACE"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 24, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "7:SPACE"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 25, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "8:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 26, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "8:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 27, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "8:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 28, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "9:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 29, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "9:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 30, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "9:u"}
+{"method": "filterKeyDown", "reply": {"candidateCursor": 0, "candidateList": [], "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 31, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "10:C+p"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 32, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "10:C+p"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 33, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "11:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 34, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "11:ENTER"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 35, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "12:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 36, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "12:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 37, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "12:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 38, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "13:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 39, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "13:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 40, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "13:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 41, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "14:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 42, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "14:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 43, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "14:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 44, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "15:DOWN"}
+{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "新酷音", "candidateList": ["你", "妳", "擬", "禰", "儗", "旎", "昵", "坭", "柅"], "candidatePageInfo": "1/4", "compositionCursor": 0, "compositionString": "擬", "return": true, "seqNum": 45, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "15:DOWN"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 46, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "15:DOWN"}
+{"method": "filterKeyDown", "reply": {"candidateCursor": 0, "candidateList": [], "commitString": "擬", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 47, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "16:C+c"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 48, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "16:C+c"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 49, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "17:ESC"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 50, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "17:ESC"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 51, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "18:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 52, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "18:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 53, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "18:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 54, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "19:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 55, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "19:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 56, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "19:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 57, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "20:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 58, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "20:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 59, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "20:3"}
+{"method": "filterKeyDown", "reply": {"commitString": "擬", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 60, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "21:A+f"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 61, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "21:A+f"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 62, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "22:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 63, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "22:ENTER"}
+{"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "seqNum": 64, "success": true}, "scenario": "ctrl_shortcut_while_composing", "step": "deactivate"}
+{"method": "init", "reply": {"seqNum": 1, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "init"}
+{"method": "onActivate", "reply": {"addButton": [{"commandId": 1, "icon": "traC.ico", "id": "switch-lang", "tooltip": "中英文切換"}, {"commandId": 2, "icon": "half.ico", "id": "switch-shape", "tooltip": "全形/半形切換"}, {"icon": "config.ico", "id": "settings", "tooltip": "設定", "type": "menu"}, {"commandId": 4, "icon": "traC.ico", "id": "windows-mode-icon", "tooltip": "新酷音：中文、半形（按一下切換中英文）"}], "addPreservedKey": [{"guid": "{f1dae0fb-8091-44a7-8a0c-3082a1515447}", "keyCode": 32, "modifiers": 4}], "customizeUI": {"candFontName": "Microsoft JhengHei", "candFontSize": 16, "candPerRow": 6, "candUseCursor": true, "candidateColors": {}, "candidateEdgeAvoidance": true, "candidateHeaderStyle": "accent", "candidateKeyStyle": "word-first", "candidateLayout": "horizontal", "candidateMaxWidth": 340, "candidateMessageStyle": "badge", "candidateMinWidth": 286, "candidateOpacity": 100, "candidatePerRow": 6, "candidatePositionMode": 0, "candidateStableWidth": true, "candidateStyle": {"borderRadius": 6, "contentMargin": 6, "textMargin": 4}, "candidateTheme": "Light", "candidateWrapToMaxWidth": true}, "openKeyboard": true, "seqNum": 2, "setSelKeys": "1234567890", "success": true}, "scenario": "ctrl_shortcut_edges", "step": "activate"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 3, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "0:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 4, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "0:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 5, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "0:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 6, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "1:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 7, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "1:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 8, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "1:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 9, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "2:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 10, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "2:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 11, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "2:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 12, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "3:c"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄏ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 13, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "3:c"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 14, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "3:c"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 15, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "4:l"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄏㄠ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 16, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "4:l"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 17, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "4:l"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 18, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "5:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 2, "compositionString": "你郝", "return": true, "seqNum": 19, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "5:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 20, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "5:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 21, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "6:x"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄌ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 2, "compositionString": "你郝", "return": true, "seqNum": 22, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "6:x"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 23, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "6:x"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 24, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "7:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄌㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 2, "compositionString": "你郝", "return": true, "seqNum": 25, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "7:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 26, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "7:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 27, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "8:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 3, "compositionString": "你郝裡", "return": true, "seqNum": 28, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "8:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 29, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "8:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 30, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "9:LEFT"}
+{"method": "onKeyDown", "reply": {"compositionCursor": 2, "compositionString": "你郝裡", "return": true, "seqNum": 31, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "9:LEFT"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 32, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "9:LEFT"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 33, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "10:LEFT"}
+{"method": "onKeyDown", "reply": {"compositionCursor": 1, "compositionString": "你郝裡", "return": true, "seqNum": 34, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "10:LEFT"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 35, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "10:LEFT"}
+{"method": "filterKeyDown", "reply": {"commitString": "你郝裡", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 36, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "11:C+v"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 37, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "11:C+v"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 38, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "12:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 39, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "12:ENTER"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 40, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "13:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 41, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "13:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 42, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "13:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 43, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "14:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 44, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "14:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 45, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "14:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 46, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "15:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 47, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "15:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 48, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "15:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 49, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "16:SHIFT"}
+{"method": "onKeyDown", "reply": {"return": false, "seqNum": 50, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "16:SHIFT"}
+{"method": "filterKeyUp", "reply": {"changeButton": [{"icon": "eng.ico", "id": "switch-lang"}, {"icon": "eng.ico", "id": "windows-mode-icon", "tooltip": "新酷音：英文、半形（按一下切換中英文）"}], "return": false, "seqNum": 51, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "16:SHIFT"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 52, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "17:a"}
+{"method": "onKeyDown", "reply": {"compositionCursor": 2, "compositionString": "擬a", "return": true, "seqNum": 53, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "17:a"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 54, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "17:a"}
+{"method": "filterKeyDown", "reply": {"commitString": "擬a", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 55, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "18:C+v"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 56, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "18:C+v"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 57, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "19:SHIFT"}
+{"method": "filterKeyUp", "reply": {"changeButton": [{"icon": "traC.ico", "id": "switch-lang"}, {"icon": "traC.ico", "id": "windows-mode-icon", "tooltip": "新酷音：中文、半形（按一下切換中英文）"}], "return": false, "seqNum": 58, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "19:SHIFT"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 59, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "20:`"}
+{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "新酷音", "candidateList": ["⋯", "※", "常用符號", "左右括號", "上下括號", "希臘字母", "數學符號", "特殊圖形", "Unicode"], "candidatePageInfo": "1/3", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 60, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "20:`"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 61, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "20:`"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 62, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "21:1"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "⋯", "return": true, "seqNum": 63, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "21:1"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 64, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "21:1"}
+{"method": "filterKeyDown", "reply": {"commitString": "⋯", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 65, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "22:C+v"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 66, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "22:C+v"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 67, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "23:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 68, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "23:ENTER"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 69, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "24:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 70, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "24:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 71, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "24:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 72, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "25:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 73, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "25:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 74, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "25:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 75, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "26:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 76, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "26:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 77, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "26:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 78, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "27:c"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄏ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 79, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "27:c"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 80, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "27:c"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 81, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "28:l"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄏㄠ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 82, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "28:l"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 83, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "28:l"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 84, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "29:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 2, "compositionString": "你郝", "return": true, "seqNum": 85, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "29:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 86, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "29:3"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 87, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "30:C+2"}
+{"method": "onKeyDown", "reply": {"compositionCursor": 2, "compositionString": "你郝", "return": true, "seqNum": 88, "showMessage": {"duration": 2, "message": "已有：你郝"}, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "30:C+2"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 89, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "30:C+2"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 90, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "31:ENTER"}
+{"method": "onKeyDown", "reply": {"commitString": "你郝", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 91, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "31:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 92, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "31:ENTER"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 93, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "32:s"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 94, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "32:s"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 95, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "32:s"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 96, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "33:u"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "新酷音 ㄋㄧ", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "​", "return": true, "seqNum": 97, "showCandidates": true, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "33:u"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 98, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "33:u"}
+{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 99, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "34:3"}
+{"method": "onKeyDown", "reply": {"candidateList": [], "compositionCursor": 1, "compositionString": "擬", "return": true, "seqNum": 100, "showCandidates": false, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "34:3"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 101, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "34:3"}
+{"method": "filterKeyDown", "reply": {"commitString": "擬", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 102, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "35:SC+v"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 103, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "35:SC+v"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 104, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "36:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 105, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "36:ENTER"}
+{"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "seqNum": 106, "success": true}, "scenario": "ctrl_shortcut_edges", "step": "deactivate"}
 {"method": "init", "reply": {"seqNum": 1, "success": true}, "scenario": "ctrl_number_adds_phrase", "step": "init"}
 {"method": "onActivate", "reply": {"addButton": [{"commandId": 1, "icon": "traC.ico", "id": "switch-lang", "tooltip": "中英文切換"}, {"commandId": 2, "icon": "half.ico", "id": "switch-shape", "tooltip": "全形/半形切換"}, {"icon": "config.ico", "id": "settings", "tooltip": "設定", "type": "menu"}, {"commandId": 4, "icon": "traC.ico", "id": "windows-mode-icon", "tooltip": "新酷音：中文、半形（按一下切換中英文）"}], "addPreservedKey": [{"guid": "{f1dae0fb-8091-44a7-8a0c-3082a1515447}", "keyCode": 32, "modifiers": 4}], "customizeUI": {"candFontName": "Microsoft JhengHei", "candFontSize": 16, "candPerRow": 6, "candUseCursor": true, "candidateColors": {}, "candidateEdgeAvoidance": true, "candidateHeaderStyle": "accent", "candidateKeyStyle": "word-first", "candidateLayout": "horizontal", "candidateMaxWidth": 340, "candidateMessageStyle": "badge", "candidateMinWidth": 286, "candidateOpacity": 100, "candidatePerRow": 6, "candidatePositionMode": 0, "candidateStableWidth": true, "candidateStyle": {"borderRadius": 6, "contentMargin": 6, "textMargin": 4}, "candidateTheme": "Light", "candidateWrapToMaxWidth": true}, "openKeyboard": true, "seqNum": 2, "setSelKeys": "1234567890", "success": true}, "scenario": "ctrl_number_adds_phrase", "step": "activate"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 3, "success": true}, "scenario": "ctrl_number_adds_phrase", "step": "0:s"}

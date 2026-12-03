@@ -535,6 +535,41 @@ impl ChewingService {
         cfg_truthy("easySymbolsWithCtrl") && self.lang_mode == CHINESE_MODE
     }
 
+    /// CI: isAppShortcut -- Ctrl or Alt with a letter, not one of the IME's own Ctrl keys
+    fn is_app_shortcut(&self, ev: &KeyEvent) -> bool {
+        if !(ev.is_key_down(VK_CONTROL) || ev.is_key_down(VK_MENU)) {
+            return false;
+        }
+        (0x41..=0x5A).contains(&ev.key_code) && !self.is_ime_ctrl_key(ev)
+    }
+
+    /// CI: commitForShortcut -- what was typed is committed, unfinished
+    /// bopomofo dropped, the composition ended
+    fn commit_for_shortcut(&mut self) {
+        let show = self.ts.show_candidates;
+        let ctx = self.ctx();
+        if show {
+            ctx.cand_close();
+        }
+        if ctx.bopomofo_check() {
+            ctx.clean_bopomofo_buf();
+        }
+        let mut commit = None;
+        if ctx.buffer_check() {
+            ctx.commit_preedit_buf();
+            if ctx.commit_check() {
+                commit = Some(ctx.commit_string());
+            }
+        }
+        if let Some(commit) = commit {
+            self.ts.set_commit_string(&commit);
+        }
+        self.clear_composition_state();
+        // only bopomofo: the composition holds a zero-width space (compositionString is empty)
+        self.ts.set_composition_string("");
+        self.ts.set_composition_cursor(0);
+    }
+
     /// CI:613 candidatesPerUiRow
     fn candidates_per_ui_row(&self) -> Value {
         if cfg_value("candidateLayout") == json!("vertical") {
@@ -773,7 +808,14 @@ impl Service for ChewingService {
             return Ok(json!(false));
         }
         if self.ts.is_composing() {
+            // an app shortcut (Ctrl+V, Ctrl+P, Alt+F) commits what was typed first;
+            // the C++ side applies it in this key's edit session, then the
+            // application gets the key
             if ev.is_printable_char() && (ev.is_key_down(VK_CONTROL) || ev.is_key_down(VK_MENU)) {
+                if self.is_app_shortcut(ev) {
+                    self.commit_for_shortcut();
+                    return Ok(json!(false));
+                }
                 return Ok(json!(self.is_ime_ctrl_key(ev)));
             }
             return Ok(json!(true));

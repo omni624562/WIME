@@ -209,18 +209,37 @@ class CandidateCursorTests(ChewingTestCase):
 
 
 class ShortcutKeyTests(ChewingTestCase):
-    def test_ctrl_and_alt_letters_during_composition_go_to_the_app(self):
-        s = self.service()
-        self.type(s, list("su3"))
-        for key in "cvzas":
+    def test_ctrl_and_alt_letters_during_composition_commit_then_go_to_the_app(self):
+        # Ctrl+V, Ctrl+P, Alt+F while composing: what was typed is committed, then
+        # the key goes to the app. It used to go with the composition still there:
+        # the app pasted over it or ended it, and the typed text was lost. The
+        # character is the letter itself, as libIME2 sends it (KeyEvent.cpp). The
+        # commit comes with filterKeyDown, which lets the key through: a key
+        # answered as eaten never reaches the app (CUAS makes it VK_PROCESSKEY)
+        for key in "cvzasp" + "F":
             with self.subTest(key=key):
-                down = ch.key_event(key, ctrl=True)
-                self.assertFalse(ch.request(s, "filterKeyDown", **down).get("return"))
-        alt_f = ch.key_event("f")
-        alt_f["keyStates"]["18"] = 0x80  # VK_MENU
-        self.assertFalse(ch.request(s, "filterKeyDown", **alt_f).get("return"))
-        self.assertEqual(s.compositionString, "你")  # nothing was added (Ctrl+C used to add ㄏ)
+                s = self.service()
+                self.type(s, list("su3"))
+                if key.isupper():
+                    down = ch.key_event(key.lower())
+                    down["keyStates"]["18"] = 0x80  # VK_MENU
+                else:
+                    down = ch.key_event(key, ctrl=True)
+                reply = ch.request(s, "filterKeyDown", **down)
+                self.assertIs(reply.get("return"), False)     # the app gets the key
+                self.assertEqual(reply.get("commitString"), "你")   # nothing added (Ctrl+C used to add ㄏ)
+                self.assertEqual(reply.get("compositionString"), "")
+                self.assertEqual(self.bopomofo(s), "")
+
+    def test_unfinished_bopomofo_is_dropped_by_a_shortcut(self):
+        s = self.service()
+        self.type(s, list("su"))
+        down = ch.key_event("v", ctrl=True)
+        reply = ch.request(s, "filterKeyDown", **down)
+        self.assertIs(reply.get("return"), False)
+        self.assertNotIn("commitString", reply)
         self.assertEqual(self.bopomofo(s), "")
+        self.assertFalse(s.isComposing())
 
     def test_ctrl_digit_still_adds_a_phrase(self):
         s = self.service()
