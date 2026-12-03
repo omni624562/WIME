@@ -108,7 +108,9 @@ impl ChewingTool {
     /// open_chewing_ctx: 503 when the dictionary is damaged, locked, or the old
     /// one cannot be converted
     fn open_chewing_ctx(&self) -> Result<ChewingContext, HttpError> {
-        let opened = userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths).and_then(|user_phrase| {
+        let opened = userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths)
+            .and_then(|user_phrase| crate::chewing::dictcheck::check_dictionary(&user_phrase, &self.search_paths).map(|_| user_phrase))
+            .and_then(|user_phrase| {
             ChewingContext::new(&self.search_paths, &user_phrase.to_string_lossy(), Some(&self.config_dir.to_string_lossy()), true)
         });
         opened.map_err(|err| {
