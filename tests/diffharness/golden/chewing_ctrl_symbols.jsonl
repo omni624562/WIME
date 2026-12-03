@@ -51,9 +51,8 @@
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 12, "success": true}, "scenario": "shortcut_while_composing", "step": "3:C+v"}
 {"method": "onKeyDown", "reply": {"compositionCursor": 2, "compositionString": "你』", "return": true, "seqNum": 13, "success": true}, "scenario": "shortcut_while_composing", "step": "3:C+v"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 14, "success": true}, "scenario": "shortcut_while_composing", "step": "3:C+v"}
-{"method": "filterKeyDown", "reply": {"return": true, "seqNum": 15, "success": true}, "scenario": "shortcut_while_composing", "step": "4:A+f"}
-{"method": "onKeyDown", "reply": {"commitString": "你』", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 16, "success": true}, "scenario": "shortcut_while_composing", "step": "4:A+f"}
-{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 17, "success": true}, "scenario": "shortcut_while_composing", "step": "4:A+f"}
-{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 18, "success": true}, "scenario": "shortcut_while_composing", "step": "5:ENTER"}
-{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 19, "success": true}, "scenario": "shortcut_while_composing", "step": "5:ENTER"}
-{"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "seqNum": 20, "success": true}, "scenario": "shortcut_while_composing", "step": "deactivate"}
+{"method": "filterKeyDown", "reply": {"commitString": "你』", "compositionCursor": 0, "compositionString": "", "return": false, "seqNum": 15, "success": true}, "scenario": "shortcut_while_composing", "step": "4:A+f"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 16, "success": true}, "scenario": "shortcut_while_composing", "step": "4:A+f"}
+{"method": "filterKeyDown", "reply": {"return": false, "seqNum": 17, "success": true}, "scenario": "shortcut_while_composing", "step": "5:ENTER"}
+{"method": "filterKeyUp", "reply": {"return": false, "seqNum": 18, "success": true}, "scenario": "shortcut_while_composing", "step": "5:ENTER"}
+{"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "seqNum": 19, "success": true}, "scenario": "shortcut_while_composing", "step": "deactivate"}

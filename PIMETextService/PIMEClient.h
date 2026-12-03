@@ -87,6 +87,9 @@ private:
 
 	bool isPipeCreatedByPIMEServer(HANDLE pipe);
 	bool shouldHoldKeyWhenBackendUnavailable(Ime::KeyEvent& keyEvent) const;
+	bool isPendingKey(Ime::KeyEvent& keyEvent) const;
+	bool postKeyAfterCommit(HWND target, UINT message, WPARAM wParam, LPARAM lParam);
+	static LRESULT CALLBACK keyReplayWindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
 	void noteBackendAvailable(bool available);
 	bool waitForRpcConnection(int connectTimeoutMs = 3000, int connectAttempts = 3);
 	bool callRpcPipe(HANDLE pipe, const std::string& serializedRequest, std::string& serializedReply, int timeoutMs = 2000);
@@ -119,6 +122,19 @@ private:
 
 private:
 	TextService* textService_;
+	// filterKeyDown() took this key to commit first; onKeyDown() applies the
+	// reply and posts the key to the application again
+	nlohmann::json pendingKeyReply_;
+	bool hasPendingKeyReply_ = false;
+	UINT pendingKeyCode_ = 0;
+	LPARAM pendingKeyLParam_ = 0;
+	// postKeyAfterCommit(): the key goes back through this window
+	HWND keyReplayWindow_ = nullptr;
+	bool replayKeyPending_ = false;
+	HWND replayTarget_ = nullptr;
+	UINT replayMessage_ = 0;
+	WPARAM replayWParam_ = 0;
+	LPARAM replayLParam_ = 0;
 	std::string guid_;
 	HANDLE pipe_;
 	std::unordered_map<std::string, Ime::ComPtr<PIME::LangBarButton>> buttons_; // map buttons to string IDs
