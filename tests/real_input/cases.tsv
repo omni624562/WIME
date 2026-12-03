@@ -1,0 +1,24 @@
+# 真實輸入案例：輸入法<TAB>按鍵<TAB>預期文字<TAB>文字框（edit,rich；省略＝兩種都跑）<TAB>說明
+# 剪貼簿固定是 ABC。預期文字是測試結束時文字框的內容；Edit 控制項不含組字中的字。
+# 新增案例前先用 beta 正式版跑一次，確認它在修正前真的會失敗（或記錄目前的行為）。
+
+# 組字中按程式快捷鍵：先送出打好的字，再交給程式（PR #86）
+chewing	s u 3 c l 3 wait ^v wait	你好ABC		整句後貼上
+chewing	s u 3 c l 3 wait ^v s u 3 ENTER wait	你好ABC你		貼上後繼續打
+chewing	s u wait ^v wait	ABC		只有注音：丟掉
+chewing	s u 3 c l 3 x u 3 LEFT wait ^v wait	你好裡ABC		游標在句中
+chewing	s u 3 wait ^v ^v wait	你ABCABC		連按兩次
+chewing	^v s u 3 ENTER wait	ABC你		沒在組字
+chewing	s u 3 c l 3 ^2 ENTER wait	你好		Ctrl+數字是輸入法自己的鍵
+chewing	s u 3 c l 3 wait !f wait	你好	rich	Alt+字母：Edit 控制項不會交給輸入法
+dayi	x SPACE a b wait ^v wait	水ABC		已選字＋字根
+dayi	^; wait ^v wait	；ABC		Ctrl 符號
+dayi	= 1 wait ^v wait	１ABC		大易符號
+dayi	^v a SPACE wait	ABC人		沒在組字
+dayi	a b ^LEFT SPACE wait	今		Ctrl+方向鍵不是程式快捷鍵
+phonetic	s u 3 1 c l wait ^v wait	你ABC		注音：已選字＋注音
+
+# 一般打字
+chewing	s u 3 c l 3 ENTER wait	你好
+dayi	a SPACE wait	人
+phonetic	s u 3 1 wait	你
