@@ -118,7 +118,7 @@ bool ImeModule::loadImeInfo(const std::string& guid, std::wstring& filePath, jso
 							} catch (...) {
 								continue;
 							}
-							if (stricmp(guid.c_str(), content.value("guid", "").c_str()) == 0) {
+							if (_stricmp(guid.c_str(), content.value("guid", "").c_str()) == 0) {
 								// found the language profile
 								found = true;
 								filePath = imejson;

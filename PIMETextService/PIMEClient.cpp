@@ -568,7 +568,7 @@ void Client::updateCommitString(json& msg, Ime::EditSession* session) {
 			if (!textService_->isComposing()) {
 				textService_->startComposition(session->context());
 			}
-			textService_->setCompositionString(session, commitString.c_str(), commitString.length());
+			textService_->setCompositionString(session, commitString.c_str(), static_cast<int>(commitString.length()));
 			// FIXME: update the position of the candidate window when the composition string is changed.
 			if (textService_->candidateWindow_ != nullptr) {
 				textService_->updateCandidatesWindow(session);
@@ -601,7 +601,7 @@ void Client::updateComposition(json& msg, Ime::EditSession* session, bool& endCo
 			if (!textService_->isComposing()) {
 				textService_->startComposition(session->context());
 			}
-			textService_->setCompositionString(session, compositionString.c_str(), compositionString.length());
+			textService_->setCompositionString(session, compositionString.c_str(), static_cast<int>(compositionString.length()));
 		}
 		// FIXME: update the position of the candidate window when the composition string is changed.
 		if (textService_->candidateWindow_ != nullptr) {
@@ -1255,7 +1255,7 @@ static bool menuFromJson(ITfMenu* pMenu, json& menuInfo) {
 					flags |= TF_LBMENUF_SUBMENU;
 				}
 			}
-			pMenu->AddMenuItem(id, flags, NULL, NULL, text.c_str(), text.length(), flags & TF_LBMENUF_SUBMENU ? &submenu : nullptr);
+			pMenu->AddMenuItem(id, flags, NULL, NULL, text.c_str(), static_cast<ULONG>(text.length()), flags & TF_LBMENUF_SUBMENU ? &submenu : nullptr);
 			if (submenu != nullptr && !submenuInfo.is_null()) {
 				menuFromJson(submenu, submenuInfo);
 			}
@@ -1289,7 +1289,8 @@ static HMENU menuFromJson(json& menuInfo) {
 	if (menuInfo.is_array()) {
 		HMENU menu = ::CreatePopupMenu();
 		for (auto& item : menuInfo) {
-			UINT id = item.value("id", 0);
+			// a command id, or the submenu handle with MF_POPUP
+			UINT_PTR id = item.value("id", 0u);
 			std::wstring text = utf8ToUtf16(item.value("text", "").c_str());
 
 			UINT flags = MF_STRING;
@@ -1305,7 +1306,7 @@ static HMENU menuFromJson(json& menuInfo) {
 					json& subMenuValue = item["submenu"];
 					HMENU submenu = menuFromJson(subMenuValue);
 					flags |= MF_POPUP;
-					id = UINT_PTR(submenu);
+					id = reinterpret_cast<UINT_PTR>(submenu);
 				}
 			}
 			AppendMenu(menu, flags, id, text.c_str());
