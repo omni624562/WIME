@@ -65,7 +65,7 @@ static inline Ime::LangProfileInfo langProfileFromJson(std::wstring file, std::s
 		// ::MessageBox(0, name.c_str(), 0, 0);
 		auto iconFile = utf8ToUtf16(j.value("icon", "").c_str());
 		if (!iconFile.empty() && PathIsRelative(iconFile.c_str())) {
-			int p = file.rfind('\\');
+			size_t p = file.rfind('\\');
 			if (p != file.npos) {
 				iconFile = file.substr(0, p + 1) + iconFile;
 			}
@@ -120,5 +120,5 @@ STDAPI DllRegisterServer(void) {
 			::FindClose(hFind);
 		}
 	}
-	return g_imeModule->registerServer(L"PIMETextService", langProfiles.data(), langProfiles.size());
+	return g_imeModule->registerServer(L"PIMETextService", langProfiles.data(), static_cast<int>(langProfiles.size()));
 }
