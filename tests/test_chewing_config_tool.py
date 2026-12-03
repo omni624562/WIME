@@ -40,7 +40,7 @@ import urllib.error
 import urllib.request
 import uuid
 
-from config_tool_impls import PYTHON_DIR, requires, start_tool
+from config_tool_impls import PYTHON_DIR, ROOT, requires, start_tool
 from test_config_server import _NoRedirect, _get
 import chewing_harness
 
@@ -247,6 +247,31 @@ class ChewingConfigToolDataTests(unittest.TestCase):
                 self.assertIn("格式錯誤", body)
                 self.assertEqual(self.db_digest(), before)
                 self.assertEqual(self.leftover_temp_files(), [])
+
+    def test_6b_files_that_crash_libchewing_are_refused(self):
+        # chewing.dat files the fuzzer found (cinbase-rs/fuzz/regressions/user_dictionary):
+        # libchewing 0.13.1 panics or runs out of memory reading them. The Rust tool
+        # reads an imported file in a throwaway process first (chewing/dictcheck.rs);
+        # the Python reference reads it in-process and would crash along with it.
+        if self.IMPL != "rust":
+            self.skipTest("the Python reference reads the file with libchewing in-process")
+        self.phrases()
+        before = self.db_digest()
+        folder = os.path.join(ROOT, "cinbase-rs", "fuzz", "regressions", "user_dictionary")
+        names = sorted(n for n in os.listdir(folder) if n.startswith("trie_"))
+        self.assertGreaterEqual(len(names), 3)
+        for name in names:
+            with self.subTest(name):
+                with open(os.path.join(folder, name), "rb") as f:
+                    data = f.read()
+                status, body = _post(self.opener, self.base + "/user_phrase_file",
+                                     *_multipart("import_user_phrase", "chewing.dat", data))
+                self.assertEqual(status, 200)
+                self.assertIn("格式錯誤", body)
+                self.assertEqual(self.db_digest(), before)
+                self.assertEqual(self.leftover_temp_files(), [])
+        # still serving
+        self.assertIsInstance(self.get_json("/user_phrases")["data"], list)
 
     def import_file(self, name, data):
         status, body = _post(self.opener, self.base + "/user_phrase_file",
