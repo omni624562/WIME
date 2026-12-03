@@ -808,8 +808,10 @@ impl Service for ChewingService {
             return Ok(json!(false));
         }
         if self.ts.is_composing() {
+            // an app shortcut (Ctrl+V, Ctrl+P, Alt+F) is taken too: onKeyDown commits
+            // first, in its edit session, then hands it on (is_app_shortcut)
             if ev.is_printable_char() && (ev.is_key_down(VK_CONTROL) || ev.is_key_down(VK_MENU)) {
-                return Ok(json!(self.is_ime_ctrl_key(ev)));
+                return Ok(json!(self.is_ime_ctrl_key(ev) || self.is_app_shortcut(ev)));
             }
             return Ok(json!(true));
         }

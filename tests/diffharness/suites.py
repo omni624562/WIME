@@ -110,6 +110,10 @@ DEFAULT = scenarios(
     ctrl_symbols=seq("C+; SPACE C+[ C+] ENTER C+, C+, SPACE"),
     ctrl_passthrough=seq("C+a C+SPACE A+a a C+a SPACE"),
     ctrl_shortcut_while_composing=seq("a b C+v A+f SPACE"),
+    # a symbol the composition shows (Ctrl symbol, 大易 symbol) is committed by a
+    # shortcut; Ctrl+Shift+letter is a shortcut too, Ctrl+digit / Ctrl+arrow are not
+    ctrl_shortcut_symbols=seq("C+; C+v a SPACE", "= 1 C+v a SPACE", "= C+v a SPACE"),
+    ctrl_shortcut_other_keys=seq("a b") + [["v", "SC"]] + seq("a SPACE a b C+1 C+LEFT SPACE"),
     # §4.16 the ` menu
     menu_open_and_leave=seq("` ` ` DOWN DOWN ESC a SPACE"),
     menu_symbols=seq("` m 1 1 1 ESC"),
@@ -171,6 +175,10 @@ PHRASE_BUFFER = scenarios(
     backtick_menu=seq("x SPACE ` ` ` ESC ENTER"),
     # an app shortcut while composing commits the chosen characters first (the
     # roots typed after them are dropped), then the app gets the key
+    # a 大易 symbol takes one character of the buffer: Esc used to delete the
+    # character chosen before it too, and so did a shortcut
+    esc_after_dayi_symbol=seq("x SPACE = 1 ESC ENTER", "x SPACE = ESC ENTER", "x SPACE C+; ESC ENTER"),
+    shortcut_keeps_symbols=seq("x SPACE = 1 C+v ENTER", "x SPACE C+; C+, C+v ENTER", "x SPACE = 1 a C+v ENTER"),
     shortcut_commits_buffer=seq("x SPACE a SPACE b C+v ENTER", "x SPACE C+p ENTER", "x SPACE ` C+c ESC",
                                 "b l x SPACE x SPACE LEFT DOWN A+f ESC", "x SPACE C+; C+v ENTER"),
 )
@@ -432,6 +440,8 @@ CHEWING_DEFAULT = scenarios(
     # gets the key (it used to paste over the unsent text): a sentence, bopomofo
     # alone (dropped), a word with its candidates up
     ctrl_shortcut_while_composing=seq("s u 3 c l 3 C+v SPACE", "s u C+p ENTER", "s u 3 DOWN C+c ESC", "s u 3 A+f ENTER"),
+    ctrl_shortcut_edges=seq("s u 3 c l 3 x u 3 LEFT LEFT C+v ENTER", "s u 3 SHIFT a C+v SHIFT",
+                            "` 1 C+v ENTER", "s u 3 c l 3 C+2 ENTER") + seq("s u 3") + [["v", "SC"]] + seq("ENTER"),
     ctrl_number_adds_phrase=seq("s u 3 c l 3 C+2 ENTER s u 3 c l 3 HOME DOWN ESC ESC"),
     ctrl_delete_phrase=seq("h k 4 g 4 C+2 ESC h k 4 g 4 HOME DOWN C+DEL ESC ESC h k 4 g 4 HOME DOWN C+DEL ESC ESC"),
     ctrl_page_frequency=seq("h k 4 g 4 C+2 ESC h k 4 g 4 HOME DOWN C+PGUP C+PGDN ESC ESC"),
@@ -501,6 +511,8 @@ CHEWING_SHIFT_LOWER = scenarios(
 CHEWING_CTRL_SYMBOLS = scenarios(
     ctrl_letters=seq("C+a C+b C+z s u 3 C+c ENTER C+1"),
     ctrl_in_english=seq("SHIFT C+a SHIFT"),
+    # every Ctrl+letter is a symbol here; Alt+letter is still a shortcut
+    shortcut_while_composing=seq("s u 3 C+v A+f ENTER"),
 )
 
 CHEWING_EDIT_OPTIONS = scenarios(

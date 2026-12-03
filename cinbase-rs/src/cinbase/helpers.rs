@@ -230,19 +230,34 @@ impl CbTs {
         (key_event.is_key_down(VK_CONTROL) || key_event.is_key_down(VK_MENU)) && self.is_letter_char(key_event.key_code)
     }
 
-    // CB: commitForShortcut -- the chosen characters of the composition buffer
-    // are committed, unfinished roots dropped, the composition ended
+    // CB: shownCompositionLength -- the characters the composition being typed
+    // takes in the buffer (before the cursor): a 大易 symbol (= and a key) shows
+    // 「＝」 or the symbol found, one character
+    pub fn shown_composition_length(&self) -> Result<i64, String> {
+        if self.dayisymbolsmode && !self.composition_char.is_empty() {
+            return Ok(if py_len(&self.composition_char) == 1 { py_len(&self.dayi_symbol_string) } else { 1 });
+        }
+        self.calc_remove_string_length()
+    }
+
+    // CB: commitForShortcut -- what the composition shows is committed, the
+    // composition ended. A Ctrl symbol or 大易 symbol shows the symbol itself and
+    // goes too; roots and menu marks are dropped (as Esc does)
     pub fn commit_for_shortcut(&mut self) -> Result<(), String> {
+        let symbol_shown =
+            !self.selcandmode && (self.ctrlsymbolsmode || (self.dayisymbolsmode && py_len(&self.composition_char) > 1));
         if self.composition_buffer_mode {
-            // the roots are shown in the buffer too (before the cursor): removed as Esc does
-            if !self.composition_char.is_empty() && !self.selcandmode {
-                let n = self.calc_remove_string_length()?;
+            if !self.composition_char.is_empty() && !self.selcandmode && !symbol_shown {
+                let n = self.shown_composition_length()?;
                 self.remove_composition_buffer_string(n, true);
             }
             if !self.composition_buffer_string.is_empty() {
                 let s = self.composition_buffer_string.clone();
                 self.set_commit_string(&s);
             }
+        } else if symbol_shown && !self.ts.composition_string.is_empty() {
+            let s = self.ts.composition_string.clone();
+            self.set_commit_string(&s);
         }
         self.reset_composition();
         self.reset_composition_buffer();
