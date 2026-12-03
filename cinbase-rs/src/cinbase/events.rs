@@ -240,13 +240,14 @@ impl CbTs {
             return Ok(false);
         }
 
-        // composing: Ctrl/Alt shortcuts (Ctrl+V, Ctrl+Z) go to the application and
-        // the roots stay (Ctrl+symbol keys stay symbol input)
+        // composing: Ctrl/Alt shortcuts go to the application (Ctrl+symbol keys
+        // stay symbol input). With a letter (Ctrl+V, Ctrl+P, Alt+F) onKeyDown first
+        // commits the chosen characters, in its edit session (is_app_shortcut)
         if (self.is_composing() || self.ts.show_candidates)
             && (key_event.is_key_down(VK_MENU) || key_event.is_key_down(VK_CONTROL))
             && !(key_event.is_key_down(VK_CONTROL) && self.is_ctrl_symbols_char(key_event.key_code) && self.lang_mode == CHINESE_MODE)
         {
-            return Ok(false);
+            return Ok(self.is_app_shortcut(key_event));
         }
 
         if self.is_composing() || self.ts.show_candidates {

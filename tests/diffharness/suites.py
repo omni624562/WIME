@@ -169,6 +169,10 @@ PHRASE_BUFFER = scenarios(
     escape_keeps_buffer=seq("x SPACE ESC ENTER"),
     select_phrase=seq("x SPACE ' ENTER"),
     backtick_menu=seq("x SPACE ` ` ` ESC ENTER"),
+    # an app shortcut while composing commits the chosen characters first (the
+    # roots typed after them are dropped), then the app gets the key
+    shortcut_commits_buffer=seq("x SPACE a SPACE b C+v ENTER", "x SPACE C+p ENTER", "x SPACE ` C+c ESC",
+                                "b l x SPACE x SPACE LEFT DOWN A+f ESC", "x SPACE C+; C+v ENTER"),
 )
 
 DAYI4 = scenarios(
@@ -319,6 +323,7 @@ CHEPHONETIC_BUFFER = scenarios(
     commit=seq("s u 3 1 c l 3 SPACE ENTER"),
     replace_part=seq("s x u 3 1 ENTER"),
     edit=seq("s u 3 1 5 j SPACE 1 LEFT BACK ENTER"),
+    shortcut_commits_buffer=seq("s u 3 1 c l C+v ENTER"),
 )
 
 

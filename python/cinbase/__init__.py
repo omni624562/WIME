@@ -462,13 +462,16 @@ class CinBase:
             cbTS.setShowCandidates(False)
             return False
 
-        # 組字中（打了字根還沒選字）按 Ctrl/Alt 快捷鍵（Ctrl+V、Ctrl+Z）：交給應用程式，
-        # 字根和候選窗留著。以前一律攔下，快捷鍵被吃掉，貼上沒有反應
+        # 組字中按 Ctrl/Alt 快捷鍵：交給應用程式。Ctrl/Alt 加英文字母（Ctrl+V 貼上、
+        # Ctrl+P 列印、Alt+F）先由 onKeyDown 送出組字區已選好的字再交出去（見
+        # isAppShortcut）：以前組字留著就交出去，程式把剪貼簿貼在還沒送出的字上，
+        # 或結束組字，打好的字就不見了。送字要在 onKeyDown 的 edit session 裡做，
+        # 這裡只能先攔下
         if ((cbTS.isComposing() or cbTS.showCandidates)
                 and (keyEvent.isKeyDown(VK_MENU) or keyEvent.isKeyDown(VK_CONTROL))
                 and not (keyEvent.isKeyDown(VK_CONTROL) and self.isCtrlSymbolsChar(keyEvent.keyCode)
                          and cbTS.langMode == CHINESE_MODE)):
-            return False
+            return self.isAppShortcut(cbTS, keyEvent)
 
         # 使用者開始輸入，還沒送出前的編輯區內容稱 composition string
         # isComposing() 是 False，表示目前編輯區是空的
@@ -1041,6 +1044,11 @@ class CinBase:
                 cbTS.isShowMessage = True
                 cbTS.showMessage(messagestr)
             return True
+
+        # 組字中按程式的快捷鍵：先送出已選好的字，再把按鍵交給程式 (見 filterKeyDown)
+        if (cbTS.isComposing() or cbTS.showCandidates) and self.isAppShortcut(cbTS, keyEvent):
+            self.commitForShortcut(cbTS)
+            return False
 
         # NumPad 某些狀況允許輸入法處理
         if keyEvent.isKeyToggled(VK_NUMLOCK): # NumLock is on
@@ -3110,6 +3118,28 @@ class CinBase:
     # 判斷字母鍵?
     def isLetterChar(self, keyCode):
         return keyCode >= 0x41 and keyCode <= 0x5A
+
+    # 程式的快捷鍵：Ctrl 或 Alt 加英文字母
+    def isAppShortcut(self, cbTS, keyEvent):
+        return ((keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU))
+                and self.isLetterChar(keyEvent.keyCode))
+
+    # 組字中按程式的快捷鍵：組字區模式已選好的字送出，沒打完的字根丟掉，組字結束
+    def commitForShortcut(self, cbTS):
+        if cbTS.compositionBufferMode:
+            # 字根也顯示在組字區裡 (游標前)，跟 Esc 一樣先拿掉
+            if cbTS.compositionChar != '' and not cbTS.selcandmode:
+                self.removeCompositionBufferString(cbTS, self.calcRemoveStringLength(cbTS), True)
+            if cbTS.compositionBufferString != '':
+                cbTS.setCommitString(cbTS.compositionBufferString)
+        self.resetComposition(cbTS)
+        self.resetCompositionBuffer(cbTS)
+        cbTS.compositionBufferChar = {}
+        cbTS.tempEnglishMode = False
+        cbTS.phrasemode = False
+        cbTS.isShowPhraseCandidates = False
+        cbTS.setCompositionString('')
+        cbTS.setCompositionCursor(0)
 
     # 判斷符號及數字字元?
     def isSymbolsAndNumberChar(self, char):
