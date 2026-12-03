@@ -536,7 +536,14 @@ class ChewingTextService(TextService):
         if self.isComposing():
             # 組字中按 Ctrl/Alt + 字母等是應用程式的快速鍵 (Ctrl+C、Ctrl+Z、Alt+F…)，
             # C++ 端送來的字元不含 Ctrl，以前會被當成注音 ('c' 變成ㄏ)
+            # 程式的快捷鍵 (Ctrl+V、Ctrl+P、Alt+F) 先送出打好的字：以前組字留著就交出去，
+            # 程式把剪貼簿貼在還沒送出的字上，或結束組字，打好的字就不見了。C++ 端在這個
+            # 按鍵的 edit session 裡先送字，再交給程式；不能回 True 改在 onKeyDown 送字，
+            # 攔下的按鍵回不去程式 (CUAS 變成 VK_PROCESSKEY)
             if keyEvent.isPrintableChar() and (keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU)):
+                if self.isAppShortcut(keyEvent):
+                    self.commitForShortcut()
+                    return False
                 return self.isImeCtrlKey(keyEvent)
             return True
         # --------------   以下都是「沒有」正在輸入中文的狀況   --------------
@@ -608,6 +615,28 @@ class ChewingTextService(TextService):
         if charStr.isdigit():
             return True
         return bool(chewingConfig.easySymbolsWithCtrl) and self.langMode == CHINESE_MODE
+
+    # 程式的快捷鍵：Ctrl 或 Alt 加英文字母，而且不是輸入法自己用的 Ctrl 鍵
+    def isAppShortcut(self, keyEvent):
+        if not (keyEvent.isKeyDown(VK_CONTROL) or keyEvent.isKeyDown(VK_MENU)):
+            return False
+        return 0x41 <= keyEvent.keyCode <= 0x5A and not self.isImeCtrlKey(keyEvent)
+
+    # 組字中按程式的快捷鍵：打好的字送出，沒打完的注音丟掉，組字結束
+    def commitForShortcut(self):
+        chewingContext = self.chewingContext
+        if self.showCandidates:
+            chewingContext.cand_close()
+        if chewingContext.bopomofo_Check():
+            chewingContext.clean_bopomofo_buf()
+        if chewingContext.buffer_Check():
+            chewingContext.commit_preedit_buf()
+            if chewingContext.commit_Check():
+                self.setCommitString(decodeText(chewingContext.commit_String()))
+        self.clearCompositionState()
+        # 只有注音時組字區裡是一個零寬空白（compositionString 本身是空的）：也要結束
+        self.setCompositionString("")
+        self.setCompositionCursor(0)
 
     # 候選字視窗每一列最多幾個候選字 (送給候選窗的 candPerRow)
     def candidatesPerUiRow(self):
