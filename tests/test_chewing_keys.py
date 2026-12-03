@@ -213,7 +213,9 @@ class ShortcutKeyTests(ChewingTestCase):
         # Ctrl+V, Ctrl+P, Alt+F while composing: what was typed is committed, then
         # the key goes to the app. It used to go with the composition still there:
         # the app pasted over it or ended it, and the typed text was lost. The
-        # character is the letter itself, as libIME2 sends it (KeyEvent.cpp)
+        # character is the letter itself, as libIME2 sends it (KeyEvent.cpp). The
+        # commit comes with filterKeyDown, which lets the key through: a key
+        # answered as eaten never reaches the app (CUAS makes it VK_PROCESSKEY)
         for key in "cvzasp" + "F":
             with self.subTest(key=key):
                 s = self.service()
@@ -223,8 +225,7 @@ class ShortcutKeyTests(ChewingTestCase):
                     down["keyStates"]["18"] = 0x80  # VK_MENU
                 else:
                     down = ch.key_event(key, ctrl=True)
-                self.assertTrue(ch.request(s, "filterKeyDown", **down).get("return"))
-                reply = ch.request(s, "onKeyDown", **down)
+                reply = ch.request(s, "filterKeyDown", **down)
                 self.assertIs(reply.get("return"), False)     # the app gets the key
                 self.assertEqual(reply.get("commitString"), "你")   # nothing added (Ctrl+C used to add ㄏ)
                 self.assertEqual(reply.get("compositionString"), "")
@@ -234,8 +235,7 @@ class ShortcutKeyTests(ChewingTestCase):
         s = self.service()
         self.type(s, list("su"))
         down = ch.key_event("v", ctrl=True)
-        self.assertTrue(ch.request(s, "filterKeyDown", **down).get("return"))
-        reply = ch.request(s, "onKeyDown", **down)
+        reply = ch.request(s, "filterKeyDown", **down)
         self.assertIs(reply.get("return"), False)
         self.assertNotIn("commitString", reply)
         self.assertEqual(self.bopomofo(s), "")

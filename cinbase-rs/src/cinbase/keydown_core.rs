@@ -85,13 +85,6 @@ impl CbTs {
             return Ok(true);
         }
 
-        // CB: an application shortcut while composing: commit the chosen
-        // characters, then the key goes to the application (filterKeyDown)
-        if (self.is_composing() || self.ts.show_candidates) && self.is_app_shortcut(key_event) {
-            self.commit_for_shortcut()?;
-            return Ok(false);
-        }
-
         // CB:1037 NumPad
         if key_event.is_key_toggled(VK_NUMLOCK) && key_event.key_code >= VK_NUMPAD0 && key_event.key_code <= VK_DIVIDE {
             if self.is_wildcard_input_key(&char_str, key_event) {

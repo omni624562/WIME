@@ -808,10 +808,15 @@ impl Service for ChewingService {
             return Ok(json!(false));
         }
         if self.ts.is_composing() {
-            // an app shortcut (Ctrl+V, Ctrl+P, Alt+F) is taken too: onKeyDown commits
-            // first, in its edit session, then hands it on (is_app_shortcut)
+            // an app shortcut (Ctrl+V, Ctrl+P, Alt+F) commits what was typed first;
+            // the C++ side applies it in this key's edit session, then the
+            // application gets the key
             if ev.is_printable_char() && (ev.is_key_down(VK_CONTROL) || ev.is_key_down(VK_MENU)) {
-                return Ok(json!(self.is_ime_ctrl_key(ev) || self.is_app_shortcut(ev)));
+                if self.is_app_shortcut(ev) {
+                    self.commit_for_shortcut();
+                    return Ok(json!(false));
+                }
+                return Ok(json!(self.is_ime_ctrl_key(ev)));
             }
             return Ok(json!(true));
         }
@@ -856,13 +861,6 @@ impl Service for ChewingService {
             if !self.ts.is_composing() && !crate::cinbase::pyutil::py_truthy(&self.filter_key_down(ev)?) {
                 return Ok(json!(false));
             }
-        }
-        // CI: 組字中按程式的快捷鍵（Ctrl+V 貼上、Ctrl+P 列印、Alt+F…）：先把打好的字
-        // 送出，再把按鍵交給程式。以前組字留著就交出去，程式把剪貼簿貼在還沒送出的
-        // 字上，或結束組字，打好的字就不見了
-        if self.ts.is_composing() && self.is_app_shortcut(ev) {
-            self.commit_for_shortcut();
-            return Ok(json!(false));
         }
         let mut char_code = ev.char_code as i32;
         let key_code = ev.key_code;

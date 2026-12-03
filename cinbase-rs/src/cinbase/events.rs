@@ -241,13 +241,17 @@ impl CbTs {
         }
 
         // composing: Ctrl/Alt shortcuts go to the application (Ctrl+symbol keys
-        // stay symbol input). With a letter (Ctrl+V, Ctrl+P, Alt+F) onKeyDown first
-        // commits the chosen characters, in its edit session (is_app_shortcut)
+        // stay symbol input). With a letter (Ctrl+V, Ctrl+P, Alt+F) what the
+        // composition shows is committed first; the C++ side applies the commit
+        // in this key's edit session before the application gets the key
         if (self.is_composing() || self.ts.show_candidates)
             && (key_event.is_key_down(VK_MENU) || key_event.is_key_down(VK_CONTROL))
             && !(key_event.is_key_down(VK_CONTROL) && self.is_ctrl_symbols_char(key_event.key_code) && self.lang_mode == CHINESE_MODE)
         {
-            return Ok(self.is_app_shortcut(key_event));
+            if self.is_app_shortcut(key_event) {
+                self.commit_for_shortcut()?;
+            }
+            return Ok(false);
         }
 
         if self.is_composing() || self.ts.show_candidates {

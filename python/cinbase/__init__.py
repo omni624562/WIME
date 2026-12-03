@@ -463,15 +463,17 @@ class CinBase:
             return False
 
         # 組字中按 Ctrl/Alt 快捷鍵：交給應用程式。Ctrl/Alt 加英文字母（Ctrl+V 貼上、
-        # Ctrl+P 列印、Alt+F）先由 onKeyDown 送出組字區已選好的字再交出去（見
-        # isAppShortcut）：以前組字留著就交出去，程式把剪貼簿貼在還沒送出的字上，
-        # 或結束組字，打好的字就不見了。送字要在 onKeyDown 的 edit session 裡做，
-        # 這裡只能先攔下
+        # Ctrl+P 列印、Alt+F）先送出組字區看得到的字（見 commitForShortcut）：以前
+        # 組字留著就交出去，程式把剪貼簿貼在還沒送出的字上，或結束組字，打好的字就
+        # 不見了。C++ 端在這個按鍵的 edit session 裡先送字，再把按鍵交給程式；不能
+        # 回 True 改在 onKeyDown 送字，攔下的按鍵回不去程式 (CUAS 變成 VK_PROCESSKEY)
         if ((cbTS.isComposing() or cbTS.showCandidates)
                 and (keyEvent.isKeyDown(VK_MENU) or keyEvent.isKeyDown(VK_CONTROL))
                 and not (keyEvent.isKeyDown(VK_CONTROL) and self.isCtrlSymbolsChar(keyEvent.keyCode)
                          and cbTS.langMode == CHINESE_MODE)):
-            return self.isAppShortcut(cbTS, keyEvent)
+            if self.isAppShortcut(cbTS, keyEvent):
+                self.commitForShortcut(cbTS)
+            return False
 
         # 使用者開始輸入，還沒送出前的編輯區內容稱 composition string
         # isComposing() 是 False，表示目前編輯區是空的
@@ -1044,11 +1046,6 @@ class CinBase:
                 cbTS.isShowMessage = True
                 cbTS.showMessage(messagestr)
             return True
-
-        # 組字中按程式的快捷鍵：先送出已選好的字，再把按鍵交給程式 (見 filterKeyDown)
-        if (cbTS.isComposing() or cbTS.showCandidates) and self.isAppShortcut(cbTS, keyEvent):
-            self.commitForShortcut(cbTS)
-            return False
 
         # NumPad 某些狀況允許輸入法處理
         if keyEvent.isKeyToggled(VK_NUMLOCK): # NumLock is on
