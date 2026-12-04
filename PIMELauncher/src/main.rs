@@ -41,7 +41,10 @@ async fn run_watchdog(original_args: &[String]) {
             Ok(c) => c,
             Err(e) => {
                 let delay = backoff.next_delay(std::time::Duration::ZERO);
-                error!("Failed to spawn worker process: {}. Retrying in {:?}...", e, delay);
+                error!(
+                    "Failed to spawn worker process: {}. Retrying in {:?}...",
+                    e, delay
+                );
                 tokio::time::sleep(delay).await;
                 continue;
             }
@@ -173,10 +176,14 @@ fn setup_error_mode() {
 /// Core logic for the PIME Worker process.
 async fn run_worker() {
     pimelauncher::power::disable_throttling_for_this_process();
-    let pipe_name = pimelauncher::acl::launcher_pipe_name().expect("cannot determine the user SID and session");
+    let pipe_name =
+        pimelauncher::acl::launcher_pipe_name().expect("cannot determine the user SID and session");
     let legacy_pipe_name = pimelauncher::acl::legacy_launcher_pipe_name();
 
-    info!("Starting PIMELauncher2 Worker on pipe: {} (and {:?})", pipe_name, legacy_pipe_name);
+    info!(
+        "Starting PIMELauncher2 Worker on pipe: {} (and {:?})",
+        pipe_name, legacy_pipe_name
+    );
 
     let pime_root = resolve_pime_root_dir();
     info!("Using PIME root directory: {:?}", pime_root);

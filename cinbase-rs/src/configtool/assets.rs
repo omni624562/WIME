@@ -24,7 +24,9 @@ pub struct Assets {
 
 impl Assets {
     pub fn from_env() -> Assets {
-        Assets { data_root: paths::data_root().clone() }
+        Assets {
+            data_root: paths::data_root().clone(),
+        }
     }
 
     /// version.txt's folder (python/cinbase/../../, python/input_methods/chewing/../../../)

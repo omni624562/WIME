@@ -154,7 +154,10 @@ impl BackendManager {
                 // The BackendProcess and every client's copy of its sender are gone, so
                 // nothing can reach this backend any more: stop instead of restarting it.
                 if stdin_rx.is_closed() && stdin_rx.is_empty() {
-                    info!("Backend {} has no senders left. Stopping it.", backend_name_clone);
+                    info!(
+                        "Backend {} has no senders left. Stopping it.",
+                        backend_name_clone
+                    );
                     break;
                 }
 
@@ -165,7 +168,10 @@ impl BackendManager {
                     Ok(c) => c,
                     Err(e) => {
                         let delay = backoff.next_delay(Duration::ZERO);
-                        error!("Failed to spawn backend {}: {}. Retrying in {:?}", backend_name_clone, e, delay);
+                        error!(
+                            "Failed to spawn backend {}: {}. Retrying in {:?}",
+                            backend_name_clone, e, delay
+                        );
                         tokio::time::sleep(delay).await;
                         continue;
                     }
@@ -220,11 +226,15 @@ impl BackendManager {
     async fn log_backend_stderr(stderr: tokio::process::ChildStderr, backend_name: String) {
         // lossy: a long line must not end the reading (the backend would block
         // on a full stderr pipe); see protocol::LossyLinesCodec
-        let mut stderr_reader = FramedRead::new(stderr, LossyLinesCodec::new_with_max_length(1048576));
+        let mut stderr_reader =
+            FramedRead::new(stderr, LossyLinesCodec::new_with_max_length(1048576));
         while let Some(result) = stderr_reader.next().await {
             match result {
                 Ok(Some(line)) => error!("[{} stderr] {}", backend_name, line),
-                Ok(None) => error!("[{} stderr] (a line longer than 1 MB, dropped)", backend_name),
+                Ok(None) => error!(
+                    "[{} stderr] (a line longer than 1 MB, dropped)",
+                    backend_name
+                ),
                 Err(e) => {
                     error!("[{} stderr] Error reading stream: {}", backend_name, e);
                     break;
@@ -279,7 +289,8 @@ impl BackendManager {
     ) {
         // TODO: Need to detect if the backend process hangs and is not responsive.
         // When a backend process hangs, reading from its stdout may blocks forever.
-        let mut stdout_reader = FramedRead::new(stdout, LossyLinesCodec::new_with_max_length(1048576));
+        let mut stdout_reader =
+            FramedRead::new(stdout, LossyLinesCodec::new_with_max_length(1048576));
         while let Some(result) = stdout_reader.next().await {
             last_output_time.store(Self::current_ms(), Ordering::SeqCst);
             let line = match result {
@@ -350,7 +361,7 @@ impl BackendManager {
         loop {
             tokio::select! {
                 msg = stdin_rx.recv() => {
-                    let Some(data) = msg else { 
+                    let Some(data) = msg else {
                         info!("Backend {} stdin channel closed. Exiting input loop.", backend_name);
                         return true;
                     };
@@ -360,7 +371,7 @@ impl BackendManager {
                         last_request_time = Some(now);
                     }
                     info!("Backend {} received request from channel. Data len: {}. req_t={}", backend_name, data.len(), now);
-                    
+
                     // LinesCodec expects data without the newline, it will add it for us.
                     let write_res = tokio::time::timeout(Duration::from_secs(5), stdin_writer.send(data)).await;
                     if let Err(_) = write_res {
@@ -381,10 +392,10 @@ impl BackendManager {
                         // Log tick status occasionally or at least for debugging
                         debug!("Watchdog tick for {}: last_out={}, req_t={}, now={}, delta={}",
                             backend_name, last_out, req_t, now, now as i64 - req_t as i64);
-                        
+
                         // If no output has been received since the last request and it's been more than 15 seconds
                         if last_out < req_t && (now - req_t) > 15000 {
-                            error!("Backend {} seems to be hung (no output for 15s after request). last_out={}, req_t={}, now={}. Forcing restart.", 
+                            error!("Backend {} seems to be hung (no output for 15s after request). last_out={}, req_t={}, now={}. Forcing restart.",
                                 backend_name, last_out, req_t, now);
                             let _ = child_process.kill().await;
                             break;
@@ -406,7 +417,11 @@ impl BackendManager {
     fn current_ms() -> u64 {
         static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
         // never 0: 0 would read as "before any request" in the watchdog
-        START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u64 + 1
+        START
+            .get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_millis() as u64
+            + 1
     }
 }
 
@@ -434,8 +449,7 @@ mod tests {
             working_dir: "".to_string(),
             params: params.to_string(),
         };
-        let registry =
-            BackendRegistry::with_configs(vec![config.clone()], HashMap::new(), top_dir);
+        let registry = BackendRegistry::with_configs(vec![config.clone()], HashMap::new(), top_dir);
         (BackendManager::new(registry), config)
     }
 
@@ -489,7 +503,11 @@ mod tests {
         let (manager, _) = single_backend_manager(dir.path(), &cmd, "/d /q /k echo.>>starts.txt");
         manager.prewarm().await;
         let deadline = Instant::now() + Duration::from_secs(10);
-        while std::fs::read_to_string(dir.path().join("starts.txt")).map(|s| s.lines().count()).unwrap_or(0) == 0 {
+        while std::fs::read_to_string(dir.path().join("starts.txt"))
+            .map(|s| s.lines().count())
+            .unwrap_or(0)
+            == 0
+        {
             assert!(Instant::now() < deadline, "the backend was not started");
             tokio::time::sleep(Duration::from_millis(50)).await;
         }

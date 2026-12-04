@@ -15,14 +15,17 @@ impl CbTs {
         let comp_pos1 = self.composition_buffer_cursor - remove_string_length;
         let comp_pos2 = self.composition_buffer_cursor - py_len(&buf);
         if comp_pos2 < 0 {
-            self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1)) + text + &py_slice(&buf, Some(comp_pos2), None);
+            self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1))
+                + text
+                + &py_slice(&buf, Some(comp_pos2), None);
         } else {
             self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1)) + text;
         }
         self.composition_buffer_cursor += py_len(text) - remove_string_length;
         let s = self.composition_buffer_string.clone();
         self.ts.set_composition_string(&s);
-        self.ts.set_composition_cursor(self.composition_buffer_cursor);
+        self.ts
+            .set_composition_cursor(self.composition_buffer_cursor);
     }
 
     /// removeString(removeStringLength, removeBefore)
@@ -39,7 +42,8 @@ impl CbTs {
             let comp_pos1 = cursor - n;
             let comp_pos2 = cursor - len;
             if comp_pos2 < 0 {
-                self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1)) + &py_slice(&buf, Some(comp_pos2), None);
+                self.composition_buffer_string =
+                    py_slice(&buf, None, Some(comp_pos1)) + &py_slice(&buf, Some(comp_pos2), None);
             } else {
                 self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1));
             }
@@ -48,19 +52,26 @@ impl CbTs {
             let comp_pos1 = cursor;
             let comp_pos2 = cursor - len + n;
             if comp_pos2 < 0 {
-                self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1)) + &py_slice(&buf, Some(comp_pos2), None);
+                self.composition_buffer_string =
+                    py_slice(&buf, None, Some(comp_pos1)) + &py_slice(&buf, Some(comp_pos2), None);
             } else {
                 self.composition_buffer_string = py_slice(&buf, None, Some(comp_pos1));
             }
         }
         let s = self.composition_buffer_string.clone();
         self.ts.set_composition_string(&s);
-        self.ts.set_composition_cursor(self.composition_buffer_cursor);
+        self.ts
+            .set_composition_cursor(self.composition_buffer_cursor);
     }
 
     /// recordChar(type, keys, cursor): record the char just inserted; records
     /// at or after the insertion point move right by one.
-    pub fn buffer_record_char(&mut self, composition_type: &str, composition_char: &str, composition_cursor: i64) {
+    pub fn buffer_record_char(
+        &mut self,
+        composition_type: &str,
+        composition_char: &str,
+        composition_cursor: i64,
+    ) {
         let map = &mut self.composition_buffer_char;
         if map.contains_key(&(composition_cursor - 1)) {
             let mut keys: Vec<i64> = map.keys().copied().collect();
@@ -72,7 +83,10 @@ impl CbTs {
                 }
             }
         }
-        map.insert(composition_cursor - 1, (composition_type.to_string(), composition_char.to_string()));
+        map.insert(
+            composition_cursor - 1,
+            (composition_type.to_string(), composition_char.to_string()),
+        );
     }
 
     /// dropCharAt(index): delete the record at index; later records move left.

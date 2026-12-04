@@ -5,7 +5,9 @@
 
 use super::pyutil::{py_eq_int, py_len};
 use super::*;
-use crate::config::{SWITCH_LANG_WITH_BOTH_SHIFT, SWITCH_LANG_WITH_LEFT_SHIFT, SWITCH_LANG_WITH_RIGHT_SHIFT};
+use crate::config::{
+    SWITCH_LANG_WITH_BOTH_SHIFT, SWITCH_LANG_WITH_LEFT_SHIFT, SWITCH_LANG_WITH_RIGHT_SHIFT,
+};
 use crate::keycodes::*;
 use crate::paths;
 use crate::textservice::{COMMAND_LEFT_CLICK, COMMAND_MENU};
@@ -38,10 +40,18 @@ impl CbTs {
         // Shift + Space (full / half shape)
         self.update_shift_space_key(Some(true));
 
-        let icon_name = if self.lang_mode == CHINESE_MODE { "chi.ico" } else { "eng.ico" };
+        let icon_name = if self.lang_mode == CHINESE_MODE {
+            "chi.ico"
+        } else {
+            "eng.ico"
+        };
         self.ts.add_button(
             "switch-lang",
-            obj(&[("icon", json!(icon_path(icon_name))), ("tooltip", json!("中英文切換")), ("commandId", json!(ID_SWITCH_LANG))]),
+            obj(&[
+                ("icon", json!(icon_path(icon_name))),
+                ("tooltip", json!("中英文切換")),
+                ("commandId", json!(ID_SWITCH_LANG)),
+            ]),
         );
 
         // Windows 8+: the systray IME mode icon
@@ -52,17 +62,36 @@ impl CbTs {
             let (icon, tooltip) = self.mode_icon_state();
             self.ts.add_button(
                 "windows-mode-icon",
-                obj(&[("icon", json!(icon)), ("tooltip", json!(tooltip)), ("commandId", json!(ID_MODE_ICON))]),
+                obj(&[
+                    ("icon", json!(icon)),
+                    ("tooltip", json!(tooltip)),
+                    ("commandId", json!(ID_MODE_ICON)),
+                ]),
             );
         }
 
-        let icon_name = if self.shape_mode == FULLSHAPE_MODE { "full.ico" } else { "half.ico" };
+        let icon_name = if self.shape_mode == FULLSHAPE_MODE {
+            "full.ico"
+        } else {
+            "half.ico"
+        };
         self.ts.add_button(
             "switch-shape",
-            obj(&[("icon", json!(icon_path(icon_name))), ("tooltip", json!("全形/半形切換")), ("commandId", json!(ID_SWITCH_SHAPE))]),
+            obj(&[
+                ("icon", json!(icon_path(icon_name))),
+                ("tooltip", json!("全形/半形切換")),
+                ("commandId", json!(ID_SWITCH_SHAPE)),
+            ]),
         );
 
-        self.ts.add_button("settings", obj(&[("icon", json!(icon_path("config.ico"))), ("tooltip", json!("設定")), ("type", json!("menu"))]));
+        self.ts.add_button(
+            "settings",
+            obj(&[
+                ("icon", json!(icon_path("config.ico"))),
+                ("tooltip", json!("設定")),
+                ("type", json!("menu")),
+            ]),
+        );
         self.customize_candidate_ui(true);
         Ok(())
     }
@@ -113,7 +142,11 @@ impl CbTs {
         current_cand_page: i64,
         cand_cursor: i64,
     ) -> (Vec<Vec<String>>, i64, i64) {
-        let pagecandidates = if pagecandidates.is_empty() { vec![vec![]] } else { pagecandidates };
+        let pagecandidates = if pagecandidates.is_empty() {
+            vec![vec![]]
+        } else {
+            pagecandidates
+        };
         let mut current_cand_page = current_cand_page;
         let mut cand_cursor = cand_cursor;
         if !(0 <= current_cand_page && current_cand_page < pagecandidates.len() as i64) {
@@ -129,10 +162,20 @@ impl CbTs {
     }
 
     // CB:356 setModernCandidatePageInfo
-    pub fn set_modern_candidate_page_info(&mut self, current_cand_page: i64, pagecandidates: &[Vec<String>]) {
+    pub fn set_modern_candidate_page_info(
+        &mut self,
+        current_cand_page: i64,
+        pagecandidates: &[Vec<String>],
+    ) {
         let total_pages = pagecandidates.len();
-        let info = if total_pages > 0 { format!("{}/{}", current_cand_page + 1, total_pages) } else { String::new() };
-        self.ts.current_reply.insert("candidatePageInfo".into(), json!(info));
+        let info = if total_pages > 0 {
+            format!("{}/{}", current_cand_page + 1, total_pages)
+        } else {
+            String::new()
+        };
+        self.ts
+            .current_reply
+            .insert("candidatePageInfo".into(), json!(info));
     }
 
     // CB:363 ensureModernCandidateHeader
@@ -144,7 +187,10 @@ impl CbTs {
         let wants_candidate_window = reply.get("showCandidates") == Some(&Value::Bool(true))
             || reply.contains_key("candidateList")
             || reply.contains_key("candidateMessage");
-        let has_header = reply.get("candidateHeader").map(pyutil::py_truthy).unwrap_or(false);
+        let has_header = reply
+            .get("candidateHeader")
+            .map(pyutil::py_truthy)
+            .unwrap_or(false);
         if !wants_candidate_window || has_header {
             return;
         }
@@ -154,9 +200,16 @@ impl CbTs {
             "cheliu" => "蝦米",
             _ => "",
         };
-        let label = if !self.ime_display_name.is_empty() { self.ime_display_name.clone() } else { header_label.to_string() };
-        let header_text =
-            if !self.ts.composition_string.is_empty() { self.ts.composition_string.clone() } else { self.composition_header_text() };
+        let label = if !self.ime_display_name.is_empty() {
+            self.ime_display_name.clone()
+        } else {
+            header_label.to_string()
+        };
+        let header_text = if !self.ts.composition_string.is_empty() {
+            self.ts.composition_string.clone()
+        } else {
+            self.composition_header_text()
+        };
         let header = if !label.is_empty() && !header_text.is_empty() {
             format!("{} {}", label, header_text)
         } else if !label.is_empty() {
@@ -164,9 +217,13 @@ impl CbTs {
         } else {
             header_text
         };
-        self.ts.current_reply.insert("candidateHeader".into(), json!(header));
+        self.ts
+            .current_reply
+            .insert("candidateHeader".into(), json!(header));
         if !self.ts.current_reply.contains_key("candidatePageInfo") {
-            self.ts.current_reply.insert("candidatePageInfo".into(), json!(""));
+            self.ts
+                .current_reply
+                .insert("candidatePageInfo".into(), json!(""));
         }
     }
 
@@ -231,7 +288,9 @@ impl CbTs {
             && self.is_show_phrase_candidates
             && self.ts.composition_string.is_empty()
             && (key_event.is_key_down(VK_MENU) || key_event.is_key_down(VK_CONTROL))
-            && !(key_event.is_key_down(VK_CONTROL) && self.is_ctrl_symbols_char(key_event.key_code) && self.lang_mode == CHINESE_MODE)
+            && !(key_event.is_key_down(VK_CONTROL)
+                && self.is_ctrl_symbols_char(key_event.key_code)
+                && self.lang_mode == CHINESE_MODE)
         {
             self.phrasemode = false;
             self.is_show_phrase_candidates = false;
@@ -246,7 +305,9 @@ impl CbTs {
         // in this key's edit session before the application gets the key
         if (self.is_composing() || self.ts.show_candidates)
             && (key_event.is_key_down(VK_MENU) || key_event.is_key_down(VK_CONTROL))
-            && !(key_event.is_key_down(VK_CONTROL) && self.is_ctrl_symbols_char(key_event.key_code) && self.lang_mode == CHINESE_MODE)
+            && !(key_event.is_key_down(VK_CONTROL)
+                && self.is_ctrl_symbols_char(key_event.key_code)
+                && self.lang_mode == CHINESE_MODE)
         {
             if self.is_app_shortcut(key_event) {
                 self.commit_for_shortcut()?;
@@ -288,13 +349,20 @@ impl CbTs {
                 if self.easy_symbols_with_shift && self.is_letter_char(key_event.key_code) {
                     return Ok(true);
                 }
-                if self.full_shape_symbols && (self.is_symbols_char(key_event.key_code) || self.is_number_char(key_event.key_code)) {
+                if self.full_shape_symbols
+                    && (self.is_symbols_char(key_event.key_code)
+                        || self.is_number_char(key_event.key_code))
+                {
                     return Ok(true);
                 }
                 if self.is_wildcard_input_key(&char_str, key_event) {
                     return Ok(true);
                 }
-                if !self.is_composing() && self.composition_buffer_mode && !self.direct_show_cand && self.shape_mode == HALFSHAPE_MODE {
+                if !self.is_composing()
+                    && self.composition_buffer_mode
+                    && !self.direct_show_cand
+                    && self.shape_mode == HALFSHAPE_MODE
+                {
                     return Ok(false);
                 }
             }
@@ -306,7 +374,10 @@ impl CbTs {
         }
 
         // NumLock on: numpad keys go to the application
-        if key_event.is_key_toggled(VK_NUMLOCK) && key_event.key_code >= VK_NUMPAD0 && key_event.key_code <= VK_DIVIDE {
+        if key_event.is_key_toggled(VK_NUMLOCK)
+            && key_event.key_code >= VK_NUMPAD0
+            && key_event.key_code <= VK_DIVIDE
+        {
             if self.is_show_message {
                 self.hide_message_on_key_up = true;
             }
@@ -334,7 +405,10 @@ impl CbTs {
         }
 
         // ---- Chinese mode below ----
-        if self.ime_dir_name == "chepinyin" && self.composition_char.is_empty() && self.end_key_list.contains(&char_str) {
+        if self.ime_dir_name == "chepinyin"
+            && self.composition_char.is_empty()
+            && self.end_key_list.contains(&char_str)
+        {
             return Ok(false);
         }
 
@@ -379,11 +453,15 @@ impl CbTs {
             if self.last_key_down_code == VK_SHIFT && key_event.key_code == VK_SHIFT {
                 let which = self.cfg.switch_lang_with_which_shift;
                 if which == SWITCH_LANG_WITH_BOTH_SHIFT {
-                } else if which == SWITCH_LANG_WITH_LEFT_SHIFT && !self.is_shift_side(key_event, VK_LSHIFT) {
+                } else if which == SWITCH_LANG_WITH_LEFT_SHIFT
+                    && !self.is_shift_side(key_event, VK_LSHIFT)
+                {
                     self.last_key_down_code = 0;
                     self.last_key_down_time = 0.0;
                     return Ok(false);
-                } else if which == SWITCH_LANG_WITH_RIGHT_SHIFT && !self.is_shift_side(key_event, VK_RSHIFT) {
+                } else if which == SWITCH_LANG_WITH_RIGHT_SHIFT
+                    && !self.is_shift_side(key_event, VK_RSHIFT)
+                {
                     self.last_key_down_code = 0;
                     self.last_key_down_time = 0.0;
                     return Ok(false);
@@ -473,7 +551,9 @@ impl CbTs {
 
         self.ensure_modern_candidate_header();
 
-        if self.ts.current_reply.contains_key("candidateList") || self.ts.current_reply.contains_key("showCandidates") {
+        if self.ts.current_reply.contains_key("candidateList")
+            || self.ts.current_reply.contains_key("showCandidates")
+        {
             self.customize_candidate_ui(false);
         }
         Ok(())
@@ -500,7 +580,8 @@ impl CbTs {
         let activated = activated.unwrap_or(self.ts.is_activated);
         let wanted = activated && self.cfg.enable_shift_space;
         if wanted && !self.shift_space_key_added {
-            self.ts.add_preserved_key(VK_SPACE, TF_MOD_SHIFT, SHIFT_SPACE_GUID);
+            self.ts
+                .add_preserved_key(VK_SPACE, TF_MOD_SHIFT, SHIFT_SPACE_GUID);
         } else if !wanted && self.shift_space_key_added {
             self.ts.remove_preserved_key(SHIFT_SPACE_GUID);
         }
@@ -519,7 +600,8 @@ impl CbTs {
     pub fn on_command(&mut self, command_id: &Value, command_type: &Value) -> Result<(), String> {
         // switching from the mouse / language bar sends no key: cancel the grace too
         self.skip_space_deadline = 0.0;
-        let left_or_menu = py_eq_int(command_type, COMMAND_LEFT_CLICK) || py_eq_int(command_type, COMMAND_MENU);
+        let left_or_menu =
+            py_eq_int(command_type, COMMAND_LEFT_CLICK) || py_eq_int(command_type, COMMAND_MENU);
         if py_eq_int(command_id, ID_SWITCH_LANG) && left_or_menu {
             self.abandon_composition()?;
             if py_eq_int(command_type, COMMAND_MENU) && self.keyboard_closed() {
@@ -534,7 +616,8 @@ impl CbTs {
             self.toggle_shape_mode();
         } else if py_eq_int(command_id, ID_SETTINGS) {
             self.launch_config_tool();
-        } else if py_eq_int(command_id, ID_MODE_ICON) && py_eq_int(command_type, COMMAND_LEFT_CLICK) {
+        } else if py_eq_int(command_id, ID_MODE_ICON) && py_eq_int(command_type, COMMAND_LEFT_CLICK)
+        {
             // windows 8 mode icon: left click only
             self.abandon_composition()?;
             if self.keyboard_closed() {
@@ -598,8 +681,22 @@ impl CbTs {
                 _ => "Shift",
             };
         }
-        let lang_text = format!("中文模式{}", if !lang_key.is_empty() { format!("（{}）", lang_key) } else { String::new() });
-        let shape_text = format!("全形{}", if cfg.enable_shift_space { "（Shift+空白鍵）" } else { "" });
+        let lang_text = format!(
+            "中文模式{}",
+            if !lang_key.is_empty() {
+                format!("（{}）", lang_key)
+            } else {
+                String::new()
+            }
+        );
+        let shape_text = format!(
+            "全形{}",
+            if cfg.enable_shift_space {
+                "（Shift+空白鍵）"
+            } else {
+                ""
+            }
+        );
         vec![
             json!({"text": lang_text, "id": ID_SWITCH_LANG, "checked": self.lang_mode == CHINESE_MODE && !self.keyboard_closed()}),
             json!({"text": shape_text, "id": ID_SWITCH_SHAPE, "checked": self.shape_mode == FULLSHAPE_MODE}),
@@ -668,7 +765,10 @@ impl CbTs {
                     let first = {
                         let fsymbols = self.fsymbols()?;
                         if fsymbols.is_in_char_def(&self.composition_char) {
-                            Some(pyutil::py_list_get(fsymbols.get_char_def(&self.composition_char), 0)?)
+                            Some(pyutil::py_list_get(
+                                fsymbols.get_char_def(&self.composition_char),
+                                0,
+                            )?)
                         } else {
                             None
                         }
@@ -682,7 +782,10 @@ impl CbTs {
                     let first = {
                         let msymbols = self.msymbols()?;
                         if msymbols.is_in_char_def(&self.composition_char) {
-                            Some(pyutil::py_list_get(msymbols.get_char_def(&self.composition_char)?, 0)?)
+                            Some(pyutil::py_list_get(
+                                msymbols.get_char_def(&self.composition_char)?,
+                                0,
+                            )?)
                         } else {
                             None
                         }
@@ -700,7 +803,8 @@ impl CbTs {
                     let cin = self.cin()?;
                     if cin.is_in_key_name(&c_str) {
                         text.push_str(cin.get_key_name(&c_str));
-                    } else if self.support_wildcard && self.sel_wildcard_char == "*" && c_str == "*" {
+                    } else if self.support_wildcard && self.sel_wildcard_char == "*" && c_str == "*"
+                    {
                         text.push('＊');
                     }
                 }
@@ -715,7 +819,10 @@ impl CbTs {
     // CB:2839 abandonComposition: drop the composition, the function menu and
     // the phrase list (language / shape switches, keyboard open / close)
     pub fn abandon_composition(&mut self) -> Result<(), String> {
-        if self.ts.show_candidates || !self.composition_char.is_empty() || !self.composition_buffer_string.is_empty() {
+        if self.ts.show_candidates
+            || !self.composition_char.is_empty()
+            || !self.composition_buffer_string.is_empty()
+        {
             if self.composition_buffer_mode && !self.selcandmode && self.cin.is_some() {
                 let remove_string_length = self.calc_remove_string_length()?;
                 self.remove_composition_buffer_string(remove_string_length, true);
@@ -742,7 +849,11 @@ impl CbTs {
     }
 
     // CB:2861 restoreChineseModeOnKeyboardOpen(opened=None, updateButtons=True)
-    pub fn restore_chinese_mode_on_keyboard_open(&mut self, opened: Option<bool>, update_buttons: bool) -> bool {
+    pub fn restore_chinese_mode_on_keyboard_open(
+        &mut self,
+        opened: Option<bool>,
+        update_buttons: bool,
+    ) -> bool {
         let opened = opened.unwrap_or(self.ts.keyboard_open);
         if !opened || self.lang_mode != ENGLISH_MODE || self.cfg.default_english {
             return false;
@@ -766,25 +877,51 @@ impl CbTs {
 
     // CB:2882 updateLangButtons
     pub fn update_lang_buttons(&mut self) {
-        let icon_name = if self.lang_mode == CHINESE_MODE { "chi.ico" } else { "eng.ico" };
-        self.ts.change_button("switch-lang", obj(&[("icon", json!(icon_path(icon_name)))]));
+        let icon_name = if self.lang_mode == CHINESE_MODE {
+            "chi.ico"
+        } else {
+            "eng.ico"
+        };
+        self.ts
+            .change_button("switch-lang", obj(&[("icon", json!(icon_path(icon_name)))]));
         self.caps_states = self.get_key_state(VK_CAPITAL) != 0;
 
         if self.client.is_windows8_above {
             let (icon, tooltip) = self.mode_icon_state();
-            self.ts.change_button("windows-mode-icon", obj(&[("icon", json!(icon)), ("tooltip", json!(tooltip))]));
+            self.ts.change_button(
+                "windows-mode-icon",
+                obj(&[("icon", json!(icon)), ("tooltip", json!(tooltip))]),
+            );
         }
 
-        let icon_name = if self.shape_mode == FULLSHAPE_MODE { "full.ico" } else { "half.ico" };
-        self.ts.change_button("switch-shape", obj(&[("icon", json!(icon_path(icon_name)))]));
+        let icon_name = if self.shape_mode == FULLSHAPE_MODE {
+            "full.ico"
+        } else {
+            "half.ico"
+        };
+        self.ts.change_button(
+            "switch-shape",
+            obj(&[("icon", json!(icon_path(icon_name)))]),
+        );
     }
 
     // CB:2902 modeIconState: (icon path, tooltip with the IME name and state)
     pub fn mode_icon_state(&self) -> (String, String) {
-        let name = if !self.ime_display_name.is_empty() { self.ime_display_name.clone() } else { ime_short_name(&self.ime_dir_name).to_string() };
-        let prefix = if !name.is_empty() { format!("{}：", name) } else { String::new() };
+        let name = if !self.ime_display_name.is_empty() {
+            self.ime_display_name.clone()
+        } else {
+            ime_short_name(&self.ime_dir_name).to_string()
+        };
+        let prefix = if !name.is_empty() {
+            format!("{}：", name)
+        } else {
+            String::new()
+        };
         if self.keyboard_closed() {
-            return (icon_path("eng_half_capsoff.ico"), format!("{}已關閉（按一下或按 Ctrl+空白鍵開啟）", prefix));
+            return (
+                icon_path("eng_half_capsoff.ico"),
+                format!("{}已關閉（按一下或按 Ctrl+空白鍵開啟）", prefix),
+            );
         }
         let chinese = self.lang_mode == CHINESE_MODE;
         let full = self.shape_mode == FULLSHAPE_MODE;
@@ -792,9 +929,18 @@ impl CbTs {
             "{}_{}_{}.ico",
             if chinese { "chi" } else { "eng" },
             if full { "full" } else { "half" },
-            if self.caps_states { "capson" } else { "capsoff" }
+            if self.caps_states {
+                "capson"
+            } else {
+                "capsoff"
+            }
         );
-        let tooltip = format!("{}{}、{}（按一下切換中英文）", prefix, if chinese { "中文" } else { "英文" }, if full { "全形" } else { "半形" });
+        let tooltip = format!(
+            "{}{}、{}（按一下切換中英文）",
+            prefix,
+            if chinese { "中文" } else { "英文" },
+            if full { "全形" } else { "半形" }
+        );
         (icon_path(&icon_name), tooltip)
     }
 }

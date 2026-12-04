@@ -79,7 +79,10 @@ fn take_string(v: Value, name: &str) -> Result<String, String> {
 
 fn take_string_map(v: Value, name: &str) -> Result<IndexMap<String, String>, String> {
     match v {
-        Value::Object(m) => m.into_iter().map(|(k, v)| Ok((k, take_string(v, name)?))).collect(),
+        Value::Object(m) => m
+            .into_iter()
+            .map(|(k, v)| Ok((k, take_string(v, name)?)))
+            .collect(),
         _ => Err(format!("table field '{}' is not an object", name)),
     }
 }
@@ -90,7 +93,10 @@ fn take_list_map(v: Value, name: &str) -> Result<IndexMap<String, Vec<String>>, 
             let mut out = IndexMap::with_capacity(m.len());
             for (k, v) in m {
                 let list = match v {
-                    Value::Array(items) => items.into_iter().map(|s| take_string(s, name)).collect::<Result<Vec<_>, _>>()?,
+                    Value::Array(items) => items
+                        .into_iter()
+                        .map(|s| take_string(s, name))
+                        .collect::<Result<Vec<_>, _>>()?,
                     _ => return Err(format!("table field '{}' has a non-list value", name)),
                 };
                 out.insert(k, list);
@@ -133,7 +139,9 @@ pub fn read_table_file(path: &Path) -> Result<String, String> {
 
 /// `_build_reverse_index`: char -> codes, in chardefs order, a code repeated
 /// once per occurrence of the char in its list.
-pub fn build_reverse_index(chardefs: &IndexMap<String, Vec<String>>) -> HashMap<String, Vec<String>> {
+pub fn build_reverse_index(
+    chardefs: &IndexMap<String, Vec<String>>,
+) -> HashMap<String, Vec<String>> {
     let mut index: HashMap<String, Vec<String>> = HashMap::new();
     for (chardef, chars) in chardefs {
         for ch in chars {
@@ -195,14 +203,50 @@ pub fn char_set(c: char) -> &'static str {
         return "cjkExtE";
     } else if (0x2CEB0..0x2EBE1).contains(&m) {
         return "cjkExtF";
-    } else if matches!(m, 0xFA0E | 0xFA0F | 0xFA11 | 0xFA13 | 0xFA14 | 0xFA1F | 0xFA21 | 0xFA23 | 0xFA24 | 0xFA27 | 0xFA28 | 0xFA29) {
+    } else if matches!(
+        m,
+        0xFA0E
+            | 0xFA0F
+            | 0xFA11
+            | 0xFA13
+            | 0xFA14
+            | 0xFA1F
+            | 0xFA21
+            | 0xFA23
+            | 0xFA24
+            | 0xFA27
+            | 0xFA28
+            | 0xFA29
+    ) {
         return "cjkCIibm";
-    } else if (0xE000..0xF900).contains(&m) || (0xF0000..0xFFFFE).contains(&m) || (0x100000..0x10FFFE).contains(&m) {
+    } else if (0xE000..0xF900).contains(&m)
+        || (0xF0000..0xFFFFE).contains(&m)
+        || (0x100000..0x10FFFE).contains(&m)
+    {
         return "pua";
     } else if (0xF900..0xFA0E).contains(&m)
         || matches!(
             m,
-            0xFA10 | 0xFA12 | 0xFA15 | 0xFA16 | 0xFA17 | 0xFA18 | 0xFA19 | 0xFA1A | 0xFA1B | 0xFA1C | 0xFA1D | 0xFA1E | 0xFA20 | 0xFA22 | 0xFA25 | 0xFA26 | 0xFA2A | 0xFA2B | 0xFA2C | 0xFA2D
+            0xFA10
+                | 0xFA12
+                | 0xFA15
+                | 0xFA16
+                | 0xFA17
+                | 0xFA18
+                | 0xFA19
+                | 0xFA1A
+                | 0xFA1B
+                | 0xFA1C
+                | 0xFA1D
+                | 0xFA1E
+                | 0xFA20
+                | 0xFA22
+                | 0xFA25
+                | 0xFA26
+                | 0xFA2A
+                | 0xFA2B
+                | 0xFA2C
+                | 0xFA2D
         )
         || (0xFA2E..0xFB00).contains(&m)
     {
@@ -213,8 +257,26 @@ pub fn char_set(c: char) -> &'static str {
     "cjkOther"
 }
 
-const HIGH_FREQUENCY_CHARSETS: [&str; 6] = ["bopomofo", "bopomofoTone", "cjk", "big5F", "big5LF", "big5S"];
-const LOW_FREQUENCY_CHARSETS: [&str; 10] = ["big5Other", "cjkExtA", "cjkExtB", "cjkExtC", "cjkExtD", "cjkExtE", "cjkExtF", "cjkCIibm", "pua", "cjkOther"];
+const HIGH_FREQUENCY_CHARSETS: [&str; 6] = [
+    "bopomofo",
+    "bopomofoTone",
+    "cjk",
+    "big5F",
+    "big5LF",
+    "big5S",
+];
+const LOW_FREQUENCY_CHARSETS: [&str; 10] = [
+    "big5Other",
+    "cjkExtA",
+    "cjkExtB",
+    "cjkExtC",
+    "cjkExtD",
+    "cjkExtE",
+    "cjkExtF",
+    "cjkCIibm",
+    "pua",
+    "cjkOther",
+];
 
 // ---------------------------------------------------------------------------
 // wildcard pattern: '^' + ('(.)' | '(.*)' | re.escape(c))... + '$' with re.match
@@ -412,11 +474,18 @@ fn py_float_str(s: &str) -> Option<f64> {
     let body = s.strip_prefix(['+', '-']).unwrap_or(s);
     let lower = body.to_ascii_lowercase();
     if matches!(lower.as_str(), "inf" | "infinity" | "nan") {
-        let v = if lower == "nan" { f64::NAN } else { f64::INFINITY };
+        let v = if lower == "nan" {
+            f64::NAN
+        } else {
+            f64::INFINITY
+        };
         return Some(if s.starts_with('-') { -v } else { v });
     }
     // decimal: digits [. digits] | . digits, optional exponent
-    if !body.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-' | '_')) {
+    if !body
+        .chars()
+        .all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-' | '_'))
+    {
         return None;
     }
     let cleaned = strip_underscores(s)?;
@@ -442,7 +511,11 @@ pub enum PyVal {
 /// Lone surrogate escapes (accepted by Python) are an error here, since a
 /// Rust String cannot hold them.
 pub fn py_json_parse(text: &str) -> Result<PyVal, String> {
-    let mut p = JsonParser { s: text.as_bytes(), text, i: 0 };
+    let mut p = JsonParser {
+        s: text.as_bytes(),
+        text,
+        i: 0,
+    };
     p.ws();
     let v = p.value(0)?;
     p.ws();
@@ -610,13 +683,17 @@ impl JsonParser<'_> {
     }
 
     fn hex4(&mut self) -> Result<u32, String> {
-        let h = self.s.get(self.i..self.i + 4).and_then(|h| std::str::from_utf8(h).ok()).and_then(|h| {
-            if h.bytes().all(|b| b.is_ascii_hexdigit()) {
-                u32::from_str_radix(h, 16).ok()
-            } else {
-                None
-            }
-        });
+        let h = self
+            .s
+            .get(self.i..self.i + 4)
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .and_then(|h| {
+                if h.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    u32::from_str_radix(h, 16).ok()
+                } else {
+                    None
+                }
+            });
         match h {
             Some(v) => {
                 self.i += 4;
@@ -631,7 +708,10 @@ impl JsonParser<'_> {
         let mut out = String::new();
         loop {
             let start = self.i;
-            while self.i < self.s.len() && !matches!(self.s[self.i], b'"' | b'\\') && self.s[self.i] >= 0x20 {
+            while self.i < self.s.len()
+                && !matches!(self.s[self.i], b'"' | b'\\')
+                && self.s[self.i] >= 0x20
+            {
                 self.i += 1;
             }
             out.push_str(&self.text[start..self.i]);
@@ -658,7 +738,9 @@ impl JsonParser<'_> {
                         b't' => out.push('\t'),
                         b'u' => {
                             let mut cp = self.hex4()?;
-                            if (0xD800..0xDC00).contains(&cp) && self.s[self.i..].starts_with(b"\\u") {
+                            if (0xD800..0xDC00).contains(&cp)
+                                && self.s[self.i..].starts_with(b"\\u")
+                            {
                                 let save = self.i;
                                 self.i += 2;
                                 let lo = self.hex4()?;
@@ -727,7 +809,9 @@ fn py_num_eq(v: &PyVal, n: PyNum) -> bool {
         (PyNum::Int(x), PyNum::Int(y)) => x == y,
         (PyNum::Float(x), PyNum::Float(y)) => x == y,
         (PyNum::Int(i), PyNum::Float(f)) | (PyNum::Float(f), PyNum::Int(i)) => {
-            f.fract() == 0.0 && (-9.223372036854776e18..9.223372036854776e18).contains(&f) && f as i64 == i
+            f.fract() == 0.0
+                && (-9.223372036854776e18..9.223372036854776e18).contains(&f)
+                && f as i64 == i
         }
     }
 }
@@ -739,7 +823,10 @@ pub fn trim_context_counts(prev: &IndexMap<String, i64>, keep_key: &str) -> Inde
     }
     let mut items: Vec<(&String, &i64)> = prev.iter().collect();
     items.sort_by(|a, b| b.1.cmp(a.1).then_with(|| a.0.cmp(b.0)));
-    let mut trimmed: IndexMap<String, i64> = items[..MAX_CONTEXT_ENTRIES].iter().map(|(k, v)| ((*k).clone(), **v)).collect();
+    let mut trimmed: IndexMap<String, i64> = items[..MAX_CONTEXT_ENTRIES]
+        .iter()
+        .map(|(k, v)| ((*k).clone(), **v))
+        .collect();
     if !keep_key.is_empty() && prev.contains_key(keep_key) && !trimmed.contains_key(keep_key) {
         let drop_key = trimmed
             .iter()
@@ -774,12 +861,20 @@ pub fn normalize_count_entry(value: &PyVal) -> Result<CountEntry, String> {
         let prev = trim_context_counts(&normalized_prev, "");
         return Ok(CountEntry { count, last, prev });
     }
-    Ok(CountEntry { count: py_int(value)?.unwrap_or(0), last: PyNum::Int(0), prev: IndexMap::new() })
+    Ok(CountEntry {
+        count: py_int(value)?.unwrap_or(0),
+        last: PyNum::Int(0),
+        prev: IndexMap::new(),
+    })
 }
 
 /// `_normalizeCountEntry(entry)` for an entry that is already normalized.
 fn renormalize(entry: &CountEntry) -> CountEntry {
-    CountEntry { count: entry.count, last: PyNum::Float(entry.last.as_f64()), prev: trim_context_counts(&entry.prev, "") }
+    CountEntry {
+        count: entry.count,
+        last: PyNum::Float(entry.last.as_f64()),
+        prev: trim_context_counts(&entry.prev, ""),
+    }
 }
 
 /// Python `normalizedEntry == entry`
@@ -788,7 +883,9 @@ pub fn count_entry_equals(entry: &CountEntry, value: &PyVal) -> bool {
     if m.len() != 3 {
         return false;
     }
-    let (Some(count), Some(last), Some(PyVal::Dict(prev))) = (m.get("count"), m.get("last"), m.get("prev")) else {
+    let (Some(count), Some(last), Some(PyVal::Dict(prev))) =
+        (m.get("count"), m.get("last"), m.get("prev"))
+    else {
         return false;
     };
     // float(x) of a float returns x itself and dict == compares identical
@@ -797,7 +894,10 @@ pub fn count_entry_equals(entry: &CountEntry, value: &PyVal) -> bool {
     py_num_eq(count, PyNum::Int(entry.count))
         && last_eq
         && prev.len() == entry.prev.len()
-        && entry.prev.iter().all(|(k, v)| prev.get(k).is_some_and(|p| py_num_eq(p, PyNum::Int(*v))))
+        && entry
+            .prev
+            .iter()
+            .all(|(k, v)| prev.get(k).is_some_and(|p| py_num_eq(p, PyNum::Int(*v))))
 }
 
 /// Python's float repr (what json.dumps writes for a float).
@@ -806,10 +906,18 @@ pub fn py_float_repr(x: f64) -> String {
         return "NaN".into();
     }
     if x.is_infinite() {
-        return if x > 0.0 { "Infinity".into() } else { "-Infinity".into() };
+        return if x > 0.0 {
+            "Infinity".into()
+        } else {
+            "-Infinity".into()
+        };
     }
     if x == 0.0 {
-        return if x.is_sign_negative() { "-0.0".into() } else { "0.0".into() };
+        return if x.is_sign_negative() {
+            "-0.0".into()
+        } else {
+            "0.0".into()
+        };
     }
     let s = format!("{:e}", x);
     let (mant, exp) = s.split_once('e').unwrap();
@@ -971,12 +1079,22 @@ impl Cin {
     /// `Cin(open(path), imeDirName, ignorePrivateUseArea)`. `count_dir` is the
     /// directory of cincount.json (Python: %APPDATA%\PIME\<imeDirName>, see
     /// `default_count_dir`); it is created when missing.
-    pub fn load(path: &Path, ime_dir_name: &str, ignore_private_use_area: bool, count_dir: PathBuf) -> Result<Cin, String> {
+    pub fn load(
+        path: &Path,
+        ime_dir_name: &str,
+        ignore_private_use_area: bool,
+        count_dir: PathBuf,
+    ) -> Result<Cin, String> {
         let text = read_table_file(path)?;
         Cin::from_json(&text, ime_dir_name, ignore_private_use_area, count_dir)
     }
 
-    pub fn from_json(text: &str, ime_dir_name: &str, ignore_private_use_area: bool, count_dir: PathBuf) -> Result<Cin, String> {
+    pub fn from_json(
+        text: &str,
+        ime_dir_name: &str,
+        ignore_private_use_area: bool,
+        count_dir: PathBuf,
+    ) -> Result<Cin, String> {
         let t = parse_table(text)?;
         let mut cin = Cin {
             ime_dir_name: ime_dir_name.to_string(),
@@ -998,7 +1116,10 @@ impl Cin {
         };
         if cin.ignore_private_use_area {
             for (key, values) in &cin.privateuse {
-                let list = cin.chardefs.get_mut(key).ok_or_else(|| format!("KeyError: '{}'", key))?;
+                let list = cin
+                    .chardefs
+                    .get_mut(key)
+                    .ok_or_else(|| format!("KeyError: '{}'", key))?;
                 for value in values {
                     if let Some(pos) = list.iter().position(|v| v == value) {
                         list.remove(pos);
@@ -1083,7 +1204,10 @@ impl Cin {
 
     /// First code of a char; Err (KeyError) when the char has none.
     pub fn get_key(&self, val: &str) -> Result<&str, String> {
-        self.char_to_keys.get(val).map(|k| k[0].as_str()).ok_or_else(|| format!("KeyError: '{}'", val))
+        self.char_to_keys
+            .get(val)
+            .map(|k| k[0].as_str())
+            .ok_or_else(|| format!("KeyError: '{}'", val))
     }
 
     /// All codes of a char (the reverse index entry).
@@ -1144,12 +1268,21 @@ impl Cin {
     }
 
     /// `_wildcardMatchKeys`: matching codes in sorted order.
-    fn wildcard_match_keys(&self, composition: &str, wildcard: &str, toks: &[Tok], variable: bool) -> Result<Vec<&str>, String> {
+    fn wildcard_match_keys(
+        &self,
+        composition: &str,
+        wildcard: &str,
+        toks: &[Tok],
+        variable: bool,
+    ) -> Result<Vec<&str>, String> {
         if wildcard.is_empty() {
             return Err("ValueError: empty separator".into());
         }
         let sorted = self.sorted_char_def_keys();
-        let prefix = composition.split_once(wildcard).map(|(a, _)| a).unwrap_or(composition);
+        let prefix = composition
+            .split_once(wildcard)
+            .map(|(a, _)| a)
+            .unwrap_or(composition);
         let mut out = Vec::new();
         if variable {
             let start = sorted.partition_point(|k| k.as_str() < prefix);
@@ -1162,7 +1295,11 @@ impl Cin {
             let length = composition.chars().count();
             let empty = Vec::new();
             let bucket = self.keys_by_length().get(&length).unwrap_or(&empty);
-            let start = if prefix.is_empty() { 0 } else { bucket.partition_point(|&i| sorted[i as usize].as_str() < prefix) };
+            let start = if prefix.is_empty() {
+                0
+            } else {
+                bucket.partition_point(|&i| sorted[i as usize].as_str() < prefix)
+            };
             for &i in &bucket[start..] {
                 let key = sorted[i as usize].as_str();
                 if !key.starts_with(prefix) {
@@ -1178,8 +1315,19 @@ impl Cin {
 
     /// getWildcardCharDefs(CompositionChar, WildcardChar, candMaxItems, variableWildcard)
     /// with the 32-entry LRU cache of results.
-    pub fn get_wildcard_char_defs(&self, composition: &str, wildcard: &str, cand_max_items: i64, variable: bool) -> Result<Vec<String>, String> {
-        let cache_key: WildcardCacheKey = (composition.to_string(), wildcard.to_string(), cand_max_items, variable);
+    pub fn get_wildcard_char_defs(
+        &self,
+        composition: &str,
+        wildcard: &str,
+        cand_max_items: i64,
+        variable: bool,
+    ) -> Result<Vec<String>, String> {
+        let cache_key: WildcardCacheKey = (
+            composition.to_string(),
+            wildcard.to_string(),
+            cand_max_items,
+            variable,
+        );
         {
             let mut cache = self.indexes.wildcard_results.borrow_mut();
             if let Some(pos) = cache.iter().position(|(k, _)| *k == cache_key) {
@@ -1189,7 +1337,8 @@ impl Cin {
                 return Ok(result);
             }
         }
-        let result = self.compute_wildcard_char_defs(composition, wildcard, cand_max_items, variable)?;
+        let result =
+            self.compute_wildcard_char_defs(composition, wildcard, cand_max_items, variable)?;
         let mut cache = self.indexes.wildcard_results.borrow_mut();
         cache.push_back((cache_key, result.clone()));
         if cache.len() > WILDCARD_CACHE_SIZE {
@@ -1199,7 +1348,13 @@ impl Cin {
     }
 
     /// `_computeWildcardCharDefs` (uncached).
-    pub fn compute_wildcard_char_defs(&self, composition: &str, wildcard: &str, cand_max_items: i64, variable: bool) -> Result<Vec<String>, String> {
+    pub fn compute_wildcard_char_defs(
+        &self,
+        composition: &str,
+        wildcard: &str,
+        cand_max_items: i64,
+        variable: bool,
+    ) -> Result<Vec<String>, String> {
         let mut wildcardchardefs: Vec<String> = Vec::new();
         let mut low: Vec<Vec<&str>> = vec![Vec::new(); LOW_FREQUENCY_CHARSETS.len()];
         let mut low_seen: HashSet<&str> = HashSet::new();
@@ -1207,7 +1362,13 @@ impl Cin {
         let mut wc_buf = [0u8; 4];
         let toks: Vec<Tok> = composition
             .chars()
-            .map(|c| if c.encode_utf8(&mut wc_buf) == wildcard { Tok::Any } else { Tok::Lit(c) })
+            .map(|c| {
+                if c.encode_utf8(&mut wc_buf) == wildcard {
+                    Tok::Any
+                } else {
+                    Tok::Lit(c)
+                }
+            })
             .collect();
 
         let keys = self.wildcard_match_keys(composition, wildcard, &toks, variable)?;
@@ -1217,10 +1378,10 @@ impl Cin {
         let mut high_seen: HashSet<&str> = HashSet::new();
         for key in &keys {
             for matchstr in &self.chardefs[*key] {
-                let first = matchstr
-                    .chars()
-                    .next()
-                    .ok_or_else(|| "TypeError: ord() expected a character, but string of length 0 found".to_string())?;
+                let first = matchstr.chars().next().ok_or_else(|| {
+                    "TypeError: ord() expected a character, but string of length 0 found"
+                        .to_string()
+                })?;
                 let charset = char_set(first);
                 if HIGH_FREQUENCY_CHARSETS.contains(&charset) {
                     if high_seen.contains(matchstr.as_str()) {
@@ -1232,7 +1393,10 @@ impl Cin {
                         return Ok(wildcardchardefs);
                     }
                 } else {
-                    let i = LOW_FREQUENCY_CHARSETS.iter().position(|s| *s == charset).unwrap_or(LOW_FREQUENCY_CHARSETS.len() - 1);
+                    let i = LOW_FREQUENCY_CHARSETS
+                        .iter()
+                        .position(|s| *s == charset)
+                        .unwrap_or(LOW_FREQUENCY_CHARSETS.len() - 1);
                     if !low_seen.contains(matchstr.as_str()) {
                         low[i].push(matchstr);
                         low_seen.insert(matchstr);
@@ -1259,7 +1423,9 @@ impl Cin {
         let mut it = root.chars();
         match (it.next(), it.next()) {
             (Some(c), None) => Ok(char_set(c)),
-            (None, _) => Err("TypeError: ord() expected a character, but string of length 0 found".into()),
+            (None, _) => {
+                Err("TypeError: ord() expected a character, but string of length 0 found".into())
+            }
             _ => Err("TypeError: ord() expected a character".into()),
         }
     }
@@ -1282,7 +1448,13 @@ impl Cin {
     /// updateCinTable: merge the user's extend table (keys lowercased); with
     /// priority each value goes to the index it has in its extend list (the
     /// index of its first occurrence), else it is appended.
-    pub fn update_cin_table(&mut self, user_extend_table: bool, priority_extend_table: bool, extend_chardefs: &IndexMap<String, Vec<String>>, _ignore_private_use_area: bool) {
+    pub fn update_cin_table(
+        &mut self,
+        user_extend_table: bool,
+        priority_extend_table: bool,
+        extend_chardefs: &IndexMap<String, Vec<String>>,
+        _ignore_private_use_area: bool,
+    ) {
         if !user_extend_table {
             return;
         }
@@ -1333,7 +1505,9 @@ impl Cin {
             .and_then(|text| py_json_parse(&text).map_err(|_| ()));
         // (normalized counts, changed) or Err for any exception (backup below)
         let result: Result<Option<(CinCount, bool)>, ()> = parsed.and_then(|data| {
-            let PyVal::Dict(data) = data else { return Ok(None) };
+            let PyVal::Dict(data) = data else {
+                return Ok(None);
+            };
             let mut normalized: CinCount = IndexMap::new();
             let mut changed = false;
             for (key, value) in &data {
@@ -1393,7 +1567,10 @@ impl Cin {
             return Ok(());
         }
         let now = env::time();
-        if !force && self.last_count_save_time > 0.0 && now - self.last_count_save_time < COUNT_SAVE_INTERVAL_SECONDS {
+        if !force
+            && self.last_count_save_time > 0.0
+            && now - self.last_count_save_time < COUNT_SAVE_INTERVAL_SECONDS
+        {
             return Ok(());
         }
         let filename = self.get_count_file()?;
@@ -1420,12 +1597,21 @@ impl Cin {
         let counts = self.cincount.entry(key.to_string()).or_default();
         let mut entry = match counts.get(ch) {
             Some(e) => renormalize(e),
-            None => CountEntry { count: 0, last: PyNum::Float(0.0), prev: IndexMap::new() },
+            None => CountEntry {
+                count: 0,
+                last: PyNum::Float(0.0),
+                prev: IndexMap::new(),
+            },
         };
         entry.count = entry.count.saturating_add(1);
         entry.last = PyNum::Float(env::time());
         if !previous_char.is_empty() {
-            let v = entry.prev.get(previous_char).copied().unwrap_or(0).saturating_add(1);
+            let v = entry
+                .prev
+                .get(previous_char)
+                .copied()
+                .unwrap_or(0)
+                .saturating_add(1);
             entry.prev.insert(previous_char.to_string(), v);
             entry.prev = trim_context_counts(&entry.prev, previous_char);
         }
@@ -1438,7 +1624,15 @@ impl Cin {
     /// use_frequency (intelligentSelectFrequency, off by default) ranks the
     /// candidates without a context hit by their own count and recency. Err
     /// for the math domain error of a count <= -1.
-    pub fn sort_by_count(&self, key: &str, candidates: &[String], previous_char: &str, use_recent: bool, use_context: bool, use_frequency: bool) -> Result<Vec<String>, String> {
+    pub fn sort_by_count(
+        &self,
+        key: &str,
+        candidates: &[String],
+        previous_char: &str,
+        use_recent: bool,
+        use_context: bool,
+        use_frequency: bool,
+    ) -> Result<Vec<String>, String> {
         let Some(counts) = self.cincount.get(key) else {
             return Ok(candidates.to_vec());
         };
@@ -1446,12 +1640,20 @@ impl Cin {
         let score = |candidate: &str| -> Result<f64, String> {
             let (count, last, prev_count) = match counts.get(candidate) {
                 Some(e) => {
-                    let prev_count = if previous_char.is_empty() { 0 } else { e.prev.get(previous_char).copied().unwrap_or(0) };
+                    let prev_count = if previous_char.is_empty() {
+                        0
+                    } else {
+                        e.prev.get(previous_char).copied().unwrap_or(0)
+                    };
                     (e.count, e.last.as_f64(), prev_count)
                 }
                 None => (0, 0.0, 0),
             };
-            let context_count = if use_context && !previous_char.is_empty() { prev_count } else { 0 };
+            let context_count = if use_context && !previous_char.is_empty() {
+                prev_count
+            } else {
+                0
+            };
             if context_count < 1 {
                 if !use_frequency || count < 1 {
                     return Ok(0.0);
@@ -1475,8 +1677,15 @@ impl Cin {
         for (i, c) in candidates.iter().enumerate() {
             scored.push((-score(c)?, i));
         }
-        scored.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal).then(a.1.cmp(&b.1)));
-        Ok(scored.into_iter().map(|(_, i)| candidates[i].clone()).collect())
+        scored.sort_by(|a, b| {
+            a.0.partial_cmp(&b.0)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.1.cmp(&b.1))
+        });
+        Ok(scored
+            .into_iter()
+            .map(|(_, i)| candidates[i].clone())
+            .collect())
     }
 }
 

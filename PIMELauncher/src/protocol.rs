@@ -141,15 +141,29 @@ mod tests {
         while let Some(item) = codec.decode(&mut buf).unwrap() {
             lines.push(item);
         }
-        assert_eq!(lines, vec![Some("short".to_string()), None, None, Some("next".to_string())]);
+        assert_eq!(
+            lines,
+            vec![
+                Some("short".to_string()),
+                None,
+                None,
+                Some("next".to_string())
+            ]
+        );
     }
 
     #[test]
     fn test_close_gets_no_reply() {
         assert!(!backend_input_expects_reply(r#"c1|{"method":"close"}"#));
-        assert!(!backend_input_expects_reply(r#"c1|{ "method" : "\u0063lose", "seqNum": 3 }"#));
-        assert!(backend_input_expects_reply(r#"c1|{"method":"onKeyDown","keyCode":65}"#));
-        assert!(backend_input_expects_reply(r#"c1|{"method":"init","id":"{x}"}"#));
+        assert!(!backend_input_expects_reply(
+            r#"c1|{ "method" : "\u0063lose", "seqNum": 3 }"#
+        ));
+        assert!(backend_input_expects_reply(
+            r#"c1|{"method":"onKeyDown","keyCode":65}"#
+        ));
+        assert!(backend_input_expects_reply(
+            r#"c1|{"method":"init","id":"{x}"}"#
+        ));
         // the backend answers what it cannot parse with success:false
         assert!(backend_input_expects_reply("c1|not json"));
         assert!(backend_input_expects_reply(r#"c1|["close"]"#));

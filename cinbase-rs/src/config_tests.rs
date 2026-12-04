@@ -6,12 +6,16 @@ const T1: u64 = 1_600_000_000;
 const T2: u64 = 1_600_000_500;
 
 fn hex(s: &str) -> Vec<u8> {
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
 }
 
 fn set_mtime(path: &Path, secs: u64) {
     let f = fs::OpenOptions::new().write(true).open(path).unwrap();
-    f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs)).unwrap();
+    f.set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(secs))
+        .unwrap();
 }
 
 fn write(path: &Path, data: &[u8]) {
@@ -23,18 +27,27 @@ fn listing(dir: &Path) -> Value {
     if !dir.is_dir() {
         return Value::Null;
     }
-    let mut names: Vec<String> = fs::read_dir(dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+    let mut names: Vec<String> = fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
     names.sort();
     json!(names)
 }
 
 fn repo_python_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("python")
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("python")
 }
 
 fn temp_root() -> PathBuf {
     static N: AtomicUsize = AtomicUsize::new(0);
-    let dir = std::env::temp_dir().join(format!("wime-cfg-rs-{}-{}", std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+    let dir = std::env::temp_dir().join(format!(
+        "wime-cfg-rs-{}-{}",
+        std::process::id(),
+        N.fetch_add(1, Ordering::SeqCst)
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
     dir
@@ -73,14 +86,25 @@ fn run_case(input: &Map<String, Value>, root: &Path) -> Map<String, Value> {
     }
     let python_dir = if let Some(shipped) = input.get("shipped") {
         let pyroot = root.join("python");
-        write(&pyroot.join("input_methods").join(ime).join("config").join("config.json"), &hex(shipped.as_str().unwrap()));
+        write(
+            &pyroot
+                .join("input_methods")
+                .join(ime)
+                .join("config")
+                .join("config.json"),
+            &hex(shipped.as_str().unwrap()),
+        );
         fs::create_dir_all(pyroot.join("cinbase").join("data")).unwrap();
         pyroot
     } else {
         repo_python_dir()
     };
 
-    let mut cfg = CinBaseConfig::with_paths(ConfigPaths { appdata: appdata.clone(), home: home.clone(), data_root: python_dir });
+    let mut cfg = CinBaseConfig::with_paths(ConfigPaths {
+        appdata: appdata.clone(),
+        home: home.clone(),
+        data_root: python_dir,
+    });
     cfg.ime_dir_name = ime.to_string();
     cfg.load();
     let mut out = Map::new();
@@ -89,11 +113,21 @@ fn run_case(input: &Map<String, Value>, root: &Path) -> Map<String, Value> {
     out.insert("after_load".into(), Value::Object(j));
     out.insert("appdata_files".into(), listing(&cfgdir));
     out.insert("home_files".into(), listing(&home.join("PIME").join(ime)));
-    out.insert("version_nonzero".into(), json!(cfg.get_version().iter().map(|v| *v != 0.0).collect::<Vec<_>>()));
+    out.insert(
+        "version_nonzero".into(),
+        json!(cfg
+            .get_version()
+            .iter()
+            .map(|v| *v != 0.0)
+            .collect::<Vec<_>>()),
+    );
 
     cfg.re_load_table = false;
     cfg.save();
-    out.insert("saved".into(), Value::String(fs::read_to_string(cfgdir.join("config.json")).unwrap()));
+    out.insert(
+        "saved".into(),
+        Value::String(fs::read_to_string(cfgdir.join("config.json")).unwrap()),
+    );
 
     if let Some(user2) = input.get("user2") {
         let path = cfgdir.join("config.json");
@@ -105,8 +139,14 @@ fn run_case(input: &Map<String, Value>, root: &Path) -> Map<String, Value> {
         let j = cfg.to_json();
         out.insert("after_reload_keys".into(), keys(&j));
         out.insert("after_reload".into(), Value::Object(j));
-        out.insert("reload_config_changed".into(), json!(cfg.is_config_changed(&before)));
-        out.insert("reload_full_needed".into(), json!(cfg.is_full_reload_needed(&before)));
+        out.insert(
+            "reload_config_changed".into(),
+            json!(cfg.is_config_changed(&before)),
+        );
+        out.insert(
+            "reload_full_needed".into(),
+            json!(cfg.is_full_reload_needed(&before)),
+        );
     }
     out
 }
@@ -145,12 +185,23 @@ fn matches_python_config() {
         let _ = fs::remove_dir_all(&root);
         for (key, want) in expected {
             if got.get(key) != Some(want) {
-                failures.push(format!("{} / {}:\n  python: {}\n  rust:   {}", input["name"], key, want, got.get(key).unwrap_or(&Value::Null)));
+                failures.push(format!(
+                    "{} / {}:\n  python: {}\n  rust:   {}",
+                    input["name"],
+                    key,
+                    want,
+                    got.get(key).unwrap_or(&Value::Null)
+                ));
             }
         }
     }
     assert!(cases.len() > 50);
-    assert!(failures.is_empty(), "{} mismatches:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} mismatches:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]
@@ -188,7 +239,11 @@ fn int_parsing_like_python() {
 
 #[test]
 fn sel_keys_is_one_character() {
-    let mut cfg = CinBaseConfig::with_paths(ConfigPaths { appdata: temp_root(), home: temp_root(), data_root: repo_python_dir() });
+    let mut cfg = CinBaseConfig::with_paths(ConfigPaths {
+        appdata: temp_root(),
+        home: temp_root(),
+        data_root: repo_python_dir(),
+    });
     assert_eq!(cfg.get_sel_keys().unwrap(), "1");
     cfg.sel_key_type = -1;
     assert_eq!(cfg.get_sel_keys().unwrap(), "0");
@@ -199,7 +254,11 @@ fn sel_keys_is_one_character() {
 #[test]
 fn update_is_throttled() {
     let root = temp_root();
-    let mut cfg = CinBaseConfig::with_paths(ConfigPaths { appdata: root.join("a"), home: root.join("h"), data_root: repo_python_dir() });
+    let mut cfg = CinBaseConfig::with_paths(ConfigPaths {
+        appdata: root.join("a"),
+        home: root.join("h"),
+        data_root: repo_python_dir(),
+    });
     cfg.ime_dir_name = "chedayi".into();
     cfg.load();
     assert_eq!(cfg.cand_per_page, 6);

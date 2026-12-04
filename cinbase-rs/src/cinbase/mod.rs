@@ -39,7 +39,9 @@ mod tests;
 
 use crate::cin::Cin;
 use crate::config::{CinBaseConfig, ConfigVersion};
-use crate::data::{DSymbols, Emoji, ExtendTable, FLangs, FSymbols, MSymbols, Phrase, Swkb, Symbols, UserPhrase};
+use crate::data::{
+    DSymbols, Emoji, ExtendTable, FLangs, FSymbols, MSymbols, Phrase, Swkb, Symbols, UserPhrase,
+};
 use crate::env;
 use crate::hcin::HCin;
 use crate::keycodes::VK_CAPITAL;
@@ -101,11 +103,27 @@ pub const RIGHT_SHIFT_SCAN_CODE: u32 = 0x36;
 pub const TABLE_RETRY_INTERVAL: f64 = 5.0;
 
 /// CB:139 CinBase.imeNameList
-pub const IME_NAME_LIST: &[&str] = &["checj", "chephonetic", "chearray", "chedayi", "cheez", "chepinyin", "chesimplex", "cheliu"];
+pub const IME_NAME_LIST: &[&str] = &[
+    "checj",
+    "chephonetic",
+    "chearray",
+    "chedayi",
+    "cheez",
+    "chepinyin",
+    "chesimplex",
+    "cheliu",
+];
 /// CB:140 CinBase.hcinFileList
 pub const HCIN_FILE_LIST: &[&str] = &["thphonetic.json", "CnsPhonetic.json", "bpmf.json"];
 /// CB:138 CinBase.emojimenulist
-pub const EMOJI_MENU_LIST: &[&str] = &["表情與手勢", "圖形符號", "其他符號", "雜錦符號", "交通運輸", "調色盤"];
+pub const EMOJI_MENU_LIST: &[&str] = &[
+    "表情與手勢",
+    "圖形符號",
+    "其他符號",
+    "雜錦符號",
+    "交通運輸",
+    "調色盤",
+];
 
 /// CB:94 tableIndex(value, count): bad / negative / out of range -> 0.
 /// (Settings are typed after normalize, so the bool/type checks cannot fail.)
@@ -178,7 +196,12 @@ thread_local! {
 
 /// The CinTable / RCinTable / HCinTable of an input method module.
 pub fn shared_tables(ime_dir_name: &str) -> SharedTables {
-    TABLES.with(|t| t.borrow_mut().entry(ime_dir_name.to_string()).or_default().clone())
+    TABLES.with(|t| {
+        t.borrow_mut()
+            .entry(ime_dir_name.to_string())
+            .or_default()
+            .clone()
+    })
 }
 
 pub fn phrase_data() -> Rc<RefCell<PhraseDataState>> {
@@ -191,7 +214,9 @@ pub fn emoji() -> Result<Rc<Emoji>, String> {
     if let Some(e) = EMOJI.with(|e| e.borrow().clone()) {
         return Ok(e);
     }
-    let e = Rc::new(Emoji::from_file(&crate::paths::data_dir().join("emoji.json"))?);
+    let e = Rc::new(Emoji::from_file(
+        &crate::paths::data_dir().join("emoji.json"),
+    )?);
     EMOJI.with(|slot| *slot.borrow_mut() = Some(e.clone()));
     Ok(e)
 }
@@ -380,7 +405,13 @@ fn attr_error(name: &str) -> String {
 }
 
 impl CbTs {
-    fn blank(client: ClientInfo, ime_dir_name: &str, max_char_length: i64, cin_file_list: &[&str], tables: SharedTables) -> CbTs {
+    fn blank(
+        client: ClientInfo,
+        ime_dir_name: &str,
+        max_char_length: i64,
+        cin_file_list: &[&str],
+        tables: SharedTables,
+    ) -> CbTs {
         CbTs {
             ts: TextService::default(),
             client,
@@ -597,13 +628,17 @@ impl CbTs {
         self.flangs.as_ref().ok_or_else(|| attr_error("flangs"))
     }
     pub fn userphrase(&self) -> Result<&UserPhrase, String> {
-        self.userphrase.as_ref().ok_or_else(|| attr_error("userphrase"))
+        self.userphrase
+            .as_ref()
+            .ok_or_else(|| attr_error("userphrase"))
     }
     pub fn msymbols(&self) -> Result<&MSymbols, String> {
         self.msymbols.as_ref().ok_or_else(|| attr_error("msymbols"))
     }
     pub fn extendtable(&self) -> Result<&ExtendTable, String> {
-        self.extendtable.as_ref().ok_or_else(|| attr_error("extendtable"))
+        self.extendtable
+            .as_ref()
+            .ok_or_else(|| attr_error("extendtable"))
     }
     pub fn dsymbols(&self) -> Result<&DSymbols, String> {
         self.dsymbols.as_ref().ok_or_else(|| attr_error("dsymbols"))
@@ -664,11 +699,17 @@ impl CbTs {
         self.direct_show_cand = false;
         self.auto_commit_single_candidate = false;
         self.direct_commit_symbol = false;
-        self.direct_commit_symbol_list = ["，", "。", "、", "；", "？", "！"].iter().map(|s| s.to_string()).collect();
-        self.bracket_symbol_list = ["「」", "『』", "［］", "【】", "〖〗", "〔〕", "﹝﹞", "（）", "﹙﹚", "〈〉", "《》", "＜＞", "﹤﹥", "｛｝", "﹛﹜"]
+        self.direct_commit_symbol_list = ["，", "。", "、", "；", "？", "！"]
             .iter()
             .map(|s| s.to_string())
             .collect();
+        self.bracket_symbol_list = [
+            "「」", "『』", "［］", "【】", "〖〗", "〔〕", "﹝﹞", "（）", "﹙﹚", "〈〉", "《》",
+            "＜＞", "﹤﹥", "｛｝", "﹛﹜",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
         self.ignore_private_use_area = true;
         self.direct_out_m_symbols = true;
         self.full_shape_symbols = false;
@@ -796,15 +837,24 @@ pub const CHECJ_GUID: &str = "{f828d2dc-81be-466e-9cfe-24bb03172693}";
 pub const CHECJ_IME_DIR_NAME: &str = "checj";
 pub const CHECJ_MAX_CHAR_LENGTH: i64 = 5;
 pub const CHECJ_CIN_FILE_LIST: &[&str] = &[
-    "checj.json", "mscj3.json", "mscj3-ext.json", "cj-ext.json",
-    "cnscj.json", "thcj.json", "newcj3.json", "cj5.json",
-    "newcj.json", "scj6.json", "cj-fast.json",
+    "checj.json",
+    "mscj3.json",
+    "mscj3-ext.json",
+    "cj-ext.json",
+    "cnscj.json",
+    "thcj.json",
+    "newcj3.json",
+    "cj5.json",
+    "newcj.json",
+    "scj6.json",
+    "cj-fast.json",
 ];
 
 pub const CHEPHONETIC_GUID: &str = "{ec866ad1-a8f1-4845-858f-04942ffaf6cd}";
 pub const CHEPHONETIC_IME_DIR_NAME: &str = "chephonetic";
 pub const CHEPHONETIC_MAX_CHAR_LENGTH: i64 = 4;
-pub const CHEPHONETIC_CIN_FILE_LIST: &[&str] = &["thphonetic.json", "CnsPhonetic.json", "bpmf.json"];
+pub const CHEPHONETIC_CIN_FILE_LIST: &[&str] =
+    &["thphonetic.json", "CnsPhonetic.json", "bpmf.json"];
 
 /// PH:28 kbtypelist: the keys of each keyboard layout, in the order of the
 /// standard layout's (cfg.keyboardLayout indexes it)
@@ -836,7 +886,10 @@ pub struct CinBaseService {
 /// PH:24-46 ChePhoneticTextService.__init__ after CinBaseTextService.__init__
 fn chephonetic_init(st: &mut CbTs) -> Result<(), String> {
     st.keyboard_layout = cfg_keyboard_layout(&st.cfg)?;
-    st.kbtypelist = CHEPHONETIC_KBTYPELIST.iter().map(|s| s.to_string()).collect();
+    st.kbtypelist = CHEPHONETIC_KBTYPELIST
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
     st.zhuintab = CHEPHONETIC_ZHUINTAB.iter().map(|s| s.to_string()).collect();
     st.use_end_key = true;
     st.auto_show_cand_when_max_char = true;
@@ -858,7 +911,10 @@ fn cfg_keyboard_layout(cfg: &CinBaseConfig) -> Result<i64, String> {
 
 /// PH:42-46 endKeyList: the last four keys (the tones) of the layout
 /// (`kbtypelist[keyboardLayout][-4:]`, indexed like a Python list)
-fn chephonetic_end_key_list(kbtypelist: &[String], keyboard_layout: i64) -> Result<Vec<String>, String> {
+fn chephonetic_end_key_list(
+    kbtypelist: &[String],
+    keyboard_layout: i64,
+) -> Result<Vec<String>, String> {
     let layout = pyutil::py_list_get(kbtypelist, keyboard_layout)?;
     Ok(pyutil::py_chars(&pyutil::py_slice(&layout, Some(-4), None)))
 }
@@ -878,19 +934,49 @@ fn no_init_text_service_extra(_st: &mut CbTs) {}
 
 impl CinBaseService {
     pub fn new(client: ClientInfo) -> Result<CinBaseService, String> {
-        let st = CbTs::new(client, CHEDAYI_IME_DIR_NAME, CHEDAYI_MAX_CHAR_LENGTH, CHEDAYI_CIN_FILE_LIST, chedayi_init_text_service_extra)?;
-        Ok(CinBaseService { st, dayi: true, phonetic: false })
+        let st = CbTs::new(
+            client,
+            CHEDAYI_IME_DIR_NAME,
+            CHEDAYI_MAX_CHAR_LENGTH,
+            CHEDAYI_CIN_FILE_LIST,
+            chedayi_init_text_service_extra,
+        )?;
+        Ok(CinBaseService {
+            st,
+            dayi: true,
+            phonetic: false,
+        })
     }
 
     pub fn new_checj(client: ClientInfo) -> Result<CinBaseService, String> {
-        let st = CbTs::new(client, CHECJ_IME_DIR_NAME, CHECJ_MAX_CHAR_LENGTH, CHECJ_CIN_FILE_LIST, no_init_text_service_extra)?;
-        Ok(CinBaseService { st, dayi: false, phonetic: false })
+        let st = CbTs::new(
+            client,
+            CHECJ_IME_DIR_NAME,
+            CHECJ_MAX_CHAR_LENGTH,
+            CHECJ_CIN_FILE_LIST,
+            no_init_text_service_extra,
+        )?;
+        Ok(CinBaseService {
+            st,
+            dayi: false,
+            phonetic: false,
+        })
     }
 
     pub fn new_chephonetic(client: ClientInfo) -> Result<CinBaseService, String> {
-        let mut st = CbTs::new(client, CHEPHONETIC_IME_DIR_NAME, CHEPHONETIC_MAX_CHAR_LENGTH, CHEPHONETIC_CIN_FILE_LIST, no_init_text_service_extra)?;
+        let mut st = CbTs::new(
+            client,
+            CHEPHONETIC_IME_DIR_NAME,
+            CHEPHONETIC_MAX_CHAR_LENGTH,
+            CHEPHONETIC_CIN_FILE_LIST,
+            no_init_text_service_extra,
+        )?;
         chephonetic_init(&mut st)?;
-        Ok(CinBaseService { st, dayi: false, phonetic: true })
+        Ok(CinBaseService {
+            st,
+            dayi: false,
+            phonetic: true,
+        })
     }
 }
 
@@ -979,7 +1065,9 @@ pub fn create_service(guid: &str, client: &ClientInfo) -> Result<Option<Box<dyn 
         return Ok(Some(Box::new(CinBaseService::new_checj(client.clone())?)));
     }
     if guid == CHEPHONETIC_GUID {
-        return Ok(Some(Box::new(CinBaseService::new_chephonetic(client.clone())?)));
+        return Ok(Some(Box::new(CinBaseService::new_chephonetic(
+            client.clone(),
+        )?)));
     }
     Ok(None)
 }

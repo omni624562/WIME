@@ -88,14 +88,21 @@ pub fn advance_clock(seconds: f64) {
 pub fn take_side_effects() -> (Vec<(String, String)>, Vec<String>) {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
-        (std::mem::take(&mut s.launches), std::mem::take(&mut s.sounds))
+        (
+            std::mem::take(&mut s.launches),
+            std::mem::take(&mut s.sounds),
+        )
     })
 }
 
 fn basename(path: &str) -> String {
     let trimmed = path.trim_matches('"');
     let first = trimmed.split("\" ").next().unwrap_or(trimmed);
-    first.rsplit(['\\', '/']).next().unwrap_or(first).to_string()
+    first
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(first)
+        .to_string()
 }
 
 fn wide(s: &str) -> Vec<u16> {
@@ -106,7 +113,11 @@ fn wide(s: &str) -> Vec<u16> {
 /// code calls it (python.exe "<configtool.py>" ...).
 pub fn shell_execute(file: &str, params: &str) {
     if test_mode() {
-        STATE.with(|s| s.borrow_mut().launches.push(("ShellExecuteW".into(), basename(file))));
+        STATE.with(|s| {
+            s.borrow_mut()
+                .launches
+                .push(("ShellExecuteW".into(), basename(file)))
+        });
         return;
     }
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
@@ -119,7 +130,11 @@ pub fn shell_execute(file: &str, params: &str) {
             std::ptr::null_mut(),
             verb.as_ptr(),
             file_w.as_ptr(),
-            if params.is_empty() { std::ptr::null() } else { params_w.as_ptr() },
+            if params.is_empty() {
+                std::ptr::null()
+            } else {
+                params_w.as_ptr()
+            },
             std::ptr::null(),
             SW_SHOWNORMAL,
         );
@@ -131,7 +146,11 @@ pub fn shell_execute(file: &str, params: &str) {
 /// SW_HIDE, see paths::config_tool_command; Python ran python.exe "<configtool.py>").
 pub fn shell_execute_in(file: &str, params: &str, directory: &str, show_cmd: i32) {
     if test_mode() {
-        STATE.with(|s| s.borrow_mut().launches.push(("ShellExecuteW".into(), basename(file))));
+        STATE.with(|s| {
+            s.borrow_mut()
+                .launches
+                .push(("ShellExecuteW".into(), basename(file)))
+        });
         return;
     }
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
@@ -144,8 +163,16 @@ pub fn shell_execute_in(file: &str, params: &str, directory: &str, show_cmd: i32
             std::ptr::null_mut(),
             verb.as_ptr(),
             file_w.as_ptr(),
-            if params.is_empty() { std::ptr::null() } else { params_w.as_ptr() },
-            if directory.is_empty() { std::ptr::null() } else { dir_w.as_ptr() },
+            if params.is_empty() {
+                std::ptr::null()
+            } else {
+                params_w.as_ptr()
+            },
+            if directory.is_empty() {
+                std::ptr::null()
+            } else {
+                dir_w.as_ptr()
+            },
             show_cmd,
         );
     }
@@ -154,7 +181,11 @@ pub fn shell_execute_in(file: &str, params: &str, directory: &str, show_cmd: i32
 /// os.startfile(url)
 pub fn startfile(target: &str) {
     if test_mode() {
-        STATE.with(|s| s.borrow_mut().launches.push(("startfile".into(), basename(target))));
+        STATE.with(|s| {
+            s.borrow_mut()
+                .launches
+                .push(("startfile".into(), basename(target)))
+        });
         return;
     }
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
@@ -181,7 +212,11 @@ pub fn play_sound(alias: &str) {
     use windows_sys::Win32::Media::Audio::{PlaySoundW, SND_ALIAS, SND_ASYNC};
     let alias_w = wide(alias);
     unsafe {
-        PlaySoundW(alias_w.as_ptr(), std::ptr::null_mut(), SND_ASYNC | SND_ALIAS);
+        PlaySoundW(
+            alias_w.as_ptr(),
+            std::ptr::null_mut(),
+            SND_ASYNC | SND_ALIAS,
+        );
     }
 }
 

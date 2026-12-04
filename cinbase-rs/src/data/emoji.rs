@@ -4,7 +4,9 @@
 //! getCharDef maps a group's keyname to its sub-dict by POSITION in a fixed
 //! key list (not by name): keynames.index(keyname) -> keys[index] -> dict[key].
 
-use super::{dict_update_items, json_chardefs, json_string_list, parse_json, read_utf8_text, CharDefs, EMPTY};
+use super::{
+    dict_update_items, json_chardefs, json_string_list, parse_json, read_utf8_text, CharDefs, EMPTY,
+};
 use std::path::Path;
 
 #[derive(Debug, Clone, Default)]
@@ -22,28 +24,97 @@ pub struct Emoji {
     pub transport_keynames: Vec<String>,
 }
 
-const DINGBATS_KEYS: &[&str] =
-    &["miscellaneous", "crosses", "starsandsnows", "fleurons", "punctuationmarks", "brackets", "digits", "arrows", "arithmetics"];
+const DINGBATS_KEYS: &[&str] = &[
+    "miscellaneous",
+    "crosses",
+    "starsandsnows",
+    "fleurons",
+    "punctuationmarks",
+    "brackets",
+    "digits",
+    "arrows",
+    "arithmetics",
+];
 const EMOTICONS_KEYS: &[&str] = &["faces", "catfaces", "animal", "gesture"];
 const MISCELLANEOUS_KEYS: &[&str] = &[
-    "weathers", "miscellaneous", "chess", "pointinghand", "warningsigns", "medical", "religiousandpolitical", "yijingtrigram", "emoticons",
-    "zodiacal", "musical", "syriaccross", "recycling", "map", "gender", "circlesandpentagram", "genealogical", "sport", "trafficsigns",
+    "weathers",
+    "miscellaneous",
+    "chess",
+    "pointinghand",
+    "warningsigns",
+    "medical",
+    "religiousandpolitical",
+    "yijingtrigram",
+    "emoticons",
+    "zodiacal",
+    "musical",
+    "syriaccross",
+    "recycling",
+    "map",
+    "gender",
+    "circlesandpentagram",
+    "genealogical",
+    "sport",
+    "trafficsigns",
 ];
 const PICTOGRAPHS_KEYS: &[&str] = &[
-    "portraitandrole", "animal", "plant", "romance", "heart", "comicstyle", "bubble", "weatherandlandscape", "globe", "moonsunandstar",
-    "food", "fruitandvegetable", "beverage", "celebration", "musical", "entertainment", "game", "sport", "buildingandmap", "flag",
-    "miscellaneous", "facialparts", "hand", "clothing", "personalcare", "medical", "schoolgrade", "money", "office", "communication",
-    "audioandvideo", "religious", "userinterface", "wordswitharrows", "tool", "geometricshapes", "clockface", "computer",
+    "portraitandrole",
+    "animal",
+    "plant",
+    "romance",
+    "heart",
+    "comicstyle",
+    "bubble",
+    "weatherandlandscape",
+    "globe",
+    "moonsunandstar",
+    "food",
+    "fruitandvegetable",
+    "beverage",
+    "celebration",
+    "musical",
+    "entertainment",
+    "game",
+    "sport",
+    "buildingandmap",
+    "flag",
+    "miscellaneous",
+    "facialparts",
+    "hand",
+    "clothing",
+    "personalcare",
+    "medical",
+    "schoolgrade",
+    "money",
+    "office",
+    "communication",
+    "audioandvideo",
+    "religious",
+    "userinterface",
+    "wordswitharrows",
+    "tool",
+    "geometricshapes",
+    "clockface",
+    "computer",
 ];
 const TRANSPORT_KEYS: &[&str] = &["vehicles", "trafficsigns", "accommodation", "miscellaneous"];
 
-fn lookup<'a>(keynames: &[String], keys: &[&str], dict: &'a CharDefs, keyname: &str) -> Result<&'a [String], String> {
+fn lookup<'a>(
+    keynames: &[String],
+    keys: &[&str],
+    dict: &'a CharDefs,
+    keyname: &str,
+) -> Result<&'a [String], String> {
     let index = keynames
         .iter()
         .position(|k| k == keyname)
         .ok_or_else(|| format!("ValueError: '{}' is not in list", keyname))?;
-    let key = keys.get(index).ok_or_else(|| "IndexError: list index out of range".to_string())?;
-    dict.get(*key).map(|v| v.as_slice()).ok_or_else(|| format!("KeyError: '{}'", key))
+    let key = keys
+        .get(index)
+        .ok_or_else(|| "IndexError: list index out of range".to_string())?;
+    dict.get(*key)
+        .map(|v| v.as_slice())
+        .ok_or_else(|| format!("KeyError: '{}'", key))
 }
 
 impl Emoji {
@@ -62,7 +133,9 @@ impl Emoji {
                 "transport" => e.transport = json_chardefs(value, &name)?,
                 "dingbats_keynames" => e.dingbats_keynames = json_string_list(value, &name)?,
                 "emoticons_keynames" => e.emoticons_keynames = json_string_list(value, &name)?,
-                "miscellaneous_keynames" => e.miscellaneous_keynames = json_string_list(value, &name)?,
+                "miscellaneous_keynames" => {
+                    e.miscellaneous_keynames = json_string_list(value, &name)?
+                }
                 "pictographs_keynames" => e.pictographs_keynames = json_string_list(value, &name)?,
                 "transport_keynames" => e.transport_keynames = json_string_list(value, &name)?,
                 "modifiercolor" => e.modifiercolor = json_string_list(value, &name)?,
@@ -85,11 +158,36 @@ impl Emoji {
     /// Err; an unknown emojitype gives [].
     pub fn get_char_def(&self, emojitype: &str, keyname: &str) -> Result<&[String], String> {
         match emojitype {
-            "dingbats" => lookup(&self.dingbats_keynames, DINGBATS_KEYS, &self.dingbats, keyname),
-            "emoticons" => lookup(&self.emoticons_keynames, EMOTICONS_KEYS, &self.emoticons, keyname),
-            "miscellaneous" => lookup(&self.miscellaneous_keynames, MISCELLANEOUS_KEYS, &self.miscellaneous, keyname),
-            "pictographs" => lookup(&self.pictographs_keynames, PICTOGRAPHS_KEYS, &self.pictographs, keyname),
-            "transport" => lookup(&self.transport_keynames, TRANSPORT_KEYS, &self.transport, keyname),
+            "dingbats" => lookup(
+                &self.dingbats_keynames,
+                DINGBATS_KEYS,
+                &self.dingbats,
+                keyname,
+            ),
+            "emoticons" => lookup(
+                &self.emoticons_keynames,
+                EMOTICONS_KEYS,
+                &self.emoticons,
+                keyname,
+            ),
+            "miscellaneous" => lookup(
+                &self.miscellaneous_keynames,
+                MISCELLANEOUS_KEYS,
+                &self.miscellaneous,
+                keyname,
+            ),
+            "pictographs" => lookup(
+                &self.pictographs_keynames,
+                PICTOGRAPHS_KEYS,
+                &self.pictographs,
+                keyname,
+            ),
+            "transport" => lookup(
+                &self.transport_keynames,
+                TRANSPORT_KEYS,
+                &self.transport,
+                keyname,
+            ),
             _ => Ok(&EMPTY),
         }
     }

@@ -7,7 +7,9 @@
 //! Python follows an assignment on the same path (the candidate-window block
 //! at CB:2038 only runs when the one at CB:1999 did).
 
-use super::pyutil::{py_char_at, py_in, py_len, py_list_get, py_lower, py_slice, py_str_index, py_truthy, py_upper};
+use super::pyutil::{
+    py_char_at, py_in, py_len, py_list_get, py_lower, py_slice, py_str_index, py_truthy, py_upper,
+};
 use super::*;
 use crate::keycodes::*;
 use crate::pager;
@@ -54,7 +56,11 @@ impl CbTs {
         let n = py_len(&self.composition_char);
         let last = py_slice(&self.composition_char, Some(n - 1), None);
         let cin = self.cin()?;
-        Ok(if cin.is_in_key_name(&last) { py_len(cin.get_key_name(&last)) } else { 1 })
+        Ok(if cin.is_in_key_name(&last) {
+            py_len(cin.get_key_name(&last))
+        } else {
+            1
+        })
     }
 
     /// CB:1013 CinBase.onKeyDown
@@ -86,7 +92,10 @@ impl CbTs {
         }
 
         // CB:1037 NumPad
-        if key_event.is_key_toggled(VK_NUMLOCK) && key_event.key_code >= VK_NUMPAD0 && key_event.key_code <= VK_DIVIDE {
+        if key_event.is_key_toggled(VK_NUMLOCK)
+            && key_event.key_code >= VK_NUMPAD0
+            && key_event.key_code <= VK_DIVIDE
+        {
             if self.is_wildcard_input_key(&char_str, key_event) {
                 // pass
             } else {
@@ -116,7 +125,11 @@ impl CbTs {
         }
 
         // CB:1059
-        if self.temp_english_mode && !self.ts.show_candidates && key_event.is_printable_char() && !key_event.is_key_down(VK_CONTROL) {
+        if self.temp_english_mode
+            && !self.ts.show_candidates
+            && key_event.is_printable_char()
+            && !key_event.is_key_down(VK_CONTROL)
+        {
             if self.shape_mode == HALFSHAPE_MODE {
                 self.composition_buffer_type = "english".into();
                 self.set_composition_buffer_string(&char_str, 0);
@@ -134,7 +147,10 @@ impl CbTs {
 
         // CB:1074 鍵盤對映 (注音): a key of another layout becomes the standard
         // layout's key at the same position
-        if self.keyboard_layout != 0 && self.layout_has_key(&char_str_low)? && !self.temp_english_mode {
+        if self.keyboard_layout != 0
+            && self.layout_has_key(&char_str_low)?
+            && !self.temp_english_mode
+        {
             if !key_event.is_key_down(VK_SHIFT) && !key_event.is_key_down(VK_CONTROL) {
                 char_str = self.standard_layout_key(&char_str_low)?;
                 char_str_low = py_lower(&char_str);
@@ -243,14 +259,19 @@ impl CbTs {
                             self.set_composition_string(&cc);
                         }
                     }
-                } else if py_slice(&self.composition_char, None, Some(2)) == "``" && key_code == VK_OEM_3 {
+                } else if py_slice(&self.composition_char, None, Some(2)) == "``"
+                    && key_code == VK_OEM_3
+                {
                     // CB:1151
                     self.composition_char.push_str(&char_str);
                 }
             }
 
             // CB:1155
-            if py_len(&self.composition_char) == 3 && self.multifunctionmode && self.composition_char == "```" {
+            if py_len(&self.composition_char) == 3
+                && self.multifunctionmode
+                && self.composition_char == "```"
+            {
                 self.composition_char = "`M".into();
                 if self.composition_buffer_mode {
                     let cc = self.composition_char.clone();
@@ -266,11 +287,16 @@ impl CbTs {
 
         // CB:1165
         if self.multifunctionmode {
-            if key_code == VK_ESCAPE && (self.ts.show_candidates || py_len(&self.composition_char) > 0) {
+            if key_code == VK_ESCAPE
+                && (self.ts.show_candidates || py_len(&self.composition_char) > 0)
+            {
                 // CB:1167 按下 ESC 鍵
                 if self.composition_buffer_mode {
-                    let remove_string_length =
-                        if self.menusymbolsmode { py_len(&self.composition_char) - 1 } else { py_len(&self.composition_char) };
+                    let remove_string_length = if self.menusymbolsmode {
+                        py_len(&self.composition_char) - 1
+                    } else {
+                        py_len(&self.composition_char)
+                    };
                     self.remove_composition_buffer_string(remove_string_length, true);
                 }
                 self.reset_composition();
@@ -279,7 +305,11 @@ impl CbTs {
                 // CB:1174 刪掉一個字根
                 if !self.ts.composition_string.is_empty() {
                     if self.composition_buffer_mode {
-                        let remove_string_length = if self.menusymbolsmode { py_len(&self.composition_char) - 1 } else { 1 };
+                        let remove_string_length = if self.menusymbolsmode {
+                            py_len(&self.composition_char) - 1
+                        } else {
+                            1
+                        };
                         self.remove_composition_buffer_string(remove_string_length, true);
                         let n = py_len(&self.composition_char);
                         self.composition_char = if self.menusymbolsmode {
@@ -299,7 +329,11 @@ impl CbTs {
                         return Ok(true);
                     }
                 }
-            } else if key_code == VK_RETURN && self.menusymbolsmode && self.is_composing() && !self.ts.show_candidates {
+            } else if key_code == VK_RETURN
+                && self.menusymbolsmode
+                && self.is_composing()
+                && !self.ts.show_candidates
+            {
                 // CB:1188
                 let s = self.ts.composition_string.clone();
                 self.set_commit_string(&s);
@@ -308,7 +342,9 @@ impl CbTs {
             }
 
             // CB:1194 Unicode 編碼字元超過 6 + 2 個
-            if py_slice(&self.composition_char, None, Some(2)) == "`U" && py_len(&self.composition_char) > 8 {
+            if py_slice(&self.composition_char, None, Some(2)) == "`U"
+                && py_len(&self.composition_char) > 8
+            {
                 if self.composition_buffer_mode {
                     self.remove_composition_buffer_string(1, true);
                 } else {
@@ -319,7 +355,11 @@ impl CbTs {
             }
 
             // CB:1201
-            let (early_ret, new_cands) = self.handle_m_symbols_in_multifunction_mode(key_event, &char_str, cin_has_char_str_low)?;
+            let (early_ret, new_cands) = self.handle_m_symbols_in_multifunction_mode(
+                key_event,
+                &char_str,
+                cin_has_char_str_low,
+            )?;
             if early_ret {
                 return Ok(true);
             }
@@ -329,7 +369,10 @@ impl CbTs {
         }
 
         // CB:1208 輕鬆輸入法進入選單模式
-        if self.lang_mode == CHINESE_MODE && self.ime_dir_name == "cheez" && self.composition_char.clone() + &char_str_low == "menu" {
+        if self.lang_mode == CHINESE_MODE
+            && self.ime_dir_name == "cheez"
+            && self.composition_char.clone() + &char_str_low == "menu"
+        {
             self.composition_char = "`M".into();
             if self.composition_buffer_mode {
                 let cc = self.composition_char.clone();
@@ -343,16 +386,24 @@ impl CbTs {
         }
 
         // CB:1219 功能選單
-        candidates = self.handle_menu_mode(key_event, &char_str, char_code, key_code, candidates)?;
+        candidates =
+            self.handle_menu_mode(key_event, &char_str, char_code, key_code, candidates)?;
 
         // CB:1224 按鍵處理
-        if !self.is_composing() && self.closemenu && !self.multifunctionmode && (key_code == VK_RETURN || key_code == VK_BACK) {
+        if !self.is_composing()
+            && self.closemenu
+            && !self.multifunctionmode
+            && (key_code == VK_RETURN || key_code == VK_BACK)
+        {
             return Ok(false);
         }
 
         // CB:1231
         if key_event.is_key_down(VK_SHIFT) && !key_event.is_printable_char() {
-            let nav = [VK_BACK, VK_RETURN, VK_ESCAPE, VK_DELETE, VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN, VK_HOME, VK_END, VK_PRIOR, VK_NEXT];
+            let nav = [
+                VK_BACK, VK_RETURN, VK_ESCAPE, VK_DELETE, VK_LEFT, VK_RIGHT, VK_UP, VK_DOWN,
+                VK_HOME, VK_END, VK_PRIOR, VK_NEXT,
+            ];
             if !(self.is_composing() && nav.contains(&key_code)) {
                 return Ok(false);
             }
@@ -391,7 +442,10 @@ impl CbTs {
             self.append_wildcard_composition();
         } else if cin_has_char_str_low && in_normal_input_mode {
             // CB:1264 按下的鍵為 CIN 內有定義的字根
-            if key_event.is_key_down(VK_SHIFT) && self.lang_mode == CHINESE_MODE && self.ime_dir_name != "cheez" {
+            if key_event.is_key_down(VK_SHIFT)
+                && self.lang_mode == CHINESE_MODE
+                && self.ime_dir_name != "cheez"
+            {
                 // CB:1267
                 let mut commit_str = char_str.clone();
                 if self.is_wildcard_input_key(&char_str, key_event) {
@@ -406,7 +460,11 @@ impl CbTs {
                     } else if full {
                         commit_str = self.char_code_to_fullshape(char_code, key_code)?;
                     } else if self.output_small_letter_with_shift {
-                        commit_str = if self.caps_states { py_upper(&char_str) } else { py_lower(&char_str) };
+                        commit_str = if self.caps_states {
+                            py_upper(&char_str)
+                        } else {
+                            py_lower(&char_str)
+                        };
                     }
                     if self.composition_buffer_mode {
                         // CB:1285
@@ -422,7 +480,11 @@ impl CbTs {
                                 self.set_composition_buffer_char(&t, &char_str, cursor);
                             }
                         } else {
-                            self.composition_buffer_type = if full { "fullshape".into() } else { "english".into() };
+                            self.composition_buffer_type = if full {
+                                "fullshape".into()
+                            } else {
+                                "english".into()
+                            };
                             self.record_buffer_char_at_cursor(&char_str);
                         }
                     } else {
@@ -459,7 +521,10 @@ impl CbTs {
                             }
                             if self.composition_buffer_mode {
                                 let remove_string_length = self.remove_len_if_composing()?;
-                                self.set_composition_buffer_string(&commit_str, remove_string_length);
+                                self.set_composition_buffer_string(
+                                    &commit_str,
+                                    remove_string_length,
+                                );
                                 self.composition_buffer_type = "fullshape".into();
                                 self.record_buffer_char_at_cursor(&char_str);
                             } else {
@@ -472,12 +537,20 @@ impl CbTs {
                         if full {
                             commit_str = self.char_code_to_fullshape(char_code, key_code)?;
                         } else if self.output_small_letter_with_shift {
-                            commit_str = if self.caps_states { py_upper(&char_str) } else { py_lower(&char_str) };
+                            commit_str = if self.caps_states {
+                                py_upper(&char_str)
+                            } else {
+                                py_lower(&char_str)
+                            };
                         }
                         if self.composition_buffer_mode {
                             let remove_string_length = self.remove_len_if_composing()?;
                             self.set_composition_buffer_string(&commit_str, remove_string_length);
-                            self.composition_buffer_type = if full { "fullshape".into() } else { "english".into() };
+                            self.composition_buffer_type = if full {
+                                "fullshape".into()
+                            } else {
+                                "english".into()
+                            };
                             self.record_buffer_char_at_cursor(&char_str);
                         } else {
                             self.set_commit_string(&commit_str);
@@ -486,7 +559,9 @@ impl CbTs {
                     }
                 } else {
                     // CB:1353 如果未使用 SHIFT 輸入快速符號或全形標點
-                    if cin_has_char_str_low && (self.is_symbols_char(key_code) || self.is_number_char(key_code)) {
+                    if cin_has_char_str_low
+                        && (self.is_symbols_char(key_code) || self.is_number_char(key_code))
+                    {
                         self.composition_char = char_str_low.clone();
                         let keyname = self.cin()?.get_key_name(&char_str_low).to_string();
                         if self.composition_buffer_mode {
@@ -504,13 +579,23 @@ impl CbTs {
                             } else {
                                 commit_str = self.char_code_to_fullshape(char_code, key_code)?;
                             }
-                        } else if self.is_letter_char(key_code) && self.output_small_letter_with_shift {
-                            commit_str = if self.caps_states { py_upper(&char_str) } else { py_lower(&char_str) };
+                        } else if self.is_letter_char(key_code)
+                            && self.output_small_letter_with_shift
+                        {
+                            commit_str = if self.caps_states {
+                                py_upper(&char_str)
+                            } else {
+                                py_lower(&char_str)
+                            };
                         }
                         if self.composition_buffer_mode && self.is_composing() {
                             let remove_string_length = self.remove_len_if_composing()?;
                             self.set_composition_buffer_string(&commit_str, remove_string_length);
-                            self.composition_buffer_type = if full { "fullshape".into() } else { "english".into() };
+                            self.composition_buffer_type = if full {
+                                "fullshape".into()
+                            } else {
+                                "english".into()
+                            };
                             self.record_buffer_char_at_cursor(&char_str);
                         } else {
                             self.set_commit_string(&commit_str);
@@ -521,19 +606,26 @@ impl CbTs {
             } else {
                 // CB:1381 若沒按下 Shift 鍵
                 if full && self.lang_mode == ENGLISH_MODE {
-                    let commit_str = if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
-                        self.symbols_char_code_to_fullshape(char_code)
-                    } else {
-                        self.char_code_to_fullshape(char_code, key_code)?
-                    };
+                    let commit_str =
+                        if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
+                            self.symbols_char_code_to_fullshape(char_code)
+                        } else {
+                            self.char_code_to_fullshape(char_code, key_code)?
+                        };
                     self.set_commit_string(&commit_str);
                     if self.composition_buffer_mode {
                         self.reset_composition_buffer();
                     }
                     self.reset_composition();
-                } else if !self.direct_show_cand && self.ts.show_candidates && self.is_in_sel_keys(char_code) {
+                } else if !self.direct_show_cand
+                    && self.ts.show_candidates
+                    && self.is_in_sel_keys(char_code)
+                {
                     // CB:1394 不送出 CIN 所定義的字根
-                } else if self.ime_dir_name == "chedayi" && self.ts.show_candidates && self.is_in_sel_keys(char_code) {
+                } else if self.ime_dir_name == "chedayi"
+                    && self.ts.show_candidates
+                    && self.is_in_sel_keys(char_code)
+                {
                     // CB:1397 不送出 CIN 所定義的字根
                 } else if self.ime_dir_name == "chephonetic" {
                     // CB:1402 注音: the key as typed (before the layout remap) must
@@ -563,7 +655,8 @@ impl CbTs {
                         if py_len(&self.composition_char) <= self.max_char_length {
                             self.set_composition_buffer_string(&keyname, 0);
                         } else {
-                            self.composition_char = py_slice(&self.composition_char, None, Some(-1));
+                            self.composition_char =
+                                py_slice(&self.composition_char, None, Some(-1));
                         }
                     } else {
                         let s = self.ts.composition_string.clone() + &keyname;
@@ -577,17 +670,21 @@ impl CbTs {
             }
         } else if !cin_has_char_str_low && in_normal_input_mode {
             // CB:1432 按下的鍵不存在於 CIN 所定義的字根
-            if key_event.is_key_down(VK_SHIFT) && self.lang_mode == CHINESE_MODE && key_event.is_printable_char() {
+            if key_event.is_key_down(VK_SHIFT)
+                && self.lang_mode == CHINESE_MODE
+                && key_event.is_printable_char()
+            {
                 if self.is_wildcard_input_key(&char_str, key_event) {
                     self.append_wildcard_composition();
                 } else if !self.full_shape_symbols {
                     // CB:1440
                     if full {
-                        let commit_str = if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
-                            self.symbols_char_code_to_fullshape(char_code)
-                        } else {
-                            self.char_code_to_fullshape(char_code, key_code)?
-                        };
+                        let commit_str =
+                            if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
+                                self.symbols_char_code_to_fullshape(char_code)
+                            } else {
+                                self.char_code_to_fullshape(char_code, key_code)?
+                            };
                         if self.composition_buffer_mode {
                             let remove_string_length = self.remove_len_if_composing()?;
                             self.set_composition_buffer_string(&commit_str, remove_string_length);
@@ -601,7 +698,11 @@ impl CbTs {
                         // CB:1458 半形模式直接輸出不作處理
                         let mut commit_str = char_str.clone();
                         if self.is_letter_char(key_code) && self.output_small_letter_with_shift {
-                            commit_str = if self.caps_states { py_upper(&char_str) } else { py_lower(&char_str) };
+                            commit_str = if self.caps_states {
+                                py_upper(&char_str)
+                            } else {
+                                py_lower(&char_str)
+                            };
                         }
                         if self.composition_buffer_mode {
                             let remove_string_length = self.remove_len_if_composing()?;
@@ -619,14 +720,19 @@ impl CbTs {
                         if self.fsymbols()?.is_in_char_def(&char_str) {
                             self.set_output_f_symbols(&char_str)?;
                         } else {
-                            let commit_str = if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
+                            let commit_str = if self.is_symbols_char(key_code)
+                                || self.is_number_char(key_code)
+                            {
                                 self.symbols_char_code_to_fullshape(char_code)
                             } else {
                                 self.char_code_to_fullshape(char_code, key_code)?
                             };
                             if self.composition_buffer_mode {
                                 let remove_string_length = self.remove_len_if_composing()?;
-                                self.set_composition_buffer_string(&commit_str, remove_string_length);
+                                self.set_composition_buffer_string(
+                                    &commit_str,
+                                    remove_string_length,
+                                );
                                 self.composition_buffer_type = "fullshape".into();
                                 self.record_buffer_char_at_cursor(&char_str);
                             } else {
@@ -639,13 +745,17 @@ impl CbTs {
             } else {
                 // CB:1493 若沒按下 Shift 鍵
                 if full && py_len(&self.composition_char) == 0 {
-                    if key_event.is_printable_char() && !(self.phrasemode && (self.is_number_char(key_code) || key_code == VK_SPACE)) {
+                    if key_event.is_printable_char()
+                        && !(self.phrasemode
+                            && (self.is_number_char(key_code) || key_code == VK_SPACE))
+                    {
                         // CB:1498
-                        let commit_str = if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
-                            self.symbols_char_code_to_fullshape(char_code)
-                        } else {
-                            self.char_code_to_fullshape(char_code, key_code)?
-                        };
+                        let commit_str =
+                            if self.is_symbols_char(key_code) || self.is_number_char(key_code) {
+                                self.symbols_char_code_to_fullshape(char_code)
+                            } else {
+                                self.char_code_to_fullshape(char_code, key_code)?
+                            };
 
                         if !self.composition_buffer_mode {
                             self.set_commit_string(&commit_str);
@@ -678,19 +788,28 @@ impl CbTs {
         }
 
         // CB:1524
-        if self.lang_mode == CHINESE_MODE && py_len(&self.composition_char) >= 1 && !self.menumode && !self.multifunctionmode {
+        if self.lang_mode == CHINESE_MODE
+            && py_len(&self.composition_char) >= 1
+            && !self.menumode
+            && !self.multifunctionmode
+        {
             self.showmenu = false;
             if self.ime_dir_name == "chedayi" {
                 self.apply_dayi_sel_keys();
             }
-            if !self.direct_show_cand && !self.selcandmode && self.last_composition_char_length != py_len(&self.composition_char) {
+            if !self.direct_show_cand
+                && !self.selcandmode
+                && self.last_composition_char_length != py_len(&self.composition_char)
+            {
                 self.last_composition_char_length = py_len(&self.composition_char);
                 self.is_show_candidates = false;
                 self.set_show_candidates(false);
             }
 
             // CB:1537 按下 ESC 鍵
-            if key_code == VK_ESCAPE && (self.ts.show_candidates || py_len(&self.composition_char) > 0) {
+            if key_code == VK_ESCAPE
+                && (self.ts.show_candidates || py_len(&self.composition_char) > 0)
+            {
                 self.last_composition_char_length = 0;
                 if !self.direct_show_cand {
                     self.is_show_candidates = false;
@@ -716,10 +835,15 @@ impl CbTs {
                 }
 
                 // CB:1560
-                let dayi_symbol_back = self.dayisymbolsmode && !self.composition_char.is_empty() && !self.selcandmode;
+                let dayi_symbol_back =
+                    self.dayisymbolsmode && !self.composition_char.is_empty() && !self.selcandmode;
                 if !self.composition_buffer_mode {
                     if dayi_symbol_back {
-                        let s = if py_len(&self.composition_char) > 1 { self.dayi_symbol_string.clone() } else { String::new() };
+                        let s = if py_len(&self.composition_char) > 1 {
+                            self.dayi_symbol_string.clone()
+                        } else {
+                            String::new()
+                        };
                         self.set_composition_string(&s);
                         self.key_used_state = true;
                     } else if !self.ts.composition_string.is_empty() {
@@ -738,7 +862,10 @@ impl CbTs {
                         self.remove_composition_buffer_string(n, true);
                     }
                     self.key_used_state = true;
-                } else if !self.composition_buffer_string.is_empty() && !self.composition_char.is_empty() && !self.selcandmode {
+                } else if !self.composition_buffer_string.is_empty()
+                    && !self.composition_char.is_empty()
+                    && !self.selcandmode
+                {
                     // CB:1579
                     let key_length = self.last_key_length()?;
                     self.remove_composition_buffer_string(key_length, true);
@@ -779,14 +906,21 @@ impl CbTs {
             let cc = self.composition_char.clone();
             if self.homophone_query && self.homophonemode && self.homophone_char == cc {
                 candidates = self.homophonecandidates.clone();
-            } else if self.cin()?.is_in_char_def(&cc) && self.closemenu && !self.ctrlsymbolsmode && !self.dayisymbolsmode {
+            } else if self.cin()?.is_in_char_def(&cc)
+                && self.closemenu
+                && !self.ctrlsymbolsmode
+                && !self.dayisymbolsmode
+            {
                 // CB:1615
                 candidates = self.sorted_cin_candidates(&cc)?;
                 if self.composition_buffer_mode && !self.selcandmode {
                     self.composition_buffer_type = "default".into();
                 }
             } else if self.ime_dir_name == "chepinyin"
-                && py_list_get(&self.cin_file_list, table_index(self.cfg.sel_cin_type, self.cin_file_list.len()))? == "thpinyin.json"
+                && py_list_get(
+                    &self.cin_file_list,
+                    table_index(self.cfg.sel_cin_type, self.cin_file_list.len()),
+                )? == "thpinyin.json"
                 && !self.ctrlsymbolsmode
             {
                 // CB:1622
@@ -797,13 +931,17 @@ impl CbTs {
                         self.composition_buffer_type = "default".into();
                     }
                 }
-            } else if self.full_shape_symbols && self.fsymbols()?.is_in_char_def(&cc) && self.closemenu {
+            } else if self.full_shape_symbols
+                && self.fsymbols()?.is_in_char_def(&cc)
+                && self.closemenu
+            {
                 // CB:1630
                 candidates = self.fsymbols()?.get_char_def(&cc).to_vec();
                 if self.composition_buffer_mode && !self.selcandmode {
                     self.composition_buffer_type = "fsymbols".into();
                 }
-            } else if self.msymbols()?.is_in_char_def(&cc) && self.closemenu && self.ctrlsymbolsmode {
+            } else if self.msymbols()?.is_in_char_def(&cc) && self.closemenu && self.ctrlsymbolsmode
+            {
                 // CB:1634
                 candidates = self.msymbols()?.get_char_def(&cc)?.to_vec();
                 if self.composition_buffer_mode && !self.selcandmode {
@@ -822,7 +960,8 @@ impl CbTs {
                         self.set_composition_string(&first);
                     }
                 }
-            } else if self.support_wildcard && py_in(&self.sel_wildcard_char, &cc) && self.closemenu {
+            } else if self.support_wildcard && py_in(&self.sel_wildcard_char, &cc) && self.closemenu
+            {
                 // CB:1646
                 if !self.wildcardcandidates.is_empty() && self.wildcardcomposition_char == cc {
                     candidates = self.wildcardcandidates.clone();
@@ -830,13 +969,26 @@ impl CbTs {
                     self.set_candidate_cursor(0);
                     self.set_candidate_page(0);
                     let variable = self.is_variable_wildcard_query();
-                    let w = self.cin()?.get_wildcard_char_defs(&cc, &self.sel_wildcard_char, self.cand_max_items, variable)?;
+                    let w = self.cin()?.get_wildcard_char_defs(
+                        &cc,
+                        &self.sel_wildcard_char,
+                        self.cand_max_items,
+                        variable,
+                    )?;
                     self.wildcardcandidates = w;
                     if self.ime_dir_name == "chepinyin"
-                        && py_list_get(&self.cin_file_list, table_index(self.cfg.sel_cin_type, self.cin_file_list.len()))? == "thpinyin.json"
+                        && py_list_get(
+                            &self.cin_file_list,
+                            table_index(self.cfg.sel_cin_type, self.cin_file_list.len()),
+                        )? == "thpinyin.json"
                         && self.wildcardcandidates.is_empty()
                     {
-                        let w = self.cin()?.get_wildcard_char_defs(&(cc.clone() + "1"), &self.sel_wildcard_char, self.cand_max_items, false)?;
+                        let w = self.cin()?.get_wildcard_char_defs(
+                            &(cc.clone() + "1"),
+                            &self.sel_wildcard_char,
+                            self.cand_max_items,
+                            false,
+                        )?;
                         self.wildcardcandidates = w;
                     }
                     self.wildcardpagecandidates = Vec::new();
@@ -886,7 +1038,10 @@ impl CbTs {
                 changelast_commit_string = true;
             } else if key_code == VK_BACK {
                 // CB:1692
-                if self.composition_buffer_cursor != 0 && !self.composition_buffer_string.is_empty() && !self.key_used_state {
+                if self.composition_buffer_cursor != 0
+                    && !self.composition_buffer_string.is_empty()
+                    && !self.key_used_state
+                {
                     self.buffer_drop_char_at(self.composition_buffer_cursor - 1);
                     self.remove_composition_buffer_string(1, true);
                     changelast_commit_string = true;
@@ -899,7 +1054,9 @@ impl CbTs {
                 }
             } else if key_code == VK_DELETE {
                 // CB:1702
-                if self.composition_buffer_cursor != py_len(&self.composition_buffer_string) && !self.composition_buffer_string.is_empty() {
+                if self.composition_buffer_cursor != py_len(&self.composition_buffer_string)
+                    && !self.composition_buffer_string.is_empty()
+                {
                     self.buffer_drop_char_at(self.composition_buffer_cursor);
                     self.remove_composition_buffer_string(1, false);
                     changelast_commit_string = true;
@@ -925,7 +1082,9 @@ impl CbTs {
             } else if key_code == VK_DOWN {
                 // CB:1723
                 self.tempengcandidates = Vec::new();
-                let sel_string_pos = if self.composition_buffer_cursor <= py_len(&self.composition_buffer_string) - 1 {
+                let sel_string_pos = if self.composition_buffer_cursor
+                    <= py_len(&self.composition_buffer_string) - 1
+                {
                     self.composition_buffer_cursor
                 } else {
                     self.composition_buffer_cursor - 1
@@ -934,13 +1093,22 @@ impl CbTs {
                 if let Some(sellist) = self.composition_buffer_char.get(&sel_string_pos).cloned() {
                     let (stype, skeys) = sellist;
                     if stype == "msymbols" {
-                        self.composition_char =
-                            if py_char_at(&skeys, 0)? != "`" { skeys.clone() } else { py_slice(&skeys, Some(1), None) };
-                        candidates = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                        self.composition_char = if py_char_at(&skeys, 0)? != "`" {
+                            skeys.clone()
+                        } else {
+                            py_slice(&skeys, Some(1), None)
+                        };
+                        candidates = self
+                            .msymbols()?
+                            .get_char_def(&self.composition_char)?
+                            .to_vec();
                         self.selcandmode = true;
                     } else if stype == "dayisymbols" {
                         self.composition_char = skeys.clone();
-                        candidates = self.dsymbols()?.get_char_def(&py_slice(&skeys, Some(1), None))?.to_vec();
+                        candidates = self
+                            .dsymbols()?
+                            .get_char_def(&py_slice(&skeys, Some(1), None))?
+                            .to_vec();
                         self.selcandmode = true;
                     } else if stype == "fsymbols" {
                         self.composition_char = "none".into();
@@ -998,8 +1166,14 @@ impl CbTs {
             }
 
             // CB:1787
-            if changelast_commit_string && !self.composition_buffer_string.is_empty() && self.composition_buffer_cursor > 0 {
-                self.last_commit_string = py_char_at(&self.composition_buffer_string, self.composition_buffer_cursor - 1)?;
+            if changelast_commit_string
+                && !self.composition_buffer_string.is_empty()
+                && self.composition_buffer_cursor > 0
+            {
+                self.last_commit_string = py_char_at(
+                    &self.composition_buffer_string,
+                    self.composition_buffer_cursor - 1,
+                )?;
             }
         }
 
@@ -1013,10 +1187,18 @@ impl CbTs {
             || (self.temp_english_mode && self.is_composing())
         {
             // CB:1797 如果字根首字是符號就直接輸出
-            if self.direct_commit_symbol && !self.temp_english_mode && !self.phrasemode && !self.selcandmode {
+            if self.direct_commit_symbol
+                && !self.temp_english_mode
+                && !self.phrasemode
+                && !self.selcandmode
+            {
                 // CB:1799 如果是全形標點
                 if self.full_shape_symbols && self.fullsymbolsmode {
-                    if py_len(&self.composition_char) >= 2 && self.fsymbols()?.is_in_char_def(&py_char_at(&self.composition_char, 0)?) {
+                    if py_len(&self.composition_char) >= 2
+                        && self
+                            .fsymbols()?
+                            .is_in_char_def(&py_char_at(&self.composition_char, 0)?)
+                    {
                         self.fullsymbolsmode = false;
                         if !self.cin()?.is_in_char_def(&self.composition_char) {
                             if self.composition_buffer_mode {
@@ -1024,12 +1206,16 @@ impl CbTs {
                                 let c0 = py_char_at(&self.composition_char, 0)?;
                                 let cursor = self.composition_buffer_cursor - 1;
                                 self.set_composition_buffer_char(&t, &c0, cursor);
-                                self.composition_char = py_slice(&self.composition_char, Some(1), None);
+                                self.composition_char =
+                                    py_slice(&self.composition_char, Some(1), None);
                             } else {
                                 self.keep_composition = true;
-                                let commit_str = py_slice(&self.ts.composition_string, None, Some(1));
-                                let composition_str = py_slice(&self.ts.composition_string, Some(1), None);
-                                let composition_char = py_slice(&self.composition_char, Some(1), None);
+                                let commit_str =
+                                    py_slice(&self.ts.composition_string, None, Some(1));
+                                let composition_str =
+                                    py_slice(&self.ts.composition_string, Some(1), None);
+                                let composition_char =
+                                    py_slice(&self.composition_char, Some(1), None);
                                 self.set_commit_string(&commit_str);
                                 self.composition_char = composition_char;
                                 self.set_composition_string(&composition_str);
@@ -1059,7 +1245,8 @@ impl CbTs {
                                 self.composition_buffer_type = "default".into();
                                 let t = self.composition_buffer_type.clone();
                                 self.set_composition_buffer_char(&t, &c0, cursor_pos);
-                                self.composition_char = py_slice(&self.composition_char, Some(1), None);
+                                self.composition_char =
+                                    py_slice(&self.composition_char, Some(1), None);
                             } else if py_len(&self.composition_char) >= 2 {
                                 // CB:1832
                                 let c1 = py_char_at(&self.composition_char, 1)?;
@@ -1068,8 +1255,10 @@ impl CbTs {
                                     self.keep_composition = true;
                                     let head = py_slice(&self.composition_char, None, Some(1));
                                     let commit_str = self.cin()?.get_key_name(&head).to_string();
-                                    let composition_str = py_slice(&self.ts.composition_string, Some(1), None);
-                                    let composition_char = py_slice(&self.composition_char, Some(1), None);
+                                    let composition_str =
+                                        py_slice(&self.ts.composition_string, Some(1), None);
+                                    let composition_char =
+                                        py_slice(&self.composition_char, Some(1), None);
                                     self.set_commit_string(&commit_str);
                                     self.composition_char = composition_char;
                                     self.set_composition_string(&composition_str);
@@ -1101,7 +1290,10 @@ impl CbTs {
 
             // CB:1852
             let mut auto_committed_single_candidate = false;
-            if !candidates.is_empty() && !self.phrasemode && self.should_auto_commit_single_candidate(&candidates)? {
+            if !candidates.is_empty()
+                && !self.phrasemode
+                && self.should_auto_commit_single_candidate(&candidates)?
+            {
                 let first = py_list_get(&candidates, 0)?;
                 self.commit_single_candidate(&first)?;
                 auto_committed_single_candidate = true;
@@ -1120,7 +1312,9 @@ impl CbTs {
                     if !self.direct_show_cand {
                         // CB:1864 EndKey 處理 (拼音、注音)
                         if self.use_end_key {
-                            if self.end_key_list.contains(&char_str) && py_len(&self.composition_char) > 1 {
+                            if self.end_key_list.contains(&char_str)
+                                && py_len(&self.composition_char) > 1
+                            {
                                 if !self.is_show_candidates {
                                     if self.composition_buffer_mode {
                                         let commit_str = py_list_get(&candidates, 0)?;
@@ -1146,10 +1340,14 @@ impl CbTs {
 
                         // CB:1888 字滿及符號處理 (大易、注音、輕鬆)
                         if self.auto_show_cand_when_max_char || self.dayisymbolsmode {
-                            if py_len(&self.composition_char) == self.max_char_length || self.dayisymbolsmode {
+                            if py_len(&self.composition_char) == self.max_char_length
+                                || self.dayisymbolsmode
+                            {
                                 if !self.is_show_candidates {
                                     if self.composition_buffer_mode {
-                                        if self.dayisymbolsmode && py_len(&self.composition_char) != 1 {
+                                        if self.dayisymbolsmode
+                                            && py_len(&self.composition_char) != 1
+                                        {
                                             let commit_str = py_list_get(&candidates, 0)?;
                                             self.last_commit_string = commit_str.clone();
                                             self.set_output_string(&commit_str)?;
@@ -1167,13 +1365,15 @@ impl CbTs {
                                 } else if self.ime_dir_name != "chephonetic" {
                                     self.can_use_sel_key = true;
                                 }
-                            } else if self.is_show_candidates && self.ime_dir_name != "chephonetic" {
+                            } else if self.is_show_candidates && self.ime_dir_name != "chephonetic"
+                            {
                                 self.can_use_sel_key = true;
                             }
                         }
 
                         // CB:1915 按下空白鍵和向下鍵
-                        if (key_code == VK_SPACE || key_code == VK_DOWN) && !self.is_show_candidates {
+                        if (key_code == VK_SPACE || key_code == VK_DOWN) && !self.is_show_candidates
+                        {
                             if self.composition_buffer_mode && !self.direct_show_cand {
                                 if key_code == VK_SPACE {
                                     // CB:1919
@@ -1200,7 +1400,8 @@ impl CbTs {
                                         let rcin_table = rcin_table.borrow();
                                         if let Some(rcin) = &rcin_table.cin {
                                             let message = rcin.get_char_encode(&commit_str);
-                                            if message != "查無字根..." && !self.client.is_ui_less {
+                                            if message != "查無字根..." && !self.client.is_ui_less
+                                            {
                                                 self.is_show_message = true;
                                                 if !self.client.is_metro_app {
                                                     self.show_message_on_key_up = true;
@@ -1212,10 +1413,15 @@ impl CbTs {
                                         } else if !self.client.is_ui_less {
                                             self.is_show_message = true;
                                             self.show_message_on_key_up = true;
-                                            if rcin_table.file_not_exist.unwrap_or(self.r_cin_file_not_exist) {
-                                                self.on_key_up_message = "反查字根碼表檔案不存在！".into();
+                                            if rcin_table
+                                                .file_not_exist
+                                                .unwrap_or(self.r_cin_file_not_exist)
+                                            {
+                                                self.on_key_up_message =
+                                                    "反查字根碼表檔案不存在！".into();
                                             } else {
-                                                self.on_key_up_message = "反查字根碼表尚在載入中！".into();
+                                                self.on_key_up_message =
+                                                    "反查字根碼表尚在載入中！".into();
                                             }
                                         }
                                     }
@@ -1228,16 +1434,21 @@ impl CbTs {
                                                 let c_str = c.to_string();
                                                 let cin = self.cin()?;
                                                 if cin.is_in_key_name(&c_str) {
-                                                    remove_string_length += py_len(cin.get_key_name(&c_str));
+                                                    remove_string_length +=
+                                                        py_len(cin.get_key_name(&c_str));
                                                 } else {
                                                     remove_string_length += 1;
                                                 }
                                             }
                                         } else {
-                                            remove_string_length = py_len(&self.composition_char) - 1;
+                                            remove_string_length =
+                                                py_len(&self.composition_char) - 1;
                                             self.menusymbolsmode = false;
                                         }
-                                        self.set_composition_buffer_string(&commit_str, remove_string_length);
+                                        self.set_composition_buffer_string(
+                                            &commit_str,
+                                            remove_string_length,
+                                        );
                                         let cc = self.composition_char.clone();
                                         self.record_buffer_char_at_cursor(&cc);
                                     } else {
@@ -1288,7 +1499,8 @@ impl CbTs {
                 // CB:1999
                 if self.is_show_candidates {
                     cand_cursor = self.ts.candidate_cursor;
-                    current_cand_page_count = pager::page_count(candidates.len(), self.cand_per_page) as i64;
+                    current_cand_page_count =
+                        pager::page_count(candidates.len(), self.cand_per_page) as i64;
                     current_cand_page = self.current_cand_page;
 
                     // CB:2006 候選清單分頁
@@ -1296,13 +1508,18 @@ impl CbTs {
                         if !self.wildcardpagecandidates.is_empty() {
                             pagecandidates = self.wildcardpagecandidates.clone();
                         } else {
-                            self.wildcardpagecandidates = pager::paginate(&candidates, self.cand_per_page);
+                            self.wildcardpagecandidates =
+                                pager::paginate(&candidates, self.cand_per_page);
                             pagecandidates = self.wildcardpagecandidates.clone();
                         }
                     } else {
                         pagecandidates = pager::paginate(&candidates, self.cand_per_page);
                     }
-                    let (pc, ccp, ccur) = self.clamp_candidate_position(pagecandidates, current_cand_page, cand_cursor);
+                    let (pc, ccp, ccur) = self.clamp_candidate_position(
+                        pagecandidates,
+                        current_cand_page,
+                        cand_cursor,
+                    );
                     pagecandidates = pc;
                     current_cand_page = ccp;
                     cand_cursor = ccur;
@@ -1317,7 +1534,11 @@ impl CbTs {
                 }
 
                 // CB:2027 多功能前導字元
-                if self.multifunctionmode && self.direct_commit_symbol && !self.selcandmode && candidates.len() == 1 {
+                if self.multifunctionmode
+                    && self.direct_commit_symbol
+                    && !self.selcandmode
+                    && candidates.len() == 1
+                {
                     let cand = py_list_get(&candidates, 0)?;
                     if self.composition_buffer_mode {
                         self.set_composition_buffer_string(&cand, 0);
@@ -1363,7 +1584,11 @@ impl CbTs {
                                 self.reset_composition();
                             } else if py_slice(&self.composition_char, None, Some(2)) == "`U" {
                                 // CB:2215
-                                let code_point = CbTs::unicode_input_code_point(&py_slice(&self.composition_char, Some(2), None));
+                                let code_point = CbTs::unicode_input_code_point(&py_slice(
+                                    &self.composition_char,
+                                    Some(2),
+                                    None,
+                                ));
                                 if py_len(&self.composition_char) > 2 && code_point.is_none() {
                                     if !self.client.is_ui_less {
                                         self.is_show_message = true;
@@ -1379,7 +1604,7 @@ impl CbTs {
                                         self.is_show_message = true;
                                         self.show_message_on_key_up = true;
                                         let m = self.cin()?.get_char_encode(&commit_str);
-                                            self.on_key_up_message = m;
+                                        self.on_key_up_message = m;
                                     }
 
                                     if self.composition_buffer_mode {
@@ -1403,7 +1628,8 @@ impl CbTs {
                             }
                         } else {
                             // CB:2246
-                            keep_no_candidate_message_in_candidate_window = self.should_keep_no_candidate_message_in_candidate_window();
+                            keep_no_candidate_message_in_candidate_window =
+                                self.should_keep_no_candidate_message_in_candidate_window();
                             if keep_no_candidate_message_in_candidate_window {
                                 self.set_no_candidate_message_in_candidate_window(true);
                             } else if !self.client.is_ui_less {
@@ -1417,8 +1643,12 @@ impl CbTs {
                     }
                 } else if self.use_end_key && self.end_key_list.contains(&char_str) {
                     // CB:2254
-                    if candidates.is_empty() && py_len(&self.composition_char) != 1 && self.composition_char != char_str_low {
-                        keep_no_candidate_message_in_candidate_window = self.should_keep_no_candidate_message_in_candidate_window();
+                    if candidates.is_empty()
+                        && py_len(&self.composition_char) != 1
+                        && self.composition_char != char_str_low
+                    {
+                        keep_no_candidate_message_in_candidate_window =
+                            self.should_keep_no_candidate_message_in_candidate_window();
                         if keep_no_candidate_message_in_candidate_window {
                             self.set_no_candidate_message_in_candidate_window(true);
                         } else if !self.client.is_ui_less {
@@ -1445,11 +1675,24 @@ impl CbTs {
         }
 
         if self.show_phrase && self.phrasemode {
-            if self.is_number_char(key_code) && key_event.is_key_down(VK_SHIFT) && self.ime_dir_name != "chedayi" {
+            if self.is_number_char(key_code)
+                && key_event.is_key_down(VK_SHIFT)
+                && self.ime_dir_name != "chedayi"
+            {
                 char_code = key_code;
-                char_str = char::from_u32(char_code).map(String::from).unwrap_or_default();
+                char_str = char::from_u32(char_code)
+                    .map(String::from)
+                    .unwrap_or_default();
             }
-            self.phrase_mode_keys(key_event, &char_str, char_code, key_code, &char_str_low, cin_has_char_str_low, &mut candidates)?;
+            self.phrase_mode_keys(
+                key_event,
+                &char_str,
+                char_code,
+                key_code,
+                &char_str_low,
+                cin_has_char_str_low,
+                &mut candidates,
+            )?;
         }
 
         // CB:2454
@@ -1477,10 +1720,12 @@ impl CbTs {
                 let mut move_cursor = false;
                 if self.bracket_symbol_list.contains(&self.last_commit_string) {
                     move_cursor = true;
-                } else if py_len(&self.composition_buffer_string) >= 2 && self.composition_buffer_cursor >= 2 {
+                } else if py_len(&self.composition_buffer_string) >= 2
+                    && self.composition_buffer_cursor >= 2
+                {
                     let cur = self.composition_buffer_cursor;
-                    let bracket_str =
-                        py_char_at(&self.composition_buffer_string, cur - 2)? + &py_char_at(&self.composition_buffer_string, cur - 1)?;
+                    let bracket_str = py_char_at(&self.composition_buffer_string, cur - 2)?
+                        + &py_char_at(&self.composition_buffer_string, cur - 1)?;
                     if self.bracket_symbol_list.contains(&bracket_str) {
                         move_cursor = true;
                     }
@@ -1513,20 +1758,43 @@ impl CbTs {
         let header_label = header_composition_label(&self.ime_dir_name);
         let force_header_composition = header_label.is_some();
         if self.hide_composition || force_header_composition {
-            let header_text =
-                if !self.ts.composition_string.is_empty() { self.ts.composition_string.clone() } else { self.composition_header_text() };
+            let header_text = if !self.ts.composition_string.is_empty() {
+                self.ts.composition_string.clone()
+            } else {
+                self.composition_header_text()
+            };
             if !header_text.is_empty() {
-                self.ts.current_reply.insert("compositionString".into(), json!(""));
-                self.ts.current_reply.insert("compositionCursor".into(), json!(0));
+                self.ts
+                    .current_reply
+                    .insert("compositionString".into(), json!(""));
+                self.ts
+                    .current_reply
+                    .insert("compositionCursor".into(), json!(0));
                 let label = if force_header_composition {
-                    if !self.ime_display_name.is_empty() { self.ime_display_name.clone() } else { header_label.unwrap().to_string() }
+                    if !self.ime_display_name.is_empty() {
+                        self.ime_display_name.clone()
+                    } else {
+                        header_label.unwrap().to_string()
+                    }
                 } else {
                     self.hide_composition_label.clone()
                 };
                 // CB:2508
-                if !self.ts.current_reply.get("candidateHeader").map(py_truthy).unwrap_or(false) {
-                    let header = if !label.is_empty() { format!("{} {}", label, header_text) } else { header_text.clone() };
-                    self.ts.current_reply.insert("candidateHeader".into(), json!(header));
+                if !self
+                    .ts
+                    .current_reply
+                    .get("candidateHeader")
+                    .map(py_truthy)
+                    .unwrap_or(false)
+                {
+                    let header = if !label.is_empty() {
+                        format!("{} {}", label, header_text)
+                    } else {
+                        header_text.clone()
+                    };
+                    self.ts
+                        .current_reply
+                        .insert("candidateHeader".into(), json!(header));
                 }
                 if !self.ts.current_reply.contains_key("candidateList") {
                     if force_header_composition && !self.is_composition_char_prefix() {
@@ -1535,7 +1803,8 @@ impl CbTs {
                         }
                         self.set_candidate_list(Vec::new());
                     } else {
-                        let list = if self.ts.show_candidates && !self.ts.candidate_list.is_empty() {
+                        let list = if self.ts.show_candidates && !self.ts.candidate_list.is_empty()
+                        {
                             self.ts.candidate_list.clone()
                         } else {
                             Vec::new()
@@ -1544,8 +1813,16 @@ impl CbTs {
                     }
                 }
                 self.set_show_candidates(true);
-                if !self.ts.current_reply.get("candidatePageInfo").map(py_truthy).unwrap_or(false) {
-                    self.ts.current_reply.insert("candidatePageInfo".into(), json!(""));
+                if !self
+                    .ts
+                    .current_reply
+                    .get("candidatePageInfo")
+                    .map(py_truthy)
+                    .unwrap_or(false)
+                {
+                    self.ts
+                        .current_reply
+                        .insert("candidatePageInfo".into(), json!(""));
                 }
             }
         }
@@ -1553,7 +1830,9 @@ impl CbTs {
         // CB:2522
         self.ensure_modern_candidate_header();
 
-        if self.ts.current_reply.contains_key("candidateList") || self.ts.current_reply.contains_key("showCandidates") {
+        if self.ts.current_reply.contains_key("candidateList")
+            || self.ts.current_reply.contains_key("showCandidates")
+        {
             self.customize_candidate_ui(false);
         }
 
@@ -1576,7 +1855,10 @@ impl CbTs {
         current_cand_page_count: i64,
     ) -> Result<(), String> {
         // CB:2040 使用選字鍵執行項目或輸出候選字
-        if self.is_in_sel_keys(char_code) && !key_event.is_key_down(VK_SHIFT) && self.can_use_sel_key {
+        if self.is_in_sel_keys(char_code)
+            && !key_event.is_key_down(VK_SHIFT)
+            && self.can_use_sel_key
+        {
             if !self.homophoneselpinyinmode {
                 let i = if self.ime_dir_name == "chedayi" {
                     py_str_index(&self.sel_keys, char_str)? + 1
@@ -1604,7 +1886,8 @@ impl CbTs {
                 }
             } else {
                 // CB:2064
-                let local = py_str_index(&self.sel_keys, char_str)? + if self.ime_dir_name == "chedayi" { 1 } else { 0 };
+                let local = py_str_index(&self.sel_keys, char_str)?
+                    + if self.ime_dir_name == "chedayi" { 1 } else { 0 };
                 let i = *current_cand_page * self.cand_per_page + local;
                 let hcin_table = self.tables.hcin.clone();
                 let hcin_table = hcin_table.borrow();
@@ -1617,8 +1900,10 @@ impl CbTs {
                         self.homophonemode = true;
                         self.homophone_char = self.composition_char.clone();
                         self.is_homophone_chardefs = true;
-                        self.homophonecandidates = hcin.get_char_def(&py_list_get(&key_list, i)?)?.to_vec();
-                        *pagecandidates = pager::paginate(&self.homophonecandidates, self.cand_per_page);
+                        self.homophonecandidates =
+                            hcin.get_char_def(&py_list_get(&key_list, i)?)?.to_vec();
+                        *pagecandidates =
+                            pager::paginate(&self.homophonecandidates, self.cand_per_page);
                         let page = py_list_get(pagecandidates, *current_cand_page)?;
                         self.set_candidate_list(page);
                     }
@@ -1641,7 +1926,9 @@ impl CbTs {
                     *current_cand_page += 1;
                     *cand_cursor = 0;
                 }
-            } else if (*cand_cursor + self.cand_per_row) < py_list_get(pagecandidates, *current_cand_page)?.len() as i64 {
+            } else if (*cand_cursor + self.cand_per_row)
+                < py_list_get(pagecandidates, *current_cand_page)?.len() as i64
+            {
                 *cand_cursor += self.cand_per_row;
             }
         } else if key_code == VK_LEFT {
@@ -1692,14 +1979,17 @@ impl CbTs {
                         self.homophoneselpinyinmode = true;
                         self.homophone_char = self.composition_char.clone();
                         self.homophone_str = commit_str.clone();
-                        self.homophonecandidates = hcin.get_key_name_list(&hcin.get_key_list(&commit_str));
+                        self.homophonecandidates =
+                            hcin.get_key_name_list(&hcin.get_key_list(&commit_str));
                     } else {
                         self.homophonemode = true;
                         self.homophone_char = self.composition_char.clone();
                         self.is_homophone_chardefs = true;
-                        self.homophonecandidates = hcin.get_char_def(hcin.get_key(&commit_str)?)?.to_vec();
+                        self.homophonecandidates =
+                            hcin.get_char_def(hcin.get_key(&commit_str)?)?.to_vec();
                     }
-                    *pagecandidates = pager::paginate(&self.homophonecandidates, self.cand_per_page);
+                    *pagecandidates =
+                        pager::paginate(&self.homophonecandidates, self.cand_per_page);
                     let page = py_list_get(pagecandidates, *current_cand_page)?;
                     self.set_candidate_list(page);
                 }
@@ -1712,7 +2002,9 @@ impl CbTs {
                     self.on_key_up_message = "同音字碼表尚在載入中！".into();
                 }
             }
-        } else if (key_code == VK_RETURN || (key_code == VK_SPACE && !self.switch_page_with_space)) && self.can_set_commit_string {
+        } else if (key_code == VK_RETURN || (key_code == VK_SPACE && !self.switch_page_with_space))
+            && self.can_set_commit_string
+        {
             // CB:2151 按下 Enter 鍵或空白鍵
             if !self.homophoneselpinyinmode {
                 let commit_str = py_list_get(&self.ts.candidate_list, *cand_cursor)?;
@@ -1745,10 +2037,12 @@ impl CbTs {
                         self.homophonemode = true;
                         self.homophone_char = self.composition_char.clone();
                         self.is_homophone_chardefs = true;
-                        self.homophonecandidates = hcin.get_char_def(&py_list_get(&key_list, i)?)?.to_vec();
+                        self.homophonecandidates =
+                            hcin.get_char_def(&py_list_get(&key_list, i)?)?.to_vec();
                         *cand_cursor = 0;
                         *current_cand_page = 0;
-                        *pagecandidates = pager::paginate(&self.homophonecandidates, self.cand_per_page);
+                        *pagecandidates =
+                            pager::paginate(&self.homophonecandidates, self.cand_per_page);
                         let page = py_list_get(pagecandidates, *current_cand_page)?;
                         self.set_candidate_list(page);
                     }
@@ -1804,14 +2098,16 @@ impl CbTs {
 
         // CB:2283
         let mut cand_cursor = self.ts.candidate_cursor;
-        let current_cand_page_count = pager::page_count(phrasecandidates.len(), self.cand_per_page) as i64;
+        let current_cand_page_count =
+            pager::page_count(phrasecandidates.len(), self.cand_per_page) as i64;
         let mut current_cand_page = self.current_cand_page;
 
         self.can_set_phrase_commit_string = self.is_show_phrase_candidates;
 
         // CB:2294 候選清單分頁
         let pagecandidates = pager::paginate(&phrasecandidates, self.cand_per_page);
-        let (pc, ccp, ccur) = self.clamp_candidate_position(pagecandidates, current_cand_page, cand_cursor);
+        let (pc, ccp, ccur) =
+            self.clamp_candidate_position(pagecandidates, current_cand_page, cand_cursor);
         let mut pagecandidates = pc;
         current_cand_page = ccp;
         cand_cursor = ccur;
@@ -1826,7 +2122,11 @@ impl CbTs {
         // CB:2302 使用選字鍵執行項目或輸出候選字
         if (in_sel && shift && !dayi) || (in_sel && !shift && dayi) {
             if self.is_show_phrase_candidates {
-                let i = if dayi { py_str_index(&self.sel_keys, char_str)? + 1 } else { py_str_index(&self.sel_keys, char_str)? };
+                let i = if dayi {
+                    py_str_index(&self.sel_keys, char_str)? + 1
+                } else {
+                    py_str_index(&self.sel_keys, char_str)?
+                };
                 if i < self.cand_per_page && i < self.ts.candidate_list.len() as i64 {
                     let commit_str = py_list_get(&self.ts.candidate_list, i)?;
                     self.composition_buffer_type = "phrase".into();
@@ -1863,7 +2163,9 @@ impl CbTs {
                     current_cand_page += 1;
                     cand_cursor = 0;
                 }
-            } else if (cand_cursor + self.cand_per_row) < py_list_get(&pagecandidates, current_cand_page)?.len() as i64 {
+            } else if (cand_cursor + self.cand_per_row)
+                < py_list_get(&pagecandidates, current_cand_page)?.len() as i64
+            {
                 cand_cursor += self.cand_per_row;
             }
         } else if key_code == VK_LEFT {
@@ -1923,7 +2225,10 @@ impl CbTs {
                     cand_cursor = 0;
                 }
             }
-        } else if self.can_set_phrase_commit_string || self.multifunctionmode || key_code == VK_ESCAPE {
+        } else if self.can_set_phrase_commit_string
+            || self.multifunctionmode
+            || key_code == VK_ESCAPE
+        {
             // CB:2391 按下其它鍵
             self.phrasemode = false;
             self.is_show_phrase_candidates = false;
@@ -1978,7 +2283,10 @@ impl CbTs {
                     let cc = self.composition_char.clone();
                     self.set_composition_string(&cc);
                 }
-            } else if key_event.is_printable_char() && !key_event.is_key_down(VK_SHIFT) && self.shape_mode == HALFSHAPE_MODE {
+            } else if key_event.is_printable_char()
+                && !key_event.is_key_down(VK_SHIFT)
+                && self.shape_mode == HALFSHAPE_MODE
+            {
                 // CB:2433
                 if self.composition_buffer_mode {
                     self.set_composition_buffer_string(char_str, 0);
