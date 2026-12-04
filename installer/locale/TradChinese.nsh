@@ -21,35 +21,20 @@
 !insertmacro LANG_STRING PENDING_DELETE_MESSAGE "先前的解除安裝或升級已排定在下次開機時刪除 WIME 的檔案。若現在安裝，新裝的檔案會在下次開機時被刪掉。$\r$\n請先重新開機，再執行安裝程式。"
 !insertmacro LANG_STRING UNINSTALL_OLD "偵測到已安裝舊版，是否要移除舊版後繼續安裝新版？$\r$\n$\r$\n舊版會在按下「安裝」開始安裝時才移除；在那之前取消，舊版仍會保留。"
 !insertmacro LANG_STRING REMOVING_OLD_VERSION "正在移除舊版…"
-!insertmacro LANG_STRING UCRT_MISSING_MESSAGE "這個程式需要 Windows 的通用 C 執行階段更新 (KB2999226)。請透過 Windows Update 安裝後，再執行安裝程式。"
 
 !insertmacro LANG_STRING SECTION_MAIN "WIME 輸入法平台"
-!insertmacro LANG_STRING PYTHON_SECTION_GROUP "Python 輸入法模組"
 !insertmacro LANG_STRING IME_SECTION_GROUP "輸入法模組"
 !insertmacro LANG_STRING PYTHON_CHT_SECTION_GROUP "中文繁體"
-!insertmacro LANG_STRING PYTHON_CHS_SECTION_GROUP "中文簡體"
 
 !insertmacro LANG_STRING CHEWING 新酷音
 !insertmacro LANG_STRING CHECJ 酷倉
-!insertmacro LANG_STRING CHELIU "蝦米 (須自備正版表格檔)"
-!insertmacro LANG_STRING CHEARRAY 行列
 !insertmacro LANG_STRING CHEDAYI 大易
-!insertmacro LANG_STRING CHEPINYIN 拼音
-!insertmacro LANG_STRING CHESIMPLEX 速成
 !insertmacro LANG_STRING CHEPHONETIC 注音
-!insertmacro LANG_STRING CHEEZ 輕鬆
-!insertmacro LANG_STRING RIME 中州韻
-!insertmacro LANG_STRING CHEENG 英數
-!insertmacro LANG_STRING BRAILLE_CHEWING "點字酷音"
 
-!insertmacro LANG_STRING SELECT_LIU_FILE "蝦米模組需要「正版」嘸蝦米輸入法的表格檔 (liu-uni.tab) 才能安裝。$\r$\n請選取 liu-uni.tab 檔案所在位置。"
-!insertmacro LANG_STRING CANNOT_INSTALL_LIU "缺少 liu-uni.tab 表格檔，無法安裝蝦米輸入法。"
 
 !insertmacro LANG_STRING SecMain_DESC "安裝 $(PRODUCT_NAME) 主程式到你的電腦裏。"
-!insertmacro LANG_STRING PYTHON_SECTION_GROUP_DESC "Python 輸入法模組"
 !insertmacro LANG_STRING IME_SECTION_GROUP_DESC "大易、酷倉、新酷音輸入法模組"
 !insertmacro LANG_STRING PYTHON_CHT_SECTION_GROUP_DESC "中文繁體"
-!insertmacro LANG_STRING PYTHON_CHS_SECTION_GROUP_DESC "中文簡體"
 !insertmacro LANG_STRING chewing_DESC "安裝新酷音輸入法模組。"
 !insertmacro LANG_STRING checj_DESC "安裝酷倉輸入法模組。"
 !insertmacro LANG_STRING cheliu_DESC "安裝蝦米輸入法模組。"
@@ -67,14 +52,8 @@
 !insertmacro LANG_STRING SET_CHEWING_PHRASES "編輯新酷音使用者辭庫"
 
 !insertmacro LANG_STRING SET_CHECJ "設定酷倉輸入法"
-!insertmacro LANG_STRING SET_CHELIU "設定蝦米輸入法"
-!insertmacro LANG_STRING SET_CHEARRAY "設定行列輸入法"
 !insertmacro LANG_STRING SET_CHEDAYI "設定大易輸入法"
-!insertmacro LANG_STRING SET_CHEPINYIN "設定拼音輸入法"
-!insertmacro LANG_STRING SET_CHESIMPLEX "設定速成輸入法"
 !insertmacro LANG_STRING SET_CHEPHONETIC "設定注音輸入法"
-!insertmacro LANG_STRING SET_CHEEZ "設定輕鬆輸入法"
-!insertmacro LANG_STRING SET_BRAILLE_CHEWING "設定點字酷音輸入法"
 
 !insertmacro LANG_STRING UNINSTALL_PIME "解除安裝 WIME"
 !insertmacro LANG_STRING REPORT_ISSUE "回報問題"

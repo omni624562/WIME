@@ -64,10 +64,8 @@ BrandingText "$(PRODUCT_NAME)"
 ; makensis /DOUTFILE=path: a test build (tests\installer_layout.py) that must not
 ; overwrite the release installer of the same version (in the installer folder)
 OutFile "${OUTFILE}"
-!else ifdef ONLY_DAYI_CHEWING_CHECJ
-OutFile "WIME-${PRODUCT_VERSION}-dayi-chewing-checj-setup.exe" ; Limited installer for Dayi, Chewing, and New Cangjie
 !else
-OutFile "WIME-${PRODUCT_VERSION}-setup.exe" ; The generated installer file name
+OutFile "WIME-${PRODUCT_VERSION}-dayi-chewing-checj-setup.exe"
 !endif
 
 ; We install everything to C:\Program Files (x86)
@@ -80,11 +78,6 @@ RequestExecutionLevel admin
 ;Pages
 ; license page
 !insertmacro MUI_PAGE_LICENSE "..\LGPL-2.0.txt" ; for PIME
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-; for python: only the full build still ships the embedded Python (for its
-; Python-only input methods); WIME's own installer contains no Python at all
-!insertmacro MUI_PAGE_LICENSE "..\PSF.txt"
-!endif
 
 ; !insertmacro MUI_PAGE_COMPONENTS
 !define MUI_COMPONENTSPAGE_SMALLDESC
@@ -133,11 +126,6 @@ RequestExecutionLevel admin
 !macroend
 
 !insertmacro LANG_LOAD "TradChinese" ; Traditional Chinese
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-!ifndef NO_SIMP_CHINESE
-!insertmacro LANG_LOAD "SimpChinese" ; Simplified Chinese
-!endif
-!endif
 !insertmacro LANG_LOAD "English" ; English
 
 var UPDATEX86DLL
@@ -150,14 +138,6 @@ var REMOVE_OLD_VERSION
 ; set by findPendingDeleteInInstDir
 var PENDING_DELETE_PATH
 
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-; the full build's Python-only input methods (大易/酷倉/新酷音 never need Python)
-var INST_PYTHON
-var INST_CINBASE
-
-; The table file of Liu input method
-var LIU_UNI_TAB_FILE
-!endif
 
 ; Get a possibly-locked file out of the way so a new copy can be written to its path.
 ; The TSF DLL is mapped into explorer, browsers, SearchHost and every other app that
@@ -630,12 +610,6 @@ Function .onInit
 		Push ""
 		Push ${LANG_TRADCHINESE}
 		Push "繁體中文"
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-!ifndef NO_SIMP_CHINESE
-		Push ${LANG_SIMPCHINESE}
-		Push "简体中文"
-!endif
-!endif
 		Push ${LANG_ENGLISH}
 		Push "English"
 		Push A ; A means auto count languages
@@ -679,19 +653,13 @@ Function .onInit
 		StrCpy $UPDATEARM64DLL "True"
 	!endif
 
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	StrCpy $INST_PYTHON "False"
-	StrCpy $INST_CINBASE "False"
-!endif
 
-!ifdef ONLY_DAYI_CHEWING_CHECJ
 	; The component page is skipped during /S installs, so explicitly select the
 	; three modules included in this limited installer. Without this, the upgrade
 	; removes the old version and the input method sections never run.
 	${If} ${Silent}
 		Call selectLimitedSilentSections
 	${EndIf}
-!endif
 
 	; must run before anything is removed or installed
 	Call checkPendingDeletesInInstDir
@@ -714,23 +682,6 @@ Function .onInstFailed
 	${EndIf}
 FunctionEnd
 
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-Function ensureUCRT
-	; PIMELauncher.exe, PIMETextService.dll and cinbase_rs\*.exe link the C runtime
-	; statically (the Universal C Runtime included), so no VC++ redistributable is
-	; needed (the old check downloaded one, and on 64-bit Windows only the x64 package,
-	; which did not help the 32-bit launcher). Only the embedded Python of the full
-	; build still needs the Universal C Runtime, built into Windows 10 (the oldest
-	; version .onInit lets through); the check stays as a guard against damaged
-	; systems. $SYSDIR is SysWOW64 for this 32-bit installer, i.e. the 32-bit UCRT
-	; Python uses.
-	${IfNot} ${FileExists} "$SYSDIR\ucrtbase.dll"
-		MessageBox MB_ICONSTOP|MB_OK $(UCRT_MISSING_MESSAGE)
-		ExecShell "open" "https://support.microsoft.com/kb/2999226"
-		Abort
-	${EndIf}
-FunctionEnd
-!endif
 
 ;Installer Type
 InstType "$(INST_TYPE_STD)"
@@ -741,11 +692,6 @@ InstType "$(INST_TYPE_FULL)"
 ; the user has clicked Install (right away in silent installs).
 Section "-Prepare"
 	SectionIn 1 2 RO
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	; Ensure that the Universal C Runtime the embedded python needs is present,
-	; before anything of the old version is removed
-	Call ensureUCRT
-!endif
 	Call removeOldVersion
 SectionEnd
 
@@ -764,11 +710,7 @@ Section $(SECTION_MAIN) SecMain
     File "..\version.txt"
 
     ; Install backend informations
-!ifdef ONLY_DAYI_CHEWING_CHECJ
     File "/oname=backends.json" "backends-dayi-chewing-checj.json"
-!else
-    File "..\backends.json"
-!endif
 
 	; The launcher responsible to launch the backends, and 大易、酷倉、新酷音的後端與設定工具
 	; （Rust，不需要 Python）。backends.json 一律指向 cinbase_rs\wime-cinbase.exe，所以它和
@@ -831,7 +773,6 @@ SectionEnd
 	File "..\python\libchewing\data\swkb.dat"
 !macroend
 
-!ifdef ONLY_DAYI_CHEWING_CHECJ
 SectionGroup /e $(IME_SECTION_GROUP) ime_section_group
 	SectionGroup /e $(PYTHON_CHT_SECTION_GROUP) ime_cht_section_group
 		Section $(CHEWING) chewing
@@ -856,159 +797,19 @@ SectionGroup /e $(IME_SECTION_GROUP) ime_section_group
 		SectionEnd
 	SectionGroupEnd
 SectionGroupEnd
-!else
-SectionGroup /e $(PYTHON_SECTION_GROUP) python_section_group
-	SectionGroup /e $(PYTHON_CHT_SECTION_GROUP) python_cht_section_group
-		Section $(CHEWING) chewing
-			SectionIn 1 2
-			!insertmacro INSTALL_CHEWING
-		SectionEnd
 
-		Section $(CHECJ) checj
-			SectionIn 2
-			!insertmacro INSTALL_CINBASE_IME checj
-		SectionEnd
-
-		Section $(CHELIU) cheliu
-            SectionIn 2
-            ; Ask the user to provide "liu-uni.tab" file
-            MessageBox MB_OK|MB_ICONQUESTION "$(SELECT_LIU_FILE)"
-            nsDialogs::SelectFileDialog open "" "liu-uni.tab file|liu-uni.tab"
-            Pop $LIU_UNI_TAB_FILE
-			${If} ${FileExists} "$LIU_UNI_TAB_FILE"
-				SetOutPath "$INSTDIR\python\input_methods\cheliu"
-				File /r "..\python\input_methods\cheliu\*.*"
-				SetOutPath "$INSTDIR\python\cinbase\cin"
-				StrCpy $INST_PYTHON "True"
-				StrCpy $INST_CINBASE "True"
-            ${Else}
-                MessageBox MB_OK|MB_ICONSTOP "$(CANNOT_INSTALL_LIU)"
-                StrCpy $LIU_UNI_TAB_FILE ""
-			${EndIf}
-		SectionEnd
-
-		Section $(CHEARRAY) chearray
-			SectionIn 2
-			SetOutPath "$INSTDIR\python\input_methods\chearray"
-			File /r "..\python\input_methods\chearray\*.*"
-			StrCpy $INST_PYTHON "True"
-			StrCpy $INST_CINBASE "True"
-		SectionEnd
-
-		; 大易列入標準安裝（SectionIn 1），其他 CIN 輸入法僅 full install（SectionIn 2）
-		Section $(CHEDAYI) chedayi
-			SectionIn 1 2
-			!insertmacro INSTALL_CINBASE_IME chedayi
-		SectionEnd
-
-		Section $(CHEPINYIN) chepinyin
-			SectionIn 2
-			SetOutPath "$INSTDIR\python\input_methods\chepinyin"
-			File /r "..\python\input_methods\chepinyin\*.*"
-			StrCpy $INST_PYTHON "True"
-			StrCpy $INST_CINBASE "True"
-		SectionEnd
-
-		Section $(CHESIMPLEX) chesimplex
-			SectionIn 2
-			SetOutPath "$INSTDIR\python\input_methods\chesimplex"
-			File /r "..\python\input_methods\chesimplex\*.*"
-			StrCpy $INST_PYTHON "True"
-			StrCpy $INST_CINBASE "True"
-		SectionEnd
-
-		; 注音和大易一樣由 Rust 後端服務，列入標準安裝
-		Section $(CHEPHONETIC) chephonetic
-			SectionIn 1 2
-			!insertmacro INSTALL_CINBASE_IME chephonetic
-		SectionEnd
-
-		Section $(CHEEZ) cheez
-			SectionIn 2
-			SetOutPath "$INSTDIR\python\input_methods\cheez"
-			File /r "..\python\input_methods\cheez\*.*"
-			StrCpy $INST_PYTHON "True"
-			StrCpy $INST_CINBASE "True"
-		SectionEnd
-
-		Section $(CHEENG) cheeng
-			${If} ${AtLeastWin8}
-				SectionIn 2
-				SetOutPath "$INSTDIR\python\input_methods\cheeng"
-				File /r "..\python\input_methods\cheeng\*.*"
-				StrCpy $INST_PYTHON "True"
-			${EndIf}
-		SectionEnd
-
-		Section $(BRAILLE_CHEWING) braille_chewing
-            SectionIn 2
-            SetOutPath "$INSTDIR\python\input_methods\braille_chewing"
-            File /r "..\python\input_methods\braille_chewing\*.*"
-            StrCpy $INST_PYTHON "True"
-		SectionEnd
-
-    SectionGroupEnd
-
-	SectionGroup /e $(PYTHON_CHS_SECTION_GROUP) python_chs_section_group
-		Section $(RIME) rime
-			SectionIn 2
-			SetOutPath "$INSTDIR\python\input_methods\rime"
-			File /r /x "brise" "..\python\input_methods\rime\*.*"
-			SetOutPath "$INSTDIR\python\input_methods\rime\data"
-			File "..\python\input_methods\rime\brise\*.txt"
-			File "..\python\input_methods\rime\brise\*.yaml"
-			File "..\python\input_methods\rime\brise\preset\*.yaml"
-			File "..\python\input_methods\rime\brise\supplement\*.yaml"
-			File "..\python\input_methods\rime\brise\extra\*.yaml"
-			SetOutPath "$INSTDIR\python\input_methods\rime\data\opencc"
-			File "..\python\opencc\*.json" "..\python\opencc\*.ocd"
-			StrCpy $INST_PYTHON "True"
-		SectionEnd
-	SectionGroupEnd
-SectionGroupEnd
-!endif
-
-!ifdef ONLY_DAYI_CHEWING_CHECJ
 Function selectLimitedSilentSections
 	!insertmacro SelectSection ${chewing}
 	!insertmacro SelectSection ${checj}
 	!insertmacro SelectSection ${chedayi}
 	!insertmacro SelectSection ${chephonetic}
 FunctionEnd
-!endif
 
 Function hideSection
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	${IfNot} ${AtLeastWin8}
-		SectionSetText ${cheeng} ""
-	${EndIf}
-!endif
 FunctionEnd
 
 Section "" Register
 	SectionIn 1 2
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	; The full build's Python-only input methods: the python backend and its modules
-	; along with an embedable version of python 3. (大易、酷倉、新酷音 never need it.)
-	${If} $INST_PYTHON == "True"
-		SetOutPath "$INSTDIR\python"
-		File /r /x "__pycache__" /x ".pytest_cache" /x "input_methods" /x "cinbase" /x ".git" /x ".idea" "..\python\*.*"
-		SetOutPath "$INSTDIR\python\input_methods"
-		File "..\python\input_methods\__init__.py"
-	${EndIf}
-
-	; Install the CinBase Class for the full build's cin-based Python input methods.
-	${If} $INST_CINBASE == "True"
-		SetOutPath "$INSTDIR\python"
-		File /r /x "__pycache__" /x "cin" "..\python\cinbase"
-        ${If} ${SectionIsSelected} ${cheliu}
-            ; Convert the tab file to *.cin format first.
-            nsExec::ExecToLog '"$INSTDIR\python\python3\python.exe" "$INSTDIR\python\cinbase\tools\liu_unitab2cin.py" "$LIU_UNI_TAB_FILE" "$INSTDIR\python\cinbase\cin\liu.cin"'
-            ; Convert the liu.cin file to json format used by cinbase.
-            nsExec::ExecToLog '"$INSTDIR\python\python3\python.exe" "$INSTDIR\python\cinbase\tools\cintojson.py" "liu.cin"'
-        ${EndIf}
-	${EndIf}
-!endif
 
 	; 大易與酷倉共用的 cinbase 資料（Rust 後端 wime-cinbase.exe 與設定工具 wime-config.exe 讀）：
 	; 碼表、預設資料檔、語言列圖示、設定頁。和 repo 的 python\cinbase 同樣的配置，只是不放 *.py
@@ -1099,15 +900,6 @@ Section "" Register
 	WriteRegDWORD HKLM "${PRODUCT_UNINST_KEY}" "NoRepair" 1
 	WriteUninstaller "$INSTDIR\Uninstall.exe" ;Create uninstaller
 
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	; Compile all installed python modules to *.pyc files (the full build's Python-only
-	; input methods)
-	${If} $INST_PYTHON == "True"
-		; -o 0：設定工具 (不加 -O) 用的 .pyc；-o 1：後端 (python.exe -O server.py) 用的 .opt-1.pyc。
-		; 以前只產生前者，一般使用者又無權寫入 Program Files，後端每次啟動都重新編譯全部程式碼
-		nsExec::ExecToLog  '"$INSTDIR\python\python3\python.exe" -m compileall -o 0 -o 1 "$INSTDIR\python"'
-	${EndIf}
-!endif
 
 	; The size Settings > Apps shows (in KB), measured once everything (in the full
 	; build the .pyc files above included) is in place
@@ -1135,15 +927,6 @@ Section "" Register
 		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHECJ).lnk" "$INSTDIR\cinbase_rs\wime-config.exe" "config checj" "$INSTDIR\cinbase_rs\input_methods\checj\icon.ico" 0
 	${EndIf}
 
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	${If} ${SectionIsSelected} ${cheliu}
-		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHELIU).lnk" "$INSTDIR\python\python3\pythonw.exe" '"$INSTDIR\python\cinbase\configtool.py" config cheliu' "$INSTDIR\python\input_methods\cheliu\icon.ico" 0
-	${EndIf}
-
-	${If} ${SectionIsSelected} ${chearray}
-		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHEARRAY).lnk" "$INSTDIR\python\python3\pythonw.exe" '"$INSTDIR\python\cinbase\configtool.py" config chearray' "$INSTDIR\python\input_methods\chearray\icon.ico" 0
-	${EndIf}
-!endif
 
 	${If} ${SectionIsSelected} ${chedayi}
 		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHEDAYI).lnk" "$INSTDIR\cinbase_rs\wime-config.exe" "config chedayi" "$INSTDIR\cinbase_rs\input_methods\chedayi\icon.ico" 0
@@ -1153,19 +936,6 @@ Section "" Register
 		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHEPHONETIC).lnk" "$INSTDIR\cinbase_rs\wime-config.exe" "config chephonetic" "$INSTDIR\cinbase_rs\input_methods\chephonetic\icon.ico" 0
 	${EndIf}
 
-!ifndef ONLY_DAYI_CHEWING_CHECJ
-	${If} ${SectionIsSelected} ${chepinyin}
-		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHEPINYIN).lnk" "$INSTDIR\python\python3\pythonw.exe" '"$INSTDIR\python\cinbase\configtool.py" config chepinyin' "$INSTDIR\python\input_methods\chepinyin\icon.ico" 0
-	${EndIf}
-
-	${If} ${SectionIsSelected} ${chesimplex}
-		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHESIMPLEX).lnk" "$INSTDIR\python\python3\pythonw.exe" '"$INSTDIR\python\cinbase\configtool.py" config chesimplex' "$INSTDIR\python\input_methods\chesimplex\icon.ico" 0
-	${EndIf}
-
-	${If} ${SectionIsSelected} ${cheez}
-		CreateShortCut "$SMPROGRAMS\${START_MENU_FOLDER}\$(SET_CHEEZ).lnk" "$INSTDIR\python\python3\pythonw.exe" '"$INSTDIR\python\cinbase\configtool.py" config cheez' "$INSTDIR\python\input_methods\cheez\icon.ico" 0
-	${EndIf}
-!endif
 
 	; how to report a problem (an internet shortcut to the issue tracker)
 	WriteINIStr "$SMPROGRAMS\${START_MENU_FOLDER}\$(REPORT_ISSUE).url" "InternetShortcut" "URL" "${HOMEPAGE_URL}/issues"
@@ -1175,29 +945,11 @@ SectionEnd
 ;Assign language strings to sections
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
 	!insertmacro MUI_DESCRIPTION_TEXT ${SecMain} $(SecMain_DESC)
-!ifdef ONLY_DAYI_CHEWING_CHECJ
 	!insertmacro MUI_DESCRIPTION_TEXT ${ime_section_group} $(IME_SECTION_GROUP_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${ime_cht_section_group} $(PYTHON_CHT_SECTION_GROUP_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${chewing} $(chewing_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${checj} $(checj_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${chedayi} $(chedayi_DESC)
-!else
-	!insertmacro MUI_DESCRIPTION_TEXT ${python_section_group} $(PYTHON_SECTION_GROUP_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${python_cht_section_group} $(PYTHON_CHT_SECTION_GROUP_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${python_chs_section_group} $(PYTHON_CHS_SECTION_GROUP_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${chewing} $(chewing_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${checj} $(checj_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${cheliu} $(cheliu_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${chearray} $(chearray_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${chedayi} $(chedayi_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${chepinyin} $(chepinyin_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${chesimplex} $(chesimplex_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${chephonetic} $(chephonetic_DESC)
-    !insertmacro MUI_DESCRIPTION_TEXT ${cheez} $(cheez_DESC)
-    !insertmacro MUI_DESCRIPTION_TEXT ${rime} $(rime_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${cheeng} $(cheeng_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${braille_chewing} $(braille_chewing_DESC)
-!endif
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ;Uninstaller Section
