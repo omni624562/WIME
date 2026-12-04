@@ -220,9 +220,11 @@ pub enum Target {
 
 /// A route: a matcher standing for the Python regular expression (fullmatch on
 /// the path; Some(groups) when it matches) and its target.
+pub type RouteMatcher = Box<dyn Fn(&str) -> Option<Vec<String>> + Send + Sync>;
+
 pub struct Route {
     pub pattern: &'static str,
-    pub matcher: Box<dyn Fn(&str) -> Option<Vec<String>> + Send + Sync>,
+    pub matcher: RouteMatcher,
     pub target: Target,
 }
 
@@ -1065,12 +1067,7 @@ impl App {
         };
         let mut reader = BufReader::new(read_half);
         let mut stream = stream;
-        loop {
-            match self.handle_one_request(&mut reader, &mut stream) {
-                Ok(true) => continue,
-                _ => break,
-            }
-        }
+        while let Ok(true) = self.handle_one_request(&mut reader, &mut stream) {}
         let _ = stream.shutdown(std::net::Shutdown::Both);
     }
 

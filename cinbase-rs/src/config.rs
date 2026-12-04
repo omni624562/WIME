@@ -491,8 +491,7 @@ fn to_int(value: &Value, default: &Value) -> Value {
             if let Some(f) = json_float(value) {
                 if f.is_finite()
                     && f.fract() == 0.0
-                    && f >= -9.223372036854776e18
-                    && f < 9.223372036854776e18
+                    && (-9.223372036854776e18..9.223372036854776e18).contains(&f)
                 {
                     return Value::from(f as i64);
                 }

@@ -1082,13 +1082,12 @@ impl CbTs {
             } else if key_code == VK_DOWN {
                 // CB:1723
                 self.tempengcandidates = Vec::new();
-                let sel_string_pos = if self.composition_buffer_cursor
-                    <= py_len(&self.composition_buffer_string) - 1
-                {
-                    self.composition_buffer_cursor
-                } else {
-                    self.composition_buffer_cursor - 1
-                };
+                let sel_string_pos =
+                    if self.composition_buffer_cursor < py_len(&self.composition_buffer_string) {
+                        self.composition_buffer_cursor
+                    } else {
+                        self.composition_buffer_cursor - 1
+                    };
 
                 if let Some(sellist) = self.composition_buffer_char.get(&sel_string_pos).cloned() {
                     let (stype, skeys) = sellist;

@@ -112,7 +112,7 @@ pub fn colors_for_theme(colors: &Value, theme: &str) -> Map<String, Value> {
                     Some(Value::String(s)) => py_strip(s).to_lowercase() == value.to_lowercase(),
                     _ => false,
                 });
-        if legacy && theme != "" && theme != "light" {
+        if legacy && !theme.is_empty() && theme != "light" {
             return Map::new();
         }
     }

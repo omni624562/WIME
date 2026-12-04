@@ -32,11 +32,11 @@ async fn read_line<R: tokio::io::AsyncBufReadExt + Unpin>(
 
 async fn setup_test_environment(pipe_name: &str) -> (BackendManager, PathBuf) {
     let dir = tempdir().unwrap();
-    let pime_root = dir.into_path(); // This prevents the directory from being deleted
+    let pime_root = dir.keep(); // This prevents the directory from being deleted
 
     let mock_backend_exe = env!("CARGO_BIN_EXE_mock_backend");
 
-    fs::copy(&mock_backend_exe, pime_root.join("mock_backend.exe")).unwrap();
+    fs::copy(mock_backend_exe, pime_root.join("mock_backend.exe")).unwrap();
 
     // Create configurations and mappings manually for the registry
     let configs = vec![
