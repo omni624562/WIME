@@ -52,7 +52,11 @@ impl CbTs {
                 parts[i] = c.to_string();
             }
         }
-        if let Some(i) = self.zhuintab.iter().position(|group| group.contains(char_str)) {
+        if let Some(i) = self
+            .zhuintab
+            .iter()
+            .position(|group| group.contains(char_str))
+        {
             parts[i] = char_str.to_string();
         }
         let mut keynames = String::new();
@@ -86,8 +90,16 @@ impl CbTs {
         let char_str = key_event.char_str();
 
         // 大易符號
-        self.dayi_symbol_char = if self.sel_dayi_symbol_char_type == 0 { "=".into() } else { "'".into() };
-        self.dayi_symbol_string = if self.sel_dayi_symbol_char_type == 0 { "＝".into() } else { "號".into() };
+        self.dayi_symbol_char = if self.sel_dayi_symbol_char_type == 0 {
+            "=".into()
+        } else {
+            "'".into()
+        };
+        self.dayi_symbol_string = if self.sel_dayi_symbol_char_type == 0 {
+            "＝".into()
+        } else {
+            "號".into()
+        };
 
         // DY:47 聯想字清單開著時 = 要先關掉清單，才能照下面的規則進入大易符號模式
         self.close_phrase_list_for_key(key_event);
@@ -115,7 +127,11 @@ impl CbTs {
                     self.can_use_sel_key = false;
                     // DY:61 `candidates = ...getCharDef(...)` is dead code (it can
                     // only raise, and cannot: the key was just checked)
-                    let _ = self.dsymbols()?.get_char_def(&py_slice(&self.composition_char, Some(1), None))?;
+                    let _ = self.dsymbols()?.get_char_def(&py_slice(
+                        &self.composition_char,
+                        Some(1),
+                        None,
+                    ))?;
                 }
             }
         }

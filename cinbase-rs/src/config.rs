@@ -50,29 +50,66 @@ pub const INT_RANGES: &[(&str, i64, i64)] = &[
 ];
 
 /// Settings dropped on load (config._RETIRED_KEYS).
-pub const RETIRED_KEYS: &[&str] = &["candidateModernStyle", "messageDurationTime", "hidePromptMessages"];
+pub const RETIRED_KEYS: &[&str] = &[
+    "candidateModernStyle",
+    "messageDurationTime",
+    "hidePromptMessages",
+];
 
 /// Settings with only one allowed value (config._FIXED_VALUES).
-pub const FIXED_VALUES: &[(&str, &str)] = &[("candidateKeyStyle", "word-first"), ("candidateHeaderStyle", "accent")];
+pub const FIXED_VALUES: &[(&str, &str)] = &[
+    ("candidateKeyStyle", "word-first"),
+    ("candidateHeaderStyle", "accent"),
+];
 
 pub const LEGACY_CANDIDATE_MAX_WIDTH: i64 = 300;
 
 /// Reverse-lookup tables, in the settings page's selRCins order.
 pub const RCIN_FILE_LIST: &[&str] = &[
-    "checj.json", "mscj3.json", "mscj3-ext.json", "cj-ext.json", "cnscj.json", "thcj.json", "newcj3.json", "cj5.json", "newcj.json", "scj6.json", "cj-fast.json",
-    "thphonetic.json", "CnsPhonetic.json", "bpmf.json",
-    "tharray.json", "array30.json", "ar30-big.json", "array40.json",
-    "thdayi.json", "dayi4.json", "dayi3.json",
-    "ez.json", "ezsmall.json", "ezmid.json", "ezbig.json",
-    "thpinyin.json", "pinyin.json", "roman.json",
-    "simplecj.json", "simplex.json", "simplex5.json",
+    "checj.json",
+    "mscj3.json",
+    "mscj3-ext.json",
+    "cj-ext.json",
+    "cnscj.json",
+    "thcj.json",
+    "newcj3.json",
+    "cj5.json",
+    "newcj.json",
+    "scj6.json",
+    "cj-fast.json",
+    "thphonetic.json",
+    "CnsPhonetic.json",
+    "bpmf.json",
+    "tharray.json",
+    "array30.json",
+    "ar30-big.json",
+    "array40.json",
+    "thdayi.json",
+    "dayi4.json",
+    "dayi3.json",
+    "ez.json",
+    "ezsmall.json",
+    "ezmid.json",
+    "ezbig.json",
+    "thpinyin.json",
+    "pinyin.json",
+    "roman.json",
+    "simplecj.json",
+    "simplex.json",
+    "simplex5.json",
     "liu.json",
 ];
 
 /// Attributes that are not settings (ignoreSaveList + private ones). Keys with
 /// these names in a config file are ignored (Python would overwrite its
 /// internal attribute with them).
-const INTERNAL_KEYS: &[&str] = &["ignoreSaveList", "curdir", "cinFileList", "selCinFile", "imeDirName"];
+const INTERNAL_KEYS: &[&str] = &[
+    "ignoreSaveList",
+    "curdir",
+    "cinFileList",
+    "selCinFile",
+    "imeDirName",
+];
 
 fn is_internal_key(key: &str) -> bool {
     key.starts_with('_') || INTERNAL_KEYS.contains(&key)
@@ -253,16 +290,24 @@ pub struct ConfigPaths {
 impl ConfigPaths {
     pub fn from_env() -> ConfigPaths {
         let var = |name: &str| std::env::var(name).ok();
-        let appdata = var("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("%APPDATA%"));
+        let appdata = var("APPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("%APPDATA%"));
         // ntpath.expanduser: USERPROFILE, else HOMEDRIVE + HOMEPATH, else unchanged
         let home = match var("USERPROFILE") {
             Some(p) => PathBuf::from(p),
             None => match var("HOMEPATH") {
-                Some(hp) => PathBuf::from(format!("{}{}", var("HOMEDRIVE").unwrap_or_default(), hp)),
+                Some(hp) => {
+                    PathBuf::from(format!("{}{}", var("HOMEDRIVE").unwrap_or_default(), hp))
+                }
                 None => PathBuf::from("~"),
             },
         };
-        ConfigPaths { appdata, home, data_root: crate::paths::data_root().clone() }
+        ConfigPaths {
+            appdata,
+            home,
+            data_root: crate::paths::data_root().clone(),
+        }
     }
 }
 
@@ -280,7 +325,11 @@ fn file_size(path: &Path) -> Option<u64> {
 
 /// shutil.copy2: contents and modification time
 pub(crate) fn copy2(src: &Path, dst: &Path) -> std::io::Result<()> {
-    let dst = if dst.is_dir() { dst.join(src.file_name().unwrap_or_default()) } else { dst.to_path_buf() };
+    let dst = if dst.is_dir() {
+        dst.join(src.file_name().unwrap_or_default())
+    } else {
+        dst.to_path_buf()
+    };
     fs::copy(src, &dst)?;
     if let Ok(modified) = fs::metadata(src).and_then(|m| m.modified()) {
         if let Ok(f) = fs::OpenOptions::new().write(true).open(&dst) {
@@ -292,7 +341,13 @@ pub(crate) fn copy2(src: &Path, dst: &Path) -> std::io::Result<()> {
 
 /// shutil.copytree: fails if dst exists
 fn shutil_copytree(src: &Path, dst: &Path) -> std::io::Result<()> {
-    fs::create_dir(dst).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { fs::create_dir_all(dst) } else { Err(e) })?;
+    fs::create_dir(dst).or_else(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            fs::create_dir_all(dst)
+        } else {
+            Err(e)
+        }
+    })?;
     for entry in fs::read_dir(src)? {
         let entry = entry?;
         let s = entry.path();
@@ -322,13 +377,16 @@ pub(crate) fn py_strip(s: &str) -> &str {
 /// Value of a Unicode decimal digit (the Nd blocks int() accepts).
 pub(crate) fn decimal_digit(c: char) -> Option<u32> {
     const ZEROS: &[u32] = &[
-        0x30, 0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xDE6, 0xE50, 0xED0,
-        0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620,
-        0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10, 0x104A0, 0x11066, 0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC,
-        0x1D7F6,
+        0x30, 0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66,
+        0xDE6, 0xE50, 0xED0, 0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90,
+        0x1B50, 0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0,
+        0xFF10, 0x104A0, 0x11066, 0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC, 0x1D7F6,
     ];
     let cp = c as u32;
-    ZEROS.iter().find(|&&z| cp >= z && cp < z + 10).map(|&z| cp - z)
+    ZEROS
+        .iter()
+        .find(|&&z| cp >= z && cp < z + 10)
+        .map(|&z| cp - z)
 }
 
 /// int(s) for a base-10 string; None for ValueError (and, unlike Python, for
@@ -381,11 +439,26 @@ pub(crate) fn py_float_repr(f: f64) -> String {
         } else if decpt >= n {
             format!("{}{}{}.0", sign, digits, "0".repeat((decpt - n) as usize))
         } else {
-            format!("{}{}.{}", sign, &digits[..decpt as usize], &digits[decpt as usize..])
+            format!(
+                "{}{}.{}",
+                sign,
+                &digits[..decpt as usize],
+                &digits[decpt as usize..]
+            )
         }
     } else {
-        let m = if digits.len() > 1 { format!("{}.{}", &digits[..1], &digits[1..]) } else { digits.clone() };
-        format!("{}{}e{}{:02}", sign, m, if exp < 0 { '-' } else { '+' }, exp.abs())
+        let m = if digits.len() > 1 {
+            format!("{}.{}", &digits[..1], &digits[1..])
+        } else {
+            digits.clone()
+        };
+        format!(
+            "{}{}e{}{:02}",
+            sign,
+            m,
+            if exp < 0 { '-' } else { '+' },
+            exp.abs()
+        )
     }
 }
 
@@ -408,13 +481,18 @@ fn json_float(v: &Value) -> Option<f64> {
 fn to_int(value: &Value, default: &Value) -> Value {
     match value {
         Value::Bool(b) => Value::from(*b as i64),
-        Value::String(s) => py_int_from_str(s).map(Value::from).unwrap_or_else(|| default.clone()),
+        Value::String(s) => py_int_from_str(s)
+            .map(Value::from)
+            .unwrap_or_else(|| default.clone()),
         Value::Number(_) => {
             if let Some(i) = json_int(value) {
                 return Value::from(i);
             }
             if let Some(f) = json_float(value) {
-                if f.is_finite() && f.fract() == 0.0 && f >= -9.223372036854776e18 && f < 9.223372036854776e18 {
+                if f.is_finite()
+                    && f.fract() == 0.0
+                    && (-9.223372036854776e18..9.223372036854776e18).contains(&f)
+                {
                     return Value::from(f as i64);
                 }
             }
@@ -442,7 +520,9 @@ fn to_bool(value: &Value, default: &Value) -> Value {
 }
 
 fn truthy_bool(value: Option<&Value>) -> bool {
-    to_bool(value.unwrap_or(&Value::Null), &Value::Bool(false)).as_bool().unwrap_or(false)
+    to_bool(value.unwrap_or(&Value::Null), &Value::Bool(false))
+        .as_bool()
+        .unwrap_or(false)
 }
 
 /// str(value) for an int or float JSON number
@@ -553,18 +633,39 @@ pub(crate) fn decode_mbcs(raw: &[u8]) -> Option<String> {
     }
     #[link(name = "kernel32")]
     extern "system" {
-        fn MultiByteToWideChar(code_page: u32, flags: u32, src: *const u8, src_len: i32, dst: *mut u16, dst_len: i32) -> i32;
+        fn MultiByteToWideChar(
+            code_page: u32,
+            flags: u32,
+            src: *const u8,
+            src_len: i32,
+            dst: *mut u16,
+            dst_len: i32,
+        ) -> i32;
     }
     const CP_ACP: u32 = 0;
     const MB_ERR_INVALID_CHARS: u32 = 0x8;
     let len = i32::try_from(raw.len()).ok()?;
     unsafe {
-        let n = MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, raw.as_ptr(), len, std::ptr::null_mut(), 0);
+        let n = MultiByteToWideChar(
+            CP_ACP,
+            MB_ERR_INVALID_CHARS,
+            raw.as_ptr(),
+            len,
+            std::ptr::null_mut(),
+            0,
+        );
         if n <= 0 {
             return None;
         }
         let mut buf = vec![0u16; n as usize];
-        let n = MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, raw.as_ptr(), len, buf.as_mut_ptr(), n);
+        let n = MultiByteToWideChar(
+            CP_ACP,
+            MB_ERR_INVALID_CHARS,
+            raw.as_ptr(),
+            len,
+            buf.as_mut_ptr(),
+            n,
+        );
         if n <= 0 {
             return None;
         }
@@ -690,7 +791,9 @@ impl CinBaseConfig {
 
     /// findFile(dirs, name): the first dirs[i]\name that exists
     pub fn find_file<P: AsRef<Path>>(&self, dirs: &[P], name: &str) -> Option<PathBuf> {
-        dirs.iter().map(|d| d.as_ref().join(name)).find(|p| p.exists())
+        dirs.iter()
+            .map(|d| d.as_ref().join(name))
+            .find(|p| p.exists())
     }
 
     /// getSelKeys(): selKeys[selKeyType] -- ONE character of "1234567890"
@@ -844,10 +947,14 @@ impl CinBaseConfig {
             self.values.shift_remove(*key);
         }
         self.normalize(Some(&shipped));
-        if self.values.get("candidateMaxWidth").and_then(json_int) == Some(LEGACY_CANDIDATE_MAX_WIDTH)
+        if self.values.get("candidateMaxWidth").and_then(json_int)
+            == Some(LEGACY_CANDIDATE_MAX_WIDTH)
             && !truthy_bool(user_values.get("candidateMaxWidthMigrated"))
         {
-            let v = shipped.get("candidateMaxWidth").cloned().unwrap_or(Value::from(320));
+            let v = shipped
+                .get("candidateMaxWidth")
+                .cloned()
+                .unwrap_or(Value::from(320));
             self.values.insert("candidateMaxWidth".into(), v);
         }
         self.load_fields();
@@ -859,8 +966,15 @@ impl CinBaseConfig {
         let defaults = defaults_map();
         let fallback = fallback.unwrap_or(&defaults);
         for (key, default) in defaults.iter() {
-            let value = self.values.get(key).cloned().unwrap_or_else(|| default.clone());
-            let good = fallback.get(key).cloned().unwrap_or_else(|| default.clone());
+            let value = self
+                .values
+                .get(key)
+                .cloned()
+                .unwrap_or_else(|| default.clone());
+            let good = fallback
+                .get(key)
+                .cloned()
+                .unwrap_or_else(|| default.clone());
             let new = match default {
                 Value::Bool(_) => (!value.is_boolean()).then(|| to_bool(&value, &good)),
                 Value::Number(_) => json_int(&value).is_none().then(|| to_int(&value, &good)),
@@ -879,13 +993,22 @@ impl CinBaseConfig {
         for (key, low, high) in INT_RANGES {
             let v = self.values.get(*key).and_then(json_int).unwrap_or(i64::MIN);
             if !(*low <= v && v <= *high) {
-                let good = fallback.get(*key).and_then(json_int).or_else(|| defaults.get(*key).and_then(json_int)).unwrap_or(0);
-                let new = if *low <= good && good <= *high { good } else { defaults[*key].as_i64().unwrap_or(0) };
+                let good = fallback
+                    .get(*key)
+                    .and_then(json_int)
+                    .or_else(|| defaults.get(*key).and_then(json_int))
+                    .unwrap_or(0);
+                let new = if *low <= good && good <= *high {
+                    good
+                } else {
+                    defaults[*key].as_i64().unwrap_or(0)
+                };
                 self.values.insert(key.to_string(), Value::from(new));
             }
         }
         for (key, value) in FIXED_VALUES {
-            self.values.insert(key.to_string(), Value::String(value.to_string()));
+            self.values
+                .insert(key.to_string(), Value::String(value.to_string()));
         }
     }
 
@@ -899,7 +1022,11 @@ impl CinBaseConfig {
         }
         let config_time = mtime(&self.get_config_file("config.json")).unwrap_or(0.0);
         let datadirs = [self.get_config_dir(), self.get_data_dir()];
-        let t = |name: &str| self.find_file(&datadirs, name).and_then(|p| mtime(&p)).unwrap_or(0.0);
+        let t = |name: &str| {
+            self.find_file(&datadirs, name)
+                .and_then(|p| mtime(&p))
+                .unwrap_or(0.0)
+        };
         let version = [
             config_time,
             t("symbols.dat"),

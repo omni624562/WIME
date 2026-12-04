@@ -17,12 +17,12 @@ The limited installer contains no Python. Its layout (see cinbase-rs\src\paths.r
 tests\installer_layout.py builds it into a temporary file and lists what is inside;
 tests\test_packaging.py checks that list.
 
-Limited WIME test installer:
+The installer contains Dayi, New Chewing, New Cangjie and Phonetic only. The
+"full" build with PIME's Python input methods (Liu, Array, Pinyin, Rime...) has
+been removed; the /DONLY_DAYI_CHEWING_CHECJ and /DNO_SIMP_CHINESE defines older
+build scripts pass are accepted and change nothing:
 
-To build an installer that only includes Dayi, New Chewing, and New Cangjie,
-compile installer.nsi with the ONLY_DAYI_CHEWING_CHECJ define:
-
-    makensis /DONLY_DAYI_CHEWING_CHECJ installer\installer.nsi
+    makensis installer\installer.nsi
 
 The output file is:
 

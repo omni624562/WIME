@@ -57,7 +57,10 @@ impl Symbols {
                         continue;
                     }
                     categories.insert(key.to_string());
-                    chardefs.entry(key.to_string()).or_default().extend(symbol_clusters(root));
+                    chardefs
+                        .entry(key.to_string())
+                        .or_default()
+                        .extend(symbol_clusters(root));
                 }
             }
             if seen.insert(key.to_string()) {
@@ -69,7 +72,11 @@ impl Symbols {
         for key in &leaves {
             chardefs.insert(key.clone(), vec![key.clone()]);
         }
-        Symbols { keynames, chardefs, leaves }
+        Symbols {
+            keynames,
+            chardefs,
+            leaves,
+        }
     }
 
     /// For CinBase.loadDataFile.
@@ -83,7 +90,10 @@ impl Symbols {
 
     /// chardefs.get(key, [])
     pub fn get_char_def(&self, key: &str) -> &[String] {
-        self.chardefs.get(key).map(|v| v.as_slice()).unwrap_or(&EMPTY)
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .unwrap_or(&EMPTY)
     }
 
     pub fn get_key_names(&self) -> &[String] {

@@ -42,8 +42,8 @@ MAKENSIS = next((path for path in [shutil.which("makensis")] + [
     for base in PROGRAM_FILES for sub in ((), ("Bin",))] if path and os.path.isfile(path)), None)
 
 LOCALE_DIR = os.path.join(ROOT, "installer", "locale")
-# every language installer.nsi loads with LANG_LOAD (SimpChinese only in full builds)
-LOCALES = ("TradChinese", "SimpChinese", "English")
+# every language installer.nsi loads with LANG_LOAD
+LOCALES = ("TradChinese", "English")
 
 # Start-menu folders earlier versions created ($(PRODUCT_NAME) before and after the
 # rename, in each installer language)

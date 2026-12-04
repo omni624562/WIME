@@ -87,9 +87,17 @@ pub fn py_int(text: &str) -> Result<i64, String> {
     let t = text.trim();
     let t2 = t.replace('_', "");
     if t.is_empty() || t.starts_with('_') || t.ends_with('_') || t.contains("__") {
-        return Err(format!("ValueError: invalid literal for int() with base 10: '{}'", text));
+        return Err(format!(
+            "ValueError: invalid literal for int() with base 10: '{}'",
+            text
+        ));
     }
-    t2.parse::<i64>().map_err(|_| format!("ValueError: invalid literal for int() with base 10: '{}'", text))
+    t2.parse::<i64>().map_err(|_| {
+        format!(
+            "ValueError: invalid literal for int() with base 10: '{}'",
+            text
+        )
+    })
 }
 
 /// `value == n` for a JSON value as Python compares it (True == 1, 1.0 == 1).

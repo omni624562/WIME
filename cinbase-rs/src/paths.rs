@@ -64,8 +64,15 @@ fn find_data_root(env_dir: Option<String>, exe: Option<PathBuf>, cwd: PathBuf) -
 pub fn data_root() -> &'static PathBuf {
     static DIR: OnceLock<PathBuf> = OnceLock::new();
     DIR.get_or_init(|| {
-        let env_dir = std::env::var("WIME_DATA_DIR").ok().filter(|d| !d.is_empty()).or_else(|| std::env::var("WIME_PY_DIR").ok());
-        find_data_root(env_dir, std::env::current_exe().ok(), std::env::current_dir().unwrap_or_default())
+        let env_dir = std::env::var("WIME_DATA_DIR")
+            .ok()
+            .filter(|d| !d.is_empty())
+            .or_else(|| std::env::var("WIME_PY_DIR").ok());
+        find_data_root(
+            env_dir,
+            std::env::current_exe().ok(),
+            std::env::current_dir().unwrap_or_default(),
+        )
     })
 }
 
@@ -165,7 +172,9 @@ pub fn config_dir(ime_dir_name: &str) -> PathBuf {
 
 /// wime-config.exe in the folder of `exe` (the running backend).
 pub fn config_tool_exe_beside(exe: &Path) -> PathBuf {
-    exe.parent().map(|dir| dir.join(CONFIG_TOOL_EXE)).unwrap_or_else(|| PathBuf::from(CONFIG_TOOL_EXE))
+    exe.parent()
+        .map(|dir| dir.join(CONFIG_TOOL_EXE))
+        .unwrap_or_else(|| PathBuf::from(CONFIG_TOOL_EXE))
 }
 
 /// What the backends run for the settings menu items: (program, parameters,
@@ -175,8 +184,15 @@ pub fn config_tool_exe_beside(exe: &Path) -> PathBuf {
 /// the Start-menu shortcuts and ime.json's configToolParams).
 pub fn config_tool_command(tool: &str, ime: &str) -> (String, String, String) {
     let exe = config_tool_exe_beside(&std::env::current_exe().unwrap_or_default());
-    let dir = exe.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
-    (exe.to_string_lossy().into_owned(), format!("{} {}", tool, ime), dir)
+    let dir = exe
+        .parent()
+        .map(|d| d.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    (
+        exe.to_string_lossy().into_owned(),
+        format!("{} {}", tool, ime),
+        dir,
+    )
 }
 
 /// Python's os.path.join for display / launch strings: a backslash separator.
@@ -197,7 +213,11 @@ mod tests {
 
     #[test]
     fn env_wins() {
-        let root = find_data_root(Some(r"C:\x\data".into()), Some(PathBuf::from(r"C:\PIME\cinbase_rs\wime-cinbase.exe")), PathBuf::from(r"C:\cwd"));
+        let root = find_data_root(
+            Some(r"C:\x\data".into()),
+            Some(PathBuf::from(r"C:\PIME\cinbase_rs\wime-cinbase.exe")),
+            PathBuf::from(r"C:\cwd"),
+        );
         assert_eq!(root, PathBuf::from(r"C:\x\data"));
     }
 
@@ -208,7 +228,11 @@ mod tests {
         std::fs::create_dir_all(pime.join("data")).unwrap();
         // a python tree an old version left behind is never used
         std::fs::create_dir_all(pime.join("python").join("cinbase")).unwrap();
-        let root = find_data_root(None, Some(pime.join("cinbase_rs").join("wime-cinbase.exe")), PathBuf::from(r"C:\cwd"));
+        let root = find_data_root(
+            None,
+            Some(pime.join("cinbase_rs").join("wime-cinbase.exe")),
+            PathBuf::from(r"C:\cwd"),
+        );
         assert_eq!(root, pime.join("data"));
         let _ = std::fs::remove_dir_all(&pime);
     }
@@ -216,10 +240,18 @@ mod tests {
     #[test]
     fn repo_build_uses_the_repo_python_folder() {
         let repo = temp("repo");
-        let release = repo.join("cinbase-rs").join("target").join("i686-pc-windows-msvc").join("release");
+        let release = repo
+            .join("cinbase-rs")
+            .join("target")
+            .join("i686-pc-windows-msvc")
+            .join("release");
         std::fs::create_dir_all(&release).unwrap();
         std::fs::create_dir_all(repo.join("python").join("cinbase")).unwrap();
-        let root = find_data_root(None, Some(release.join("wime-cinbase.exe")), PathBuf::from(r"C:\cwd"));
+        let root = find_data_root(
+            None,
+            Some(release.join("wime-cinbase.exe")),
+            PathBuf::from(r"C:\cwd"),
+        );
         assert_eq!(root, repo.join("python"));
         let _ = std::fs::remove_dir_all(&repo);
     }
@@ -227,7 +259,11 @@ mod tests {
     #[test]
     fn falls_back_to_the_current_directory() {
         let empty = temp("empty");
-        let root = find_data_root(None, Some(empty.join("wime-cinbase.exe")), PathBuf::from(r"C:\cwd"));
+        let root = find_data_root(
+            None,
+            Some(empty.join("wime-cinbase.exe")),
+            PathBuf::from(r"C:\cwd"),
+        );
         assert_eq!(root, PathBuf::from(r"C:\cwd"));
         let _ = std::fs::remove_dir_all(&empty);
     }
@@ -237,20 +273,37 @@ mod tests {
         let root = Path::new(r"C:\PIME\data");
         assert_eq!(json_dir_in(root), Path::new(r"C:\PIME\data\cinbase\json"));
         assert_eq!(data_dir_in(root), Path::new(r"C:\PIME\data\cinbase\data"));
-        assert_eq!(cinbase_pages_dir_in(root), Path::new(r"C:\PIME\data\cinbase\config"));
-        assert_eq!(default_config_dir_in(root, "chedayi"), Path::new(r"C:\PIME\data\input_methods\chedayi\config"));
-        assert_eq!(chewing_data_dir_in(root), Path::new(r"C:\PIME\data\libchewing\data"));
-        assert_eq!(version_dir_in(root).join("version.txt"), Path::new(r"C:\PIME\data\..\version.txt"));
+        assert_eq!(
+            cinbase_pages_dir_in(root),
+            Path::new(r"C:\PIME\data\cinbase\config")
+        );
+        assert_eq!(
+            default_config_dir_in(root, "chedayi"),
+            Path::new(r"C:\PIME\data\input_methods\chedayi\config")
+        );
+        assert_eq!(
+            chewing_data_dir_in(root),
+            Path::new(r"C:\PIME\data\libchewing\data")
+        );
+        assert_eq!(
+            version_dir_in(root).join("version.txt"),
+            Path::new(r"C:\PIME\data\..\version.txt")
+        );
     }
 
     #[test]
     fn settings_tool_is_beside_the_backend() {
-        assert_eq!(config_tool_exe_beside(Path::new(r"C:\PIME\cinbase_rs\wime-cinbase.exe")),
-                   Path::new(r"C:\PIME\cinbase_rs\wime-config.exe"));
+        assert_eq!(
+            config_tool_exe_beside(Path::new(r"C:\PIME\cinbase_rs\wime-cinbase.exe")),
+            Path::new(r"C:\PIME\cinbase_rs\wime-config.exe")
+        );
         let (exe, params, dir) = config_tool_command("config", "chedayi");
         assert!(exe.ends_with(r"\wime-config.exe"), "{}", exe);
         assert_eq!(params, "config chedayi");
         assert_eq!(Path::new(&exe).parent().unwrap(), Path::new(&dir));
-        assert_eq!(config_tool_command("user_phrase_editor", "chewing").1, "user_phrase_editor chewing");
+        assert_eq!(
+            config_tool_command("user_phrase_editor", "chewing").1,
+            "user_phrase_editor chewing"
+        );
     }
 }

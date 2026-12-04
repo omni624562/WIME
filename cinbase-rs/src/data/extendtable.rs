@@ -22,7 +22,10 @@ impl ExtendTable {
             if key.is_empty() || root.is_empty() {
                 continue;
             }
-            chardefs.entry(key.to_string()).or_default().push(root.to_string());
+            chardefs
+                .entry(key.to_string())
+                .or_default()
+                .push(root.to_string());
         }
         ExtendTable { chardefs }
     }
@@ -37,6 +40,9 @@ impl ExtendTable {
 
     /// chardefs[key]: KeyError when missing.
     pub fn get_char_def(&self, key: &str) -> Result<&[String], String> {
-        self.chardefs.get(key).map(|v| v.as_slice()).ok_or_else(|| key_error(key))
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .ok_or_else(|| key_error(key))
     }
 }

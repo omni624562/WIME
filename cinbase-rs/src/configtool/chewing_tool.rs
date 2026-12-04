@@ -27,7 +27,8 @@ pub const COOKIE_ID: &str = "chewing_config_token";
 /// (its own symbols.dat has 800-byte emoji lines): only absurd lines are refused.
 const SYMBOLS_MAX_LINE_BYTES: usize = 16384;
 
-const IMPORT_FAILED: &str = "詞庫格式錯誤，可能檔案損毀或選到錯誤的檔案，原本的詞庫沒有變更。請按上一頁返回";
+const IMPORT_FAILED: &str =
+    "詞庫格式錯誤，可能檔案損毀或選到錯誤的檔案，原本的詞庫沒有變更。請按上一頁返回";
 const IMPORT_DONE: &str = "\n            <script type=\"text/javascript\">\n                alert(\"匯入詞庫成功！\");\n                window.location = \"./user_phrase_editor.html\";\n            </script>\n        ";
 
 /// read_text_file: symbols.dat / swkb.dat with a BOM, or saved in the ANSI code page
@@ -44,7 +45,11 @@ fn read_text_file(path: &Path) -> std::io::Result<String> {
 /// normalize_symbols: no blank lines (libchewing shows them as empty ` menu
 /// items), exactly one line break at the end
 fn normalize_symbols(text: &str) -> String {
-    text.replace("\r\n", "\n").split('\n').filter(|line| !line.trim_end_matches('\r').is_empty()).map(|line| format!("{}\n", line)).collect()
+    text.replace("\r\n", "\n")
+        .split('\n')
+        .filter(|line| !line.trim_end_matches('\r').is_empty())
+        .map(|line| format!("{}\n", line))
+        .collect()
 }
 
 /// `for item in value` over a JSON value: lists, dict keys and string
@@ -54,7 +59,9 @@ fn py_iter(value: &Value) -> Result<Vec<Value>, HttpError> {
         Value::Array(items) => Ok(items.clone()),
         Value::Object(map) => Ok(map.keys().map(|k| Value::String(k.clone())).collect()),
         Value::String(s) => Ok(s.chars().map(|c| Value::String(c.to_string())).collect()),
-        _ => Err(HttpError::Internal("TypeError: object is not iterable".into())),
+        _ => Err(HttpError::Internal(
+            "TypeError: object is not iterable".into(),
+        )),
     }
 }
 
@@ -63,10 +70,15 @@ fn item_bytes(item: &Value, key: &str) -> Result<Vec<u8>, HttpError> {
     match item {
         Value::Object(map) => match map.get(key) {
             Some(Value::String(s)) => Ok(s.as_bytes().to_vec()),
-            Some(_) => Err(HttpError::Internal(format!("AttributeError: {} has no encode()", key))),
+            Some(_) => Err(HttpError::Internal(format!(
+                "AttributeError: {} has no encode()",
+                key
+            ))),
             None => Err(HttpError::Internal(format!("KeyError: '{}'", key))),
         },
-        _ => Err(HttpError::Internal("TypeError: the item is not a dict".into())),
+        _ => Err(HttpError::Internal(
+            "TypeError: the item is not a dict".into(),
+        )),
     }
 }
 
@@ -90,13 +102,17 @@ impl ChewingTool {
         drop(cfg);
         let _ = config_dir;
         let appdata = std::env::var("APPDATA").unwrap_or_else(|_| "%APPDATA%".into());
-        let localappdata = std::env::var("LOCALAPPDATA").unwrap_or_else(|_| "%LOCALAPPDATA%".into());
+        let localappdata =
+            std::env::var("LOCALAPPDATA").unwrap_or_else(|_| "%LOCALAPPDATA%".into());
         let config_dir_py = PathBuf::from(appdata).join("PIME").join("chewing");
-        let search_paths = [config_dir_py.to_string_lossy().into_owned(), assets.chewing_data_dir().to_string_lossy().into_owned()]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(";");
+        let search_paths = [
+            config_dir_py.to_string_lossy().into_owned(),
+            assets.chewing_data_dir().to_string_lossy().into_owned(),
+        ]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(";");
         ChewingTool {
             assets,
             config_dir: config_dir_py,
@@ -108,9 +124,19 @@ impl ChewingTool {
     /// open_chewing_ctx: 503 when the dictionary is damaged, locked, or the old
     /// one cannot be converted
     fn open_chewing_ctx(&self) -> Result<ChewingContext, HttpError> {
-        let opened = userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths).and_then(|user_phrase| {
-            ChewingContext::new(&self.search_paths, &user_phrase.to_string_lossy(), Some(&self.config_dir.to_string_lossy()), true)
-        });
+        let opened = userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths)
+            .and_then(|user_phrase| {
+                crate::chewing::dictcheck::check_dictionary(&user_phrase, &self.search_paths)
+                    .map(|_| user_phrase)
+            })
+            .and_then(|user_phrase| {
+                ChewingContext::new(
+                    &self.search_paths,
+                    &user_phrase.to_string_lossy(),
+                    Some(&self.config_dir.to_string_lossy()),
+                    true,
+                )
+            });
         opened.map_err(|err| {
             log(&format!("cannot open the user phrase dictionary: {}", err));
             HttpError::reason(503, "Cannot open the user phrase database")
@@ -124,10 +150,11 @@ impl ChewingTool {
         let path = self.config_dir.join("config.json");
         match std::fs::read(&path) {
             Ok(raw) => {
-                let text = match std::str::from_utf8(raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&raw)) {
-                    Ok(t) => Some(t.to_string()),
-                    Err(_) => decode_mbcs(&raw),
-                };
+                let text =
+                    match std::str::from_utf8(raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&raw)) {
+                        Ok(t) => Some(t.to_string()),
+                        Err(_) => decode_mbcs(&raw),
+                    };
                 match text.map(|t| serde_json::from_str::<Value>(&t)) {
                     Some(Ok(Value::Object(values))) => {
                         for (k, v) in values {
@@ -148,7 +175,10 @@ impl ChewingTool {
 
     /// ConfigHandler.load_data: the user's file, else libchewing's
     fn load_data(&self, name: &str) -> String {
-        for path in [self.config_dir.join(name), self.assets.chewing_data_dir().join(name)] {
+        for path in [
+            self.config_dir.join(name),
+            self.assets.chewing_data_dir().join(name),
+        ] {
             match read_text_file(&path) {
                 Ok(text) => return text,
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
@@ -161,7 +191,10 @@ impl ChewingTool {
     fn get_config(&self) -> HandlerResult {
         let mut data = Map::new();
         data.insert("config".into(), self.load_config());
-        data.insert("symbols".into(), Value::String(self.load_data("symbols.dat")));
+        data.insert(
+            "symbols".into(),
+            Value::String(self.load_data("symbols.dat")),
+        );
         data.insert("swkb".into(), Value::String(self.load_data("swkb.dat")));
         let mut response = Response::new();
         response.write_json(&Value::Object(data));
@@ -171,7 +204,9 @@ impl ChewingTool {
     fn post_config(&self, request: &Request) -> HandlerResult {
         let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
         let Value::Object(data) = data else {
-            return Err(HttpError::Internal("AttributeError: the request is not a JSON object".into()));
+            return Err(HttpError::Internal(
+                "AttributeError: the request is not a JSON object".into(),
+            ));
         };
         let get = |key: &str| data.get(key).filter(|v| !v.is_null());
         let (config, symbols, swkb) = (get("config"), get("symbols"), get("swkb"));
@@ -182,7 +217,10 @@ impl ChewingTool {
             let Some(text) = symbols.as_str() else {
                 return Err(HttpError::reason(400, "symbols must be a string"));
             };
-            if text.split('\n').any(|line| line.len() > SYMBOLS_MAX_LINE_BYTES) {
+            if text
+                .split('\n')
+                .any(|line| line.len() > SYMBOLS_MAX_LINE_BYTES)
+            {
                 return Err(HttpError::reason(400, "symbols.dat line too long"));
             }
         }
@@ -192,10 +230,18 @@ impl ChewingTool {
         let saved = (|| -> std::io::Result<()> {
             std::fs::create_dir_all(&self.config_dir)?;
             if let Some(config) = config {
-                save_text_file(&self.config_dir.join("config.json"), &pyjson::dumps_indent(config, 2, false), true)?;
+                save_text_file(
+                    &self.config_dir.join("config.json"),
+                    &pyjson::dumps_indent(config, 2, false),
+                    true,
+                )?;
             }
             if let Some(symbols) = symbols.and_then(Value::as_str) {
-                save_text_file(&self.config_dir.join("symbols.dat"), &normalize_symbols(symbols), true)?;
+                save_text_file(
+                    &self.config_dir.join("symbols.dat"),
+                    &normalize_symbols(symbols),
+                    true,
+                )?;
             }
             if let Some(swkb) = swkb.and_then(Value::as_str) {
                 save_text_file(&self.config_dir.join("swkb.dat"), swkb, true)?;
@@ -214,7 +260,11 @@ impl ChewingTool {
 
     fn get_user_phrases(&self) -> HandlerResult {
         let mut ctx = self.open_chewing_ctx()?;
-        let phrases: Vec<Value> = ctx.user_phrases().into_iter().map(|(phrase, bopomofo)| json!({"phrase": phrase, "bopomofo": bopomofo})).collect();
+        let phrases: Vec<Value> = ctx
+            .user_phrases()
+            .into_iter()
+            .map(|(phrase, bopomofo)| json!({"phrase": phrase, "bopomofo": bopomofo}))
+            .collect();
         drop(ctx);
         let mut response = Response::new();
         response.write_json(&json!({ "data": phrases }));
@@ -224,7 +274,9 @@ impl ChewingTool {
     fn post_user_phrases(&self, request: &Request) -> HandlerResult {
         let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
         let Value::Object(data) = data else {
-            return Err(HttpError::Internal("AttributeError: the request is not a JSON object".into()));
+            return Err(HttpError::Internal(
+                "AttributeError: the request is not a JSON object".into(),
+            ));
         };
         let added = data.get("add").cloned().unwrap_or(json!([]));
         let removed = data.get("remove").cloned().unwrap_or(json!([]));
@@ -233,13 +285,15 @@ impl ChewingTool {
         let mut ctx = self.open_chewing_ctx()?;
         let edited = (|| -> Result<(), HttpError> {
             for item in py_iter(&added)? {
-                let (phrase, bopomofo) = (item_bytes(&item, "phrase")?, item_bytes(&item, "bopomofo")?);
+                let (phrase, bopomofo) =
+                    (item_bytes(&item, "phrase")?, item_bytes(&item, "bopomofo")?);
                 if ctx.userphrase_add_bytes(&phrase, &bopomofo) <= 0 {
                     result = 0;
                 }
             }
             for item in py_iter(&removed)? {
-                let (phrase, bopomofo) = (item_bytes(&item, "phrase")?, item_bytes(&item, "bopomofo")?);
+                let (phrase, bopomofo) =
+                    (item_bytes(&item, "phrase")?, item_bytes(&item, "bopomofo")?);
                 if ctx.userphrase_remove_bytes(&phrase, &bopomofo) <= 0 {
                     result = 0;
                 }
@@ -257,8 +311,10 @@ impl ChewingTool {
     }
 
     fn get_user_phrase_file(&self) -> HandlerResult {
-        let user_phrase_file = userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths)
-            .map_err(|_| HttpError::reason(503, "Cannot convert the old user phrase database"))?;
+        let user_phrase_file =
+            userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths).map_err(
+                |_| HttpError::reason(503, "Cannot convert the old user phrase database"),
+            )?;
         // libchewing replaces the whole file: what is read is always complete
         let content = std::fs::read(&user_phrase_file).map_err(|_| HttpError::status(404))?;
         let mut response = Response::new();
@@ -277,7 +333,8 @@ impl ChewingTool {
     }
 
     fn post_user_phrase_file(&self, request: &Request) -> HandlerResult {
-        let files = multipart::parse_files(request.header("Content-Type").unwrap_or(""), &request.body);
+        let files =
+            multipart::parse_files(request.header("Content-Type").unwrap_or(""), &request.body);
         let imported = match files.iter().find(|f| f.name == "import_user_phrase") {
             Some(file) => self.import_user_phrase_db(&file.body),
             None => Err("KeyError: 'import_user_phrase'".into()),
@@ -311,8 +368,16 @@ impl Tool for ChewingTool {
         let pages = self.assets.chewing_pages_dir();
         vec![
             Route::suffix(r"/(.*\.html)", ".html", Target::Static(pages.clone())),
-            Route::dirs(r"/((css|images|js|fonts)/.*)", &["css", "images", "js", "fonts"], Target::Static(pages)),
-            Route::exact_dot(r"/(version.txt)", "version.txt", Target::Static(self.assets.version_dir())),
+            Route::dirs(
+                r"/((css|images|js|fonts)/.*)",
+                &["css", "images", "js", "fonts"],
+                Target::Static(pages),
+            ),
+            Route::exact_dot(
+                r"/(version.txt)",
+                "version.txt",
+                Target::Static(self.assets.version_dir()),
+            ),
             Route::exact("/config", Target::Api("config")),
             Route::exact("/user_phrases", Target::Api("user_phrases")),
             Route::exact("/user_phrase_file", Target::Api("user_phrase_file")),
@@ -338,7 +403,10 @@ mod tests {
 
     #[test]
     fn symbols_lose_blank_lines() {
-        assert_eq!(normalize_symbols("\n測試=★☆\n\n\n \n★\n\n\n"), "測試=★☆\n \n★\n");
+        assert_eq!(
+            normalize_symbols("\n測試=★☆\n\n\n \n★\n\n\n"),
+            "測試=★☆\n \n★\n"
+        );
         assert_eq!(normalize_symbols("a\r\n\r\nb\r"), "a\nb\r\n");
         assert_eq!(normalize_symbols(""), "");
     }

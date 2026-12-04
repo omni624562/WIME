@@ -16,13 +16,22 @@ pub struct Backoff {
 
 impl Backoff {
     pub fn new(base: Duration, max: Duration, healthy_after: Duration) -> Self {
-        Self { base, max, healthy_after, failures: 0 }
+        Self {
+            base,
+            max,
+            healthy_after,
+            failures: 0,
+        }
     }
 
     /// The usual restart policy: 1 s, 2 s, 4 s ... up to 30 s; a minute of
     /// uptime counts as healthy.
     pub fn for_restarts() -> Self {
-        Self::new(Duration::from_secs(1), Duration::from_secs(30), Duration::from_secs(60))
+        Self::new(
+            Duration::from_secs(1),
+            Duration::from_secs(30),
+            Duration::from_secs(60),
+        )
     }
 
     /// The delay before the next start, after a run that lasted `ran_for`
@@ -31,7 +40,10 @@ impl Backoff {
         if ran_for >= self.healthy_after {
             self.failures = 0;
         }
-        let delay = self.base.saturating_mul(1u32 << self.failures.min(16)).min(self.max);
+        let delay = self
+            .base
+            .saturating_mul(1u32 << self.failures.min(16))
+            .min(self.max);
         self.failures = self.failures.saturating_add(1);
         delay
     }
@@ -44,7 +56,9 @@ mod tests {
     #[test]
     fn delays_double_up_to_the_maximum() {
         let mut b = Backoff::for_restarts();
-        let delays: Vec<u64> = (0..8).map(|_| b.next_delay(Duration::ZERO).as_secs()).collect();
+        let delays: Vec<u64> = (0..8)
+            .map(|_| b.next_delay(Duration::ZERO).as_secs())
+            .collect();
         assert_eq!(delays, vec![1, 2, 4, 8, 16, 30, 30, 30]);
     }
 
@@ -54,7 +68,10 @@ mod tests {
         for _ in 0..5 {
             b.next_delay(Duration::from_secs(2));
         }
-        assert_eq!(b.next_delay(Duration::from_secs(61)), Duration::from_secs(1));
+        assert_eq!(
+            b.next_delay(Duration::from_secs(61)),
+            Duration::from_secs(1)
+        );
         assert_eq!(b.next_delay(Duration::from_secs(3)), Duration::from_secs(2));
     }
 

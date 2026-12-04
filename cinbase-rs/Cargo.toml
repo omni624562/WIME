@@ -42,6 +42,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_Storage_FileSystem",
     "Win32_Networking_WinSock",
     "Win32_Security_Cryptography",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
 ] }
 # 新酷音: upstream libchewing (submodule libchewing, tag v0.13.1) linked
 # in-process through its C API crate -- the same code python/libchewing/chewing.dll
@@ -51,7 +53,7 @@ windows-sys = { version = "0.61", features = [
 chewing_capi = { path = "../libchewing/capi", features = ["sqlite-bundled"] }
 # the rusqlite of libchewing's Cargo.lock: checking, copying and cleaning the old
 # user dictionary before the conversion (python/libchewing/userdict.py)
-rusqlite = { version = "=0.40.2", features = ["bundled", "backup"] }
+rusqlite = { version = "=0.43.0", features = ["bundled", "backup"] }
 
 [profile.release]
 opt-level = 3

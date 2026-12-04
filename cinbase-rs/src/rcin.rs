@@ -23,7 +23,11 @@ pub struct RCin {
 }
 
 /// getCharEncode shared by RCin and HCin.
-pub(crate) fn char_encode_all(root: &str, keys: Option<&Vec<String>>, keynames: &IndexMap<String, String>) -> String {
+pub(crate) fn char_encode_all(
+    root: &str,
+    keys: Option<&Vec<String>>,
+    keynames: &IndexMap<String, String>,
+) -> String {
     let Some(keys) = keys.filter(|k| !k.is_empty()) else {
         return String::new();
     };
@@ -101,7 +105,10 @@ impl RCin {
 
     /// Err (KeyError) for a char without codes.
     pub fn get_key(&self, val: &str) -> Result<&str, String> {
-        self.char_to_keys.get(val).map(|k| k[0].as_str()).ok_or_else(|| format!("KeyError: '{}'", val))
+        self.char_to_keys
+            .get(val)
+            .map(|k| k[0].as_str())
+            .ok_or_else(|| format!("KeyError: '{}'", val))
     }
 
     pub fn is_in_char_def(&self, key: &str) -> bool {
@@ -110,7 +117,10 @@ impl RCin {
 
     /// Err (KeyError) for a missing code.
     pub fn get_char_def(&self, key: &str) -> Result<&[String], String> {
-        self.chardefs.get(key).map(|v| v.as_slice()).ok_or_else(|| format!("KeyError: '{}'", key))
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .ok_or_else(|| format!("KeyError: '{}'", key))
     }
 
     /// `字:　①..` with every code, "" when the char has none.

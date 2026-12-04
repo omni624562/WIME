@@ -36,7 +36,10 @@ impl FSymbols {
             if key.is_empty() || root.is_empty() {
                 continue;
             }
-            chardefs.entry(key.to_string()).or_default().extend(symbol_clusters(root));
+            chardefs
+                .entry(key.to_string())
+                .or_default()
+                .extend(symbol_clusters(root));
             if seen.insert(key.to_string()) {
                 keynames.push(key.to_string());
             }
@@ -54,7 +57,10 @@ impl FSymbols {
 
     /// chardefs.get(key, [])
     pub fn get_char_def(&self, key: &str) -> &[String] {
-        self.chardefs.get(key).map(|v| v.as_slice()).unwrap_or(&EMPTY)
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .unwrap_or(&EMPTY)
     }
 
     pub fn get_key_names(&self) -> &[String] {
