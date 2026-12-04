@@ -35,6 +35,10 @@ add_definitions(
     -DNOMINMAX # windows.h 的 min/max 巨集會讓 std::min/std::max 呼叫編譯失敗
 )
 
+# 原始碼是 UTF-8（註解有中文）：不加 /utf-8 時 MSVC 依系統字碼頁（cp950）讀檔，
+# 出現 C4819，字串常值若有中文也會被誤讀。只給 C/C++，rc.exe 不認得這個選項
+add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/utf-8>")
+
 add_subdirectory(${PROJECT_SOURCE_DIR}/libIME2)
 
 add_subdirectory(${PROJECT_SOURCE_DIR}/PIMETextService)
