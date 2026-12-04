@@ -15,6 +15,15 @@ use std::io::{self, BufRead, Write};
 use std::panic::{self, AssertUnwindSafe};
 
 fn main() {
+    // wime-cinbase.exe --check-chewing-dict <file> <syspath>: chewing::dictcheck
+    let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    if args.len() == 4 && args[1] == wime::chewing::dictcheck::CHECK_ARG {
+        let code = wime::chewing::dictcheck::run_check(
+            std::path::Path::new(&args[2]),
+            &args[3].to_string_lossy(),
+        );
+        std::process::exit(code);
+    }
     // a panic in one request is reported like a Python exception: the request
     // gets {"success":false} and the backend keeps serving the other clients
     panic::set_hook(Box::new(|info| eprintln!("ERROR: {}", info)));
@@ -36,10 +45,13 @@ fn main() {
             eprintln!("ERROR: malformed request: {}", line);
             continue;
         };
-        let result = panic::catch_unwind(AssertUnwindSafe(|| handle_line(&mut clients, client_id, msg_text)));
+        let result = panic::catch_unwind(AssertUnwindSafe(|| {
+            handle_line(&mut clients, client_id, msg_text)
+        }));
         let reply_text = match result {
             Ok(Ok(None)) => continue,
-            Ok(Ok(Some(reply))) => serde_json::to_string(&Value::Object(reply)).unwrap_or_else(|_| "{\"success\":false}".into()),
+            Ok(Ok(Some(reply))) => serde_json::to_string(&Value::Object(reply))
+                .unwrap_or_else(|_| "{\"success\":false}".into()),
             Ok(Err(e)) => {
                 eprintln!("ERROR: {} {}", e, line);
                 "{\"success\":false}".into()

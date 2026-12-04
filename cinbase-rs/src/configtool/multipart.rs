@@ -42,7 +42,9 @@ pub fn header_params(value: &str) -> Vec<(String, String)> {
     }
     parts.push(current);
     for part in parts.into_iter().skip(1) {
-        let Some((name, value)) = part.split_once('=') else { continue };
+        let Some((name, value)) = part.split_once('=') else {
+            continue;
+        };
         let name = name.trim().to_ascii_lowercase();
         let value = value.trim();
         if let Some(base) = name.strip_suffix('*') {
@@ -69,7 +71,10 @@ pub fn header_params(value: &str) -> Vec<(String, String)> {
 }
 
 fn param<'a>(params: &'a [(String, String)], name: &str) -> Option<&'a str> {
-    params.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str())
+    params
+        .iter()
+        .find(|(k, _)| k == name)
+        .map(|(_, v)| v.as_str())
 }
 
 fn unquote(value: &str) -> String {
@@ -130,7 +135,11 @@ fn split_lines(data: &[u8]) -> Vec<&[u8]> {
                 start = i + 1;
             }
             b'\r' => {
-                let end = if data.get(i + 1) == Some(&b'\n') { i + 1 } else { i };
+                let end = if data.get(i + 1) == Some(&b'\n') {
+                    i + 1
+                } else {
+                    i
+                };
                 lines.push(&data[start..=end]);
                 i = end;
                 start = end + 1;
@@ -230,7 +239,9 @@ fn quoted_printable_decode(data: &[u8]) -> Vec<u8> {
                 i += 2;
                 continue;
             }
-            if let (Some(h), Some(l)) = (hex(data.get(i + 1).copied()), hex(data.get(i + 2).copied())) {
+            if let (Some(h), Some(l)) =
+                (hex(data.get(i + 1).copied()), hex(data.get(i + 2).copied()))
+            {
                 out.push(h * 16 + l);
                 i += 3;
                 continue;
@@ -245,11 +256,16 @@ fn quoted_printable_decode(data: &[u8]) -> Vec<u8> {
 /// Request.files: the parts that have both a field name and a file name.
 pub fn parse_files(content_type: &str, body: &[u8]) -> Vec<FilePart> {
     let mut files = Vec::new();
-    if !content_type.to_lowercase().starts_with("multipart/form-data") {
+    if !content_type
+        .to_lowercase()
+        .starts_with("multipart/form-data")
+    {
         return files;
     }
     let params = header_params(content_type);
-    let Some(boundary) = param(&params, "boundary") else { return files };
+    let Some(boundary) = param(&params, "boundary") else {
+        return files;
+    };
     let mut delimiter = b"--".to_vec();
     delimiter.extend_from_slice(boundary.as_bytes());
 
@@ -286,10 +302,17 @@ pub fn parse_files(content_type: &str, body: &[u8]) -> Vec<FilePart> {
 
     for part in parts {
         let (headers, payload) = parse_part(&part);
-        let header = |name: &str| headers.iter().find(|(k, _)| k == name).map(|(_, v)| v.as_str());
+        let header = |name: &str| {
+            headers
+                .iter()
+                .find(|(k, _)| k == name)
+                .map(|(_, v)| v.as_str())
+        };
         let disposition = header_params(header("content-disposition").unwrap_or(""));
         let content_type_value = header("content-type").unwrap_or("");
-        let Some(name) = param(&disposition, "name") else { continue };
+        let Some(name) = param(&disposition, "name") else {
+            continue;
+        };
         // get_filename(): the filename parameter, else the Content-Type name
         let filename = match param(&disposition, "filename") {
             Some(f) => f.trim().to_string(),
@@ -303,9 +326,23 @@ pub fn parse_files(content_type: &str, body: &[u8]) -> Vec<FilePart> {
             Some(e) if e == "quoted-printable" => quoted_printable_decode(&payload),
             _ => payload,
         };
-        let content_type = content_type_value.split(';').next().unwrap_or("").trim().to_ascii_lowercase();
-        let content_type = if content_type.contains('/') { content_type } else { "text/plain".to_string() };
-        files.push(FilePart { name: name.to_string(), filename, body, content_type });
+        let content_type = content_type_value
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase();
+        let content_type = if content_type.contains('/') {
+            content_type
+        } else {
+            "text/plain".to_string()
+        };
+        files.push(FilePart {
+            name: name.to_string(),
+            filename,
+            body,
+            content_type,
+        });
     }
     files
 }
@@ -329,7 +366,9 @@ mod tests {
 
     #[test]
     fn binary_file_is_kept_byte_for_byte() {
-        let data: Vec<u8> = (0..=255u8).chain(b"\r\n\r\n--not-the-boundary\r\n\n\r".iter().copied()).collect();
+        let data: Vec<u8> = (0..=255u8)
+            .chain(b"\r\n\r\n--not-the-boundary\r\n\n\r".iter().copied())
+            .collect();
         let body = multipart("----wimeabc", "import_user_phrase", "x.sqlite3", &data);
         let files = parse_files("multipart/form-data; boundary=----wimeabc", &body);
         assert_eq!(files.len(), 1);

@@ -13,7 +13,12 @@ use std::path::Path;
 
 /// CB:3672 loadDataFile(cfg, name, parser, empty): the user's file, else the
 /// shipped one, else an empty table.
-fn load_data_file<T>(cfg: &CinBaseConfig, name: &str, parse: fn(&str) -> Result<T, String>, empty: &str) -> T {
+fn load_data_file<T>(
+    cfg: &CinBaseConfig,
+    name: &str,
+    parse: fn(&str) -> Result<T, String>,
+    empty: &str,
+) -> T {
     let dirs = [cfg.get_config_dir(), cfg.get_data_dir()];
     data::load_data_file(&dirs, name, parse, empty)
 }
@@ -22,8 +27,16 @@ impl CbTs {
     // CB:3615 initCinBaseContext
     pub fn init_cin_base_context(&mut self) -> Result<(), String> {
         if !self.init_cin_base_state {
-            self.lang_mode = if self.cfg.default_english { ENGLISH_MODE } else { CHINESE_MODE };
-            self.shape_mode = if self.cfg.default_full_space { FULLSHAPE_MODE } else { HALFSHAPE_MODE };
+            self.lang_mode = if self.cfg.default_english {
+                ENGLISH_MODE
+            } else {
+                CHINESE_MODE
+            };
+            self.shape_mode = if self.cfg.default_full_space {
+                FULLSHAPE_MODE
+            } else {
+                HALFSHAPE_MODE
+            };
             self.update_lang_buttons();
         }
 
@@ -43,16 +56,46 @@ impl CbTs {
         // every table gets a value again (an unreadable file falls back)
         self.swkb = Some(load_data_file(&self.cfg, "swkb.dat", Swkb::parse, ""));
         self.symbols = Some(load_data_file(&self.cfg, "symbols.dat", Symbols::parse, ""));
-        self.fsymbols = Some(load_data_file(&self.cfg, "fsymbols.dat", FSymbols::parse, ""));
+        self.fsymbols = Some(load_data_file(
+            &self.cfg,
+            "fsymbols.dat",
+            FSymbols::parse,
+            "",
+        ));
         self.flangs = Some(load_data_file(&self.cfg, "flangs.dat", FLangs::parse, ""));
-        self.userphrase = Some(load_data_file(&self.cfg, "userphrase.dat", UserPhrase::parse, ""));
+        self.userphrase = Some(load_data_file(
+            &self.cfg,
+            "userphrase.dat",
+            UserPhrase::parse,
+            "",
+        ));
         // phrases the user never wants suggested; same syntax as userphrase
-        self.excludephrase = Some(load_data_file(&self.cfg, "excludephrase.dat", UserPhrase::parse, ""));
-        self.msymbols = Some(load_data_file(&self.cfg, "msymbols.json", MSymbols::parse, "{}"));
-        self.extendtable = Some(load_data_file(&self.cfg, "extendtable.dat", ExtendTable::parse, ""));
+        self.excludephrase = Some(load_data_file(
+            &self.cfg,
+            "excludephrase.dat",
+            UserPhrase::parse,
+            "",
+        ));
+        self.msymbols = Some(load_data_file(
+            &self.cfg,
+            "msymbols.json",
+            MSymbols::parse,
+            "{}",
+        ));
+        self.extendtable = Some(load_data_file(
+            &self.cfg,
+            "extendtable.dat",
+            ExtendTable::parse,
+            "",
+        ));
 
         if self.use_dayi_symbols {
-            self.dsymbols = Some(load_data_file(&self.cfg, "dsymbols.json", DSymbols::parse, "{}"));
+            self.dsymbols = Some(load_data_file(
+                &self.cfg,
+                "dsymbols.json",
+                DSymbols::parse,
+                "{}",
+            ));
         }
 
         let (has_phrase, loading) = {
@@ -79,18 +122,42 @@ impl CbTs {
         ui_args.insert("candUseCursor".into(), json!(cfg.cursor_cand_list));
         ui_args.insert("candidateLayout".into(), json!(cfg.candidate_layout));
         ui_args.insert("candidatePerRow".into(), json!(cfg.candidate_per_row));
-        ui_args.insert("candidateEdgeAvoidance".into(), json!(cfg.candidate_edge_avoidance));
-        ui_args.insert("candidatePositionMode".into(), json!(cfg.candidate_position_mode));
+        ui_args.insert(
+            "candidateEdgeAvoidance".into(),
+            json!(cfg.candidate_edge_avoidance),
+        );
+        ui_args.insert(
+            "candidatePositionMode".into(),
+            json!(cfg.candidate_position_mode),
+        );
         ui_args.insert("candidateOpacity".into(), json!(cfg.candidate_opacity));
         ui_args.insert("candidateTheme".into(), json!(resolve_candidate_theme(cfg)));
         ui_args.insert("candidateKeyStyle".into(), json!(cfg.candidate_key_style));
-        ui_args.insert("candidateHeaderStyle".into(), json!(cfg.candidate_header_style));
-        ui_args.insert("candidateMessageStyle".into(), json!(cfg.candidate_message_style));
-        ui_args.insert("candidateColors".into(), Value::Object(candidate_colors_for_theme(cfg)));
-        ui_args.insert("candidateStyle".into(), Value::Object(cfg.candidate_style.clone()));
-        ui_args.insert("candidateStableWidth".into(), json!(cfg.candidate_stable_width));
+        ui_args.insert(
+            "candidateHeaderStyle".into(),
+            json!(cfg.candidate_header_style),
+        );
+        ui_args.insert(
+            "candidateMessageStyle".into(),
+            json!(cfg.candidate_message_style),
+        );
+        ui_args.insert(
+            "candidateColors".into(),
+            Value::Object(candidate_colors_for_theme(cfg)),
+        );
+        ui_args.insert(
+            "candidateStyle".into(),
+            Value::Object(cfg.candidate_style.clone()),
+        );
+        ui_args.insert(
+            "candidateStableWidth".into(),
+            json!(cfg.candidate_stable_width),
+        );
         ui_args.insert("candidateMinWidth".into(), json!(cfg.candidate_min_width));
-        ui_args.insert("candidateWrapToMaxWidth".into(), json!(cfg.candidate_wrap_to_max_width));
+        ui_args.insert(
+            "candidateWrapToMaxWidth".into(),
+            json!(cfg.candidate_wrap_to_max_width),
+        );
         ui_args.insert("candidateMaxWidth".into(), json!(cfg.candidate_max_width));
         if !force && self.last_candidate_ui_args.as_ref() == Some(&ui_args) {
             return;
@@ -158,7 +225,11 @@ impl CbTs {
         self.direct_out_m_symbols = self.cfg.direct_out_m_symbols;
         self.support_wildcard = self.cfg.support_wildcard;
         // only 0 (z) and 1 (*)
-        self.sel_wildcard_char = if self.cfg.sel_wildcard_type == 1 { "*".into() } else { "z".into() };
+        self.sel_wildcard_char = if self.cfg.sel_wildcard_type == 1 {
+            "*".into()
+        } else {
+            "z".into()
+        };
         self.cand_max_items = self.cfg.cand_max_items;
         self.composition_buffer_mode = self.cfg.composition_buffer_mode;
         self.auto_move_cursor_in_brackets = self.cfg.auto_move_cursor_in_brackets;
@@ -182,11 +253,15 @@ impl CbTs {
         let cfg = &self.cfg;
         {
             let t = self.tables.cin.borrow();
-            if t.cur_cin_type.is_some() && !t.loading && !table_load_recently_failed(t.last_load_failure) {
+            if t.cur_cin_type.is_some()
+                && !t.loading
+                && !table_load_recently_failed(t.last_load_failure)
+            {
                 if t.cur_cin_type != Some(table_index(cfg.sel_cin_type, self.cin_file_list.len()))
                     || t.ignore_private_use_area != Some(cfg.ignore_private_use_area)
                     || t.user_extend_table != Some(cfg.user_extend_table)
-                    || (cfg.user_extend_table && t.priority_extend_table != Some(cfg.priority_extend_table))
+                    || (cfg.user_extend_table
+                        && t.priority_extend_table != Some(cfg.priority_extend_table))
                 {
                     return true;
                 }
@@ -243,7 +318,12 @@ impl CbTs {
         if !cin_loading && !cin_failed {
             let (cur, ipua, uet, pet) = {
                 let t = self.tables.cin.borrow();
-                (t.cur_cin_type, t.ignore_private_use_area, t.user_extend_table, t.priority_extend_table)
+                (
+                    t.cur_cin_type,
+                    t.ignore_private_use_area,
+                    t.user_extend_table,
+                    t.priority_extend_table,
+                )
             };
             if cur != Some(sel_cin_type) {
                 re_load_cin_table = true;
@@ -269,7 +349,12 @@ impl CbTs {
         if self.cfg.ime_reverse_lookup || self.ime_reverse_lookup {
             let (r_loading, r_failed, r_cur, r_none) = {
                 let t = self.tables.rcin.borrow();
-                (t.loading, table_load_recently_failed(t.last_load_failure), t.cur_cin_type, t.cin.is_none())
+                (
+                    t.loading,
+                    table_load_recently_failed(t.last_load_failure),
+                    t.cur_cin_type,
+                    t.cin.is_none(),
+                )
             };
             let c_loading = self.tables.cin.borrow().loading;
             if !r_loading && !c_loading && !r_failed && (r_cur != Some(sel_r_cin_type) || r_none) {
@@ -280,7 +365,12 @@ impl CbTs {
         if self.cfg.homophone_query || self.homophone_query {
             let (h_loading, h_failed, h_cur, h_none) = {
                 let t = self.tables.hcin.borrow();
-                (t.loading, table_load_recently_failed(t.last_load_failure), t.cur_cin_type, t.cin.is_none())
+                (
+                    t.loading,
+                    table_load_recently_failed(t.last_load_failure),
+                    t.cur_cin_type,
+                    t.cin.is_none(),
+                )
             };
             let c_loading = self.tables.cin.borrow().loading;
             if !h_loading && !c_loading && !h_failed && (h_cur != Some(sel_h_cin_type) || h_none) {
@@ -299,7 +389,12 @@ impl CbTs {
 
         if re_load_cin_table || update_extend_table {
             if update_extend_table {
-                self.extendtable = Some(load_data_file(&self.cfg, "extendtable.dat", ExtendTable::parse, ""));
+                self.extendtable = Some(load_data_file(
+                    &self.cfg,
+                    "extendtable.dat",
+                    ExtendTable::parse,
+                    "",
+                ));
             }
             if re_load_cin_table {
                 self.re_load_cin_table = true;
@@ -344,7 +439,12 @@ impl CbTs {
             if self.re_load_cin_table || current.is_none() {
                 self.re_load_cin_table = false;
                 // parse the new table first; replace the old one only on success
-                let new_cin = match Cin::load(&json_path, &self.ime_dir_name, self.ignore_private_use_area, Cin::default_count_dir(&self.ime_dir_name)) {
+                let new_cin = match Cin::load(
+                    &json_path,
+                    &self.ime_dir_name,
+                    self.ignore_private_use_area,
+                    Cin::default_count_dir(&self.ime_dir_name),
+                ) {
                     Ok(c) => c,
                     Err(e) => {
                         let mut t = table.borrow_mut();
@@ -377,7 +477,12 @@ impl CbTs {
             }
 
             if self.extendtable.is_none() {
-                self.extendtable = Some(load_data_file(&self.cfg, "extendtable.dat", ExtendTable::parse, ""));
+                self.extendtable = Some(load_data_file(
+                    &self.cfg,
+                    "extendtable.dat",
+                    ExtendTable::parse,
+                    "",
+                ));
             }
             {
                 let extend = self.extendtable.as_ref().unwrap();

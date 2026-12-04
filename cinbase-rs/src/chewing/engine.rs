@@ -40,7 +40,12 @@ thread_local! {
 /// logger(data, level, "%s\n", message): declared with two string arguments
 /// and cast to the C-variadic type the API takes (cdecl: the caller cleans the
 /// stack, exactly what the ctypes CFUNCTYPE in libchewing.py relies on).
-unsafe extern "C" fn log_callback(_data: *mut c_void, level: c_int, _fmt: *const c_char, message: *const c_char) {
+unsafe extern "C" fn log_callback(
+    _data: *mut c_void,
+    level: c_int,
+    _fmt: *const c_char,
+    message: *const c_char,
+) {
     if level < LOG_ERROR || message.is_null() {
         return;
     }
@@ -70,7 +75,12 @@ fn logger() -> ExternLogger {
     let f: unsafe extern "C" fn(*mut c_void, c_int, *const c_char, *const c_char) = log_callback;
     // SAFETY: same calling convention (C), the callee reads exactly the one
     // variadic argument libchewing always passes
-    unsafe { std::mem::transmute::<unsafe extern "C" fn(*mut c_void, c_int, *const c_char, *const c_char), ExternLogger>(f) }
+    unsafe {
+        std::mem::transmute::<
+            unsafe extern "C" fn(*mut c_void, c_int, *const c_char, *const c_char),
+            ExternLogger,
+        >(f)
+    }
 }
 
 /// decodeText(): UTF-8 with replacement, NULL/empty -> ""
@@ -103,13 +113,20 @@ fn set_user_data_dir(userdir: &str) {
 
 impl ChewingContext {
     /// ChewingContext(syspath=..., userpath=..., userdir=..., detectErrors=...)
-    pub fn new(syspath: &str, userpath: &str, userdir: Option<&str>, detect_errors: bool) -> Result<ChewingContext, String> {
+    pub fn new(
+        syspath: &str,
+        userpath: &str,
+        userdir: Option<&str>,
+        detect_errors: bool,
+    ) -> Result<ChewingContext, String> {
         let userdir = match userdir {
             Some(d) => d.to_string(),
-            None if !userpath.is_empty() && userpath != ":memory:" => std::path::Path::new(userpath)
-                .parent()
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_default(),
+            None if !userpath.is_empty() && userpath != ":memory:" => {
+                std::path::Path::new(userpath)
+                    .parent()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            }
             None => String::new(),
         };
         set_user_data_dir(&userdir);
@@ -117,7 +134,15 @@ impl ChewingContext {
         let user = CString::new(userpath).map_err(|e| e.to_string())?;
         LOG_ERRORS.with_borrow_mut(|e| e.clear());
         let log = if detect_errors { Some(logger()) } else { None };
-        let ctx = unsafe { chewing_new3(sys.as_ptr(), user.as_ptr(), SYSTEM_DICTIONARIES.as_ptr(), log, std::ptr::null_mut()) };
+        let ctx = unsafe {
+            chewing_new3(
+                sys.as_ptr(),
+                user.as_ptr(),
+                SYSTEM_DICTIONARIES.as_ptr(),
+                log,
+                std::ptr::null_mut(),
+            )
+        };
         if !ctx.is_null() && log.is_some() {
             unsafe { chewing_set_logger(ctx, None, std::ptr::null_mut()) };
         }
@@ -338,7 +363,10 @@ impl ChewingContext {
                     let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
                     String::from_utf8_lossy(&b[..end]).into_owned()
                 };
-                phrases.push((cut(&phrase_buf[..phrase_len as usize]), cut(&bopomofo_buf[..bopomofo_len as usize])));
+                phrases.push((
+                    cut(&phrase_buf[..phrase_len as usize]),
+                    cut(&bopomofo_buf[..bopomofo_len as usize]),
+                ));
             }
         }
         phrases
@@ -390,4 +418,3 @@ fn c_string_until_nul(bytes: &[u8]) -> CString {
 pub fn version() -> String {
     decode(chewing_capi::version::chewing_version())
 }
-

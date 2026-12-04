@@ -6,8 +6,8 @@ loadImeInfo、DllEntry.cpp 的 DllRegisterServer）都依 backends.json 列出�
 處理，取決於它的 ime.json 放在哪個後端的資料夾，而同一個 GUID 只能放一份。
 從 1.3.0-beta18 起三個輸入法都由 cinbase_rs\\wime-cinbase.exe 處理，WIME 的安裝檔
 （backends-dayi-chewing-checj.json）只列 cinbase_rs，不再安裝 Python；設定工具是
-cinbase_rs\\wime-config.exe。完整版（不加 /DONLY_DAYI_CHEWING_CHECJ，WIME 不發行）
-的其他輸入法仍是 Python 的，所以 repo 根目錄的 backends.json 兩個都列。
+cinbase_rs\\wime-config.exe。原本還有一個安裝 Python 輸入法的「完整版」（用 repo
+根目錄的 backends.json），WIME 不發行，已經拿掉。
 安裝檔實際內容的檢查在 tests/test_packaging.py。
 """
 
@@ -43,11 +43,6 @@ class BackendsJsonTests(unittest.TestCase):
     def test_wime_installer_lists_only_the_rust_backend(self):
         backends = json.loads(read("installer", "backends-dayi-chewing-checj.json"))
         self.assertEqual(backends, [RUST_BACKEND])
-
-    def test_full_build_keeps_python_for_its_other_input_methods(self):
-        backends = json.loads(read("backends.json"))
-        self.assertEqual([b["name"] for b in backends], ["python", "cinbase_rs"])
-        self.assertEqual(backends[1], RUST_BACKEND)
 
 
 class RustImeJsonTests(unittest.TestCase):
@@ -103,7 +98,7 @@ class InstallerTests(unittest.TestCase):
         # it used to be an "experimental" checkbox for 大易; now always used
         self.assertNotIn("chedayi_rust", self.nsi)
         self.assertNotIn("INST_DAYI_RUST", self.nsi)
-        for locale in ("English", "TradChinese", "SimpChinese"):
+        for locale in ("English", "TradChinese"):
             self.assertNotIn("CHEDAYI_RUST", read("installer", "locale", locale + ".nsh"))
 
     def test_binaries_installed_with_backends_json(self):
@@ -125,9 +120,8 @@ class InstallerTests(unittest.TestCase):
         registration = self.nsi.index(r'regsvr32.exe" /s "$INSTDIR\x86\PIMETextService.dll')
         for ime, line in expected.items():
             with self.subTest(ime=ime):
-                # every Section of that name (the limited and the full build)
                 bodies = re.findall(r"\n\s*Section \$\(\w+\) %s\n(.*?)SectionEnd" % ime, self.nsi, re.S)
-                self.assertEqual(len(bodies), 2)
+                self.assertEqual(len(bodies), 1)
                 for body in bodies:
                     self.assertIn(line, body)
                     self.assertNotIn("python", body.lower())

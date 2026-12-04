@@ -36,7 +36,10 @@ impl Phrase {
 
     /// chardefs.get(key, [])
     pub fn get_char_def(&self, key: &str) -> &[String] {
-        self.chardefs.get(key).map(|v| v.as_slice()).unwrap_or(&EMPTY)
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .unwrap_or(&EMPTY)
     }
 
     pub fn get_key_names(&self) -> &[String] {

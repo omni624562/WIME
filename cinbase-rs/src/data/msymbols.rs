@@ -29,7 +29,10 @@ impl MSymbols {
 
     /// chardefs[key]: KeyError when missing.
     pub fn get_char_def(&self, key: &str) -> Result<&[String], String> {
-        self.chardefs.get(key).map(|v| v.as_slice()).ok_or_else(|| key_error(key))
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .ok_or_else(|| key_error(key))
     }
 
     pub fn get_key_names(&self) -> &[String] {

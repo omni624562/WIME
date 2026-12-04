@@ -4,7 +4,7 @@
 //! conversion of the old user dictionary. The key handling itself is checked
 //! against the Python backend by tests/diffharness (tests/test_diffharness.py).
 
-use super::config::{normalize_values, default_values, ChewingConfig};
+use super::config::{default_values, normalize_values, ChewingConfig};
 use super::engine::ChewingContext;
 use super::userdict;
 use serde_json::{json, Map, Value};
@@ -12,16 +12,27 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .to_path_buf()
 }
 
 fn python() -> Option<PathBuf> {
-    let p = repo_root().join("python").join("python3").join("python.exe");
+    let p = repo_root()
+        .join("python")
+        .join("python3")
+        .join("python.exe");
     p.exists().then_some(p)
 }
 
 fn syspath() -> String {
-    repo_root().join("python").join("libchewing").join("data").to_string_lossy().into_owned()
+    repo_root()
+        .join("python")
+        .join("libchewing")
+        .join("data")
+        .to_string_lossy()
+        .into_owned()
 }
 
 struct TempDir(PathBuf);
@@ -30,7 +41,12 @@ impl TempDir {
     fn new(tag: &str) -> TempDir {
         use std::sync::atomic::{AtomicU32, Ordering};
         static N: AtomicU32 = AtomicU32::new(0);
-        let dir = std::env::temp_dir().join(format!("wime-chewing-test-{}-{}-{}", tag, std::process::id(), N.fetch_add(1, Ordering::SeqCst)));
+        let dir = std::env::temp_dir().join(format!(
+            "wime-chewing-test-{}-{}-{}",
+            tag,
+            std::process::id(),
+            N.fetch_add(1, Ordering::SeqCst)
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         TempDir(dir)
@@ -86,7 +102,12 @@ print(json.dumps([c.normalizeValues(case, c.defaultValues()) for case in cases])
         .spawn()
         .unwrap();
     use std::io::Write;
-    child.stdin.take().unwrap().write_all(cases.to_string().as_bytes()).unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(cases.to_string().as_bytes())
+        .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());
     let expected: Value = serde_json::from_slice(&out.stdout).unwrap();
@@ -120,7 +141,8 @@ cfg.save()
         .status()
         .unwrap();
     assert!(status.success());
-    let expected = std::fs::read(py_dir.0.join("PIME").join("chewing").join("config.json")).unwrap();
+    let expected =
+        std::fs::read(py_dir.0.join("PIME").join("chewing").join("config.json")).unwrap();
 
     let rs_dir = TempDir::new("save-rs");
     let mut cfg = ChewingConfig::with_dirs(rs_dir.0.clone(), rs_dir.0.clone(), false);
@@ -132,7 +154,10 @@ cfg.save()
     cfg.set("candidateColors", Value::Object(colors));
     assert!(cfg.save());
     let got = std::fs::read(rs_dir.0.join("PIME").join("chewing").join("config.json")).unwrap();
-    assert_eq!(String::from_utf8_lossy(&got), String::from_utf8_lossy(&expected));
+    assert_eq!(
+        String::from_utf8_lossy(&got),
+        String::from_utf8_lossy(&expected)
+    );
 }
 
 #[test]
@@ -150,10 +175,19 @@ fn load_writes_defaults_and_reads_them_back() {
     std::fs::write(&file, "{\"candPerPage\": 5,}").unwrap();
     let cfg = ChewingConfig::with_dirs(dir.0.clone(), dir.0.clone(), true);
     assert_eq!(cfg.int("candPerPage"), 9);
-    assert_eq!(std::fs::read_to_string(&file).unwrap(), "{\"candPerPage\": 5,}");
-    let backups = std::fs::read_dir(file.parent().unwrap()).unwrap().filter(|e| {
-        e.as_ref().unwrap().file_name().to_string_lossy().starts_with("config.json.broken-")
-    });
+    assert_eq!(
+        std::fs::read_to_string(&file).unwrap(),
+        "{\"candPerPage\": 5,}"
+    );
+    let backups = std::fs::read_dir(file.parent().unwrap())
+        .unwrap()
+        .filter(|e| {
+            e.as_ref()
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("config.json.broken-")
+        });
     assert_eq!(backups.count(), 1);
 }
 
@@ -167,9 +201,18 @@ fn ansi_symbol_files_become_utf8_with_a_backup() {
     std::fs::write(config_dir.join("symbols.dat"), "\u{2026}\n\n\r\nx=y\n\nend").unwrap();
     let _cfg = ChewingConfig::with_dirs(dir.0.clone(), dir.0.clone(), true);
     let converted = std::fs::read(config_dir.join("swkb.dat")).unwrap();
-    assert_eq!(String::from_utf8(converted).unwrap(), crate::config::decode_mbcs(&ansi).unwrap());
-    assert_eq!(std::fs::read(config_dir.join("swkb.dat.ansi-backup")).unwrap(), ansi);
-    assert_eq!(std::fs::read_to_string(config_dir.join("symbols.dat")).unwrap(), "\u{2026}\nx=y\nend");
+    assert_eq!(
+        String::from_utf8(converted).unwrap(),
+        crate::config::decode_mbcs(&ansi).unwrap()
+    );
+    assert_eq!(
+        std::fs::read(config_dir.join("swkb.dat.ansi-backup")).unwrap(),
+        ansi
+    );
+    assert_eq!(
+        std::fs::read_to_string(config_dir.join("symbols.dat")).unwrap(),
+        "\u{2026}\nx=y\nend"
+    );
 }
 
 fn legacy_sqlite(path: &Path) {
@@ -206,22 +249,44 @@ fn legacy_dictionary_is_converted_and_left_alone() {
     let dat = userdict::prepare_user_dictionary(&dir.0, &syspath()).unwrap();
     assert_eq!(dat, dir.0.join("chewing.dat"));
     assert!(dat.exists());
-    assert_eq!(std::fs::read(&legacy).unwrap(), before, "the old file must not change");
+    assert_eq!(
+        std::fs::read(&legacy).unwrap(),
+        before,
+        "the old file must not change"
+    );
     let backup = dir.0.join("chewing-backup-before-0.13.sqlite3");
     assert!(backup.exists());
     assert_eq!(userdict::check_sqlite_user_db(&backup).unwrap(), 3);
     // the invalid phrase is dropped, the other two are there
-    let mut ctx = ChewingContext::new(&syspath(), &dat.to_string_lossy(), Some(&dir.0.to_string_lossy()), true).unwrap();
+    let mut ctx = ChewingContext::new(
+        &syspath(),
+        &dat.to_string_lossy(),
+        Some(&dir.0.to_string_lossy()),
+        true,
+    )
+    .unwrap();
     let mut phrases: Vec<String> = ctx.user_phrases().into_iter().map(|(p, _)| p).collect();
     phrases.sort();
     assert_eq!(phrases, vec!["測試".to_string(), "策事".to_string()]);
     drop(ctx);
     // no work directory is left behind; a second call keeps the converted file
-    let leftovers: Vec<_> = std::fs::read_dir(&dir.0).unwrap().map(|e| e.unwrap().file_name()).collect();
-    assert!(leftovers.iter().all(|n| !n.to_string_lossy().starts_with("migrate_")), "{:?}", leftovers);
+    let leftovers: Vec<_> = std::fs::read_dir(&dir.0)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert!(
+        leftovers
+            .iter()
+            .all(|n| !n.to_string_lossy().starts_with("migrate_")),
+        "{:?}",
+        leftovers
+    );
     let modified = std::fs::metadata(&dat).unwrap().modified().unwrap();
     userdict::prepare_user_dictionary(&dir.0, &syspath()).unwrap();
-    assert_eq!(std::fs::metadata(&dat).unwrap().modified().unwrap(), modified);
+    assert_eq!(
+        std::fs::metadata(&dat).unwrap().modified().unwrap(),
+        modified
+    );
 }
 
 #[test]
@@ -230,7 +295,10 @@ fn broken_legacy_dictionary_is_not_converted() {
     std::fs::write(dir.0.join("chewing.sqlite3"), "not a database\n").unwrap();
     assert!(userdict::prepare_user_dictionary(&dir.0, &syspath()).is_err());
     assert!(!dir.0.join("chewing.dat").exists());
-    assert_eq!(std::fs::read(dir.0.join("chewing.sqlite3")).unwrap(), b"not a database\n");
+    assert_eq!(
+        std::fs::read(dir.0.join("chewing.sqlite3")).unwrap(),
+        b"not a database\n"
+    );
 }
 
 #[test]
@@ -240,7 +308,12 @@ fn empty_legacy_dictionary_gives_an_empty_one() {
     let dat = userdict::prepare_user_dictionary(&dir.0, &syspath()).unwrap();
     assert!(dat.exists());
     assert!(!dir.0.join("chewing-backup-before-0.13.sqlite3").exists());
-    assert_eq!(std::fs::metadata(dir.0.join("chewing.sqlite3")).unwrap().len(), 0);
+    assert_eq!(
+        std::fs::metadata(dir.0.join("chewing.sqlite3"))
+            .unwrap()
+            .len(),
+        0
+    );
 }
 
 #[test]

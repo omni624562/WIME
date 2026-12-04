@@ -27,11 +27,17 @@ fn decode_all(codec: &mut LossyLinesCodec, chunks: &[&[u8]]) -> Vec<Option<Strin
     let mut lines = Vec::new();
     for chunk in chunks {
         buf.extend_from_slice(chunk);
-        while let Some(item) = codec.decode(&mut buf).expect("only over-long lines can fail, and they are dropped") {
+        while let Some(item) = codec
+            .decode(&mut buf)
+            .expect("only over-long lines can fail, and they are dropped")
+        {
             lines.push(item);
         }
     }
-    while let Some(item) = codec.decode_eof(&mut buf).expect("only over-long lines can fail, and they are dropped") {
+    while let Some(item) = codec
+        .decode_eof(&mut buf)
+        .expect("only over-long lines can fail, and they are dropped")
+    {
         lines.push(item);
     }
     lines
@@ -42,7 +48,9 @@ fn decode_all(codec: &mut LossyLinesCodec, chunks: &[&[u8]]) -> Vec<Option<Strin
 /// out, none longer than the limit, and every line the launcher routes splits
 /// into a client id and a payload that format back to the line.
 pub fn lines(data: &[u8]) {
-    let Some((&first, data)) = data.split_first() else { return };
+    let Some((&first, data)) = data.split_first() else {
+        return;
+    };
     let max = 1 + (first & 0x3f) as usize;
     let step = 1 + (first >> 6) as usize * 7;
     let whole = decode_all(&mut LossyLinesCodec::new_with_max_length(max), &[data]);
@@ -50,7 +58,12 @@ pub fn lines(data: &[u8]) {
     let chunked = decode_all(&mut LossyLinesCodec::new_with_max_length(max), &pieces);
     assert_eq!(whole, chunked, "the lines depend on how the bytes arrived");
     for line in whole.iter().flatten() {
-        assert!(line.len() <= max, "a line of {} bytes passed the limit of {}", line.len(), max);
+        assert!(
+            line.len() <= max,
+            "a line of {} bytes passed the limit of {}",
+            line.len(),
+            max
+        );
         assert!(!line.contains('\n'));
         if let Some((client_id, payload)) = protocol::parse_backend_output(line) {
             assert!(!client_id.contains('|'));

@@ -11,7 +11,9 @@
 //! LOCALAPPDATA there and turns test mode on (no programs launched, no sounds).
 
 use crate::backend::{handle_line, Clients};
-use crate::configtool::{assets::Assets, chewing_tool::ChewingTool, cinbase_tool::CinbaseTool, multipart, pyjson, server};
+use crate::configtool::{
+    assets::Assets, chewing_tool::ChewingTool, cinbase_tool::CinbaseTool, multipart, pyjson, server,
+};
 use crate::{chewing, cinbase, env};
 
 use serde_json::{json, Map, Value};
@@ -37,7 +39,10 @@ pub fn setup() {
         std::env::set_var("APPDATA", &dir);
         std::env::set_var("LOCALAPPDATA", &dir);
         if std::env::var_os("WIME_DATA_DIR").is_none() {
-            std::env::set_var("WIME_DATA_DIR", concat!(env!("CARGO_MANIFEST_DIR"), "\\..\\python"));
+            std::env::set_var(
+                "WIME_DATA_DIR",
+                concat!(env!("CARGO_MANIFEST_DIR"), "\\..\\python"),
+            );
         }
     });
     env::set_test_mode(true);
@@ -89,7 +94,12 @@ impl Input<'_> {
 
 // --- the backend -------------------------------------------------------------
 
-const IMES: [&str; 4] = [cinbase::CHEDAYI_GUID, cinbase::CHECJ_GUID, chewing::CHEWING_GUID, cinbase::CHEPHONETIC_GUID];
+const IMES: [&str; 4] = [
+    cinbase::CHEDAYI_GUID,
+    cinbase::CHECJ_GUID,
+    chewing::CHEWING_GUID,
+    cinbase::CHEPHONETIC_GUID,
+];
 const VK_SHIFT: u8 = 0x10;
 const VK_CONTROL: u8 = 0x11;
 const VK_MENU: u8 = 0x12;
@@ -102,8 +112,17 @@ const GUIDS: [&str; 3] = [
 
 /// OEM keys on a US keyboard: (virtual key, character, with Shift)
 const PUNCTUATION: [(u8, char, char); 11] = [
-    (0xBA, ';', ':'), (0xBB, '=', '+'), (0xBC, ',', '<'), (0xBD, '-', '_'), (0xBE, '.', '>'), (0xBF, '/', '?'),
-    (0xC0, '`', '~'), (0xDB, '[', '{'), (0xDC, '\\', '|'), (0xDD, ']', '}'), (0xDE, '\'', '"'),
+    (0xBA, ';', ':'),
+    (0xBB, '=', '+'),
+    (0xBC, ',', '<'),
+    (0xBD, '-', '_'),
+    (0xBE, '.', '>'),
+    (0xBF, '/', '?'),
+    (0xC0, '`', '~'),
+    (0xDB, '[', '{'),
+    (0xDC, '\\', '|'),
+    (0xDD, ']', '}'),
+    (0xDE, '\'', '"'),
 ];
 
 /// The character a key gives, roughly like ToUnicode on a US keyboard.
@@ -128,8 +147,10 @@ fn key_code(input: &mut Input) -> u8 {
     match b % 4 {
         0 => b'A' + input.byte() % 26,
         1 => b'0' + input.byte() % 10,
-        2 => input.pick(&[0x20, 0x0D, 0x08, 0x1B, 0x09, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2E,
-                          0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC0, 0xDB, 0xDC, 0xDD, 0xDE, VK_SHIFT, VK_CONTROL]),
+        2 => input.pick(&[
+            0x20, 0x0D, 0x08, 0x1B, 0x09, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2E,
+            0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC0, 0xDB, 0xDC, 0xDD, 0xDE, VK_SHIFT, VK_CONTROL,
+        ]),
         _ => input.byte(),
     }
 }
@@ -197,21 +218,34 @@ fn send(clients: &mut Clients, seq: &mut u64, mut request: Value) -> Option<Map<
 /// at 1 in an empty composition string, exactly like the Python backend -- and
 /// the DLL clamps them (PIMEClient.cpp), which its own fuzz target checks.
 fn check_reply(reply: &Map<String, Value>, request: &str) {
-    let fail = |field: &str| panic!("{} has the wrong type
+    let fail = |field: &str| {
+        panic!(
+            "{} has the wrong type
 request: {}
-reply: {:?}", field, request, reply);
+reply: {:?}",
+            field, request, reply
+        )
+    };
     for field in ["compositionCursor", "candidateCursor"] {
         if reply.get(field).is_some_and(|v| !v.is_i64()) {
             fail(field);
         }
     }
-    for field in ["compositionString", "commitString", "candidateHeader", "candidatePageInfo"] {
+    for field in [
+        "compositionString",
+        "commitString",
+        "candidateHeader",
+        "candidatePageInfo",
+    ] {
         if reply.get(field).is_some_and(|v| !v.is_string()) {
             fail(field);
         }
     }
     if let Some(list) = reply.get("candidateList") {
-        if !list.as_array().is_some_and(|items| items.iter().all(Value::is_string)) {
+        if !list
+            .as_array()
+            .is_some_and(|items| items.iter().all(Value::is_string))
+        {
             fail("candidateList");
         }
     }
@@ -227,7 +261,11 @@ pub fn backend(data: &[u8]) {
     let init = json!({"method": "init", "id": guid, "isWindows8Above": true, "isMetroApp": input.bool(),
                       "isUiLess": input.bool(), "isConsole": input.bool()});
     send(&mut clients, &mut seq, init.clone());
-    send(&mut clients, &mut seq, json!({"method": "onActivate", "isKeyboardOpen": true}));
+    send(
+        &mut clients,
+        &mut seq,
+        json!({"method": "onActivate", "isKeyboardOpen": true}),
+    );
     let mut ops = 0;
     while !input.is_empty() && ops < 400 {
         ops += 1;
@@ -235,12 +273,18 @@ pub fn backend(data: &[u8]) {
             // a key press: down and up, like typing
             0..=7 => {
                 let key = key_code(&mut input);
-                let modifiers = if input.byte() % 4 == 0 { input.byte() } else { 0 };
+                let modifiers = if input.byte() % 4 == 0 {
+                    input.byte()
+                } else {
+                    0
+                };
                 for method in ["filterKeyDown", "onKeyDown", "filterKeyUp", "onKeyUp"] {
                     let event = key_event(method, key, modifiers, None);
                     let reply = send(&mut clients, &mut seq, event);
                     // the DLL sends onKeyX only when filterKeyX returned true
-                    if method.starts_with("filter") && reply.as_ref().and_then(|r| r.get("return")) != Some(&json!(true)) {
+                    if method.starts_with("filter")
+                        && reply.as_ref().and_then(|r| r.get("return")) != Some(&json!(true))
+                    {
                         break;
                     }
                 }
@@ -257,24 +301,44 @@ pub fn backend(data: &[u8]) {
             9 => {
                 let id = input.byte() as u32;
                 let kind = input.byte() % 3;
-                send(&mut clients, &mut seq, json!({"method": "onCommand", "id": id, "type": kind}));
+                send(
+                    &mut clients,
+                    &mut seq,
+                    json!({"method": "onCommand", "id": id, "type": kind}),
+                );
             }
             10 => {
                 let id = input.byte() as u32;
-                send(&mut clients, &mut seq, json!({"method": "onMenu", "id": id}));
+                send(
+                    &mut clients,
+                    &mut seq,
+                    json!({"method": "onMenu", "id": id}),
+                );
             }
             11 => {
                 let guid = input.pick(&GUIDS);
                 let method = input.pick(&["onCompartmentChanged", "onPreservedKey"]);
-                send(&mut clients, &mut seq, json!({"method": method, "guid": guid}));
+                send(
+                    &mut clients,
+                    &mut seq,
+                    json!({"method": method, "guid": guid}),
+                );
             }
             12 => {
                 let opened = input.bool();
-                send(&mut clients, &mut seq, json!({"method": "onKeyboardStatusChanged", "opened": opened}));
+                send(
+                    &mut clients,
+                    &mut seq,
+                    json!({"method": "onKeyboardStatusChanged", "opened": opened}),
+                );
             }
             13 => {
                 let forced = input.bool();
-                send(&mut clients, &mut seq, json!({"method": "onCompositionTerminated", "forced": forced}));
+                send(
+                    &mut clients,
+                    &mut seq,
+                    json!({"method": "onCompositionTerminated", "forced": forced}),
+                );
             }
             14 => {
                 send(&mut clients, &mut seq, json!({"method": "onKillFocus"}));
@@ -290,11 +354,19 @@ pub fn backend(data: &[u8]) {
                     send(&mut clients, &mut seq, json!({"method": "close"}));
                     let open = input.bool();
                     send(&mut clients, &mut seq, init.clone());
-                    send(&mut clients, &mut seq, json!({"method": "onActivate", "isKeyboardOpen": open}));
+                    send(
+                        &mut clients,
+                        &mut seq,
+                        json!({"method": "onActivate", "isKeyboardOpen": open}),
+                    );
                 }
                 1 => {
                     let seconds = input.byte() as f64 / 4.0;
-                    send(&mut clients, &mut seq, json!({"method": "__advanceClock", "seconds": seconds}));
+                    send(
+                        &mut clients,
+                        &mut seq,
+                        json!({"method": "__advanceClock", "seconds": seconds}),
+                    );
                 }
                 _ => {
                     send(&mut clients, &mut seq, json!({"method": "ping"}));
@@ -337,7 +409,9 @@ thread_local! {
 /// is what the browser (or any local program) sends.
 pub fn config_http(data: &[u8]) {
     setup();
-    let Some((&which, raw)) = data.split_first() else { return };
+    let Some((&which, raw)) = data.split_first() else {
+        return;
+    };
     APPS.with(|apps| {
         let app = &apps[which as usize % apps.len()];
         let mut reader = std::io::BufReader::new(raw);
@@ -376,7 +450,8 @@ pub fn http_fields(data: &[u8]) {
 pub fn json_body(data: &[u8]) {
     if let Ok(value) = pyjson::loads(data) {
         let text = pyjson::dumps(&value);
-        let again = pyjson::loads(text.as_bytes()).unwrap_or_else(|e| panic!("dumps wrote JSON loads rejects: {}\n{}", e, text));
+        let again = pyjson::loads(text.as_bytes())
+            .unwrap_or_else(|e| panic!("dumps wrote JSON loads rejects: {}\n{}", e, text));
         assert_eq!(pyjson::dumps(&again), text);
         let _ = pyjson::dumps_indent(&value, 4, true);
     }
@@ -387,6 +462,10 @@ pub fn json_body(data: &[u8]) {
 pub fn user_dictionary(data: &[u8]) {
     setup();
     let config_dir = work_dir().join("PIME").join("chewing");
-    let syspath = format!("{};{}", config_dir.display(), Assets::from_env().chewing_data_dir().display());
+    let syspath = format!(
+        "{};{}",
+        config_dir.display(),
+        Assets::from_env().chewing_data_dir().display()
+    );
     let _ = chewing::userdict::import_user_dictionary(data, &config_dir, &syspath);
 }

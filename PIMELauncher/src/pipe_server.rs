@@ -46,7 +46,10 @@ impl PipeServer {
                 Ok(server) => server,
                 Err(e) => {
                     let delay = backoff.next_delay(std::time::Duration::ZERO);
-                    error!("Failed to create named pipe server {}: {}. Retrying in {:?}", self.pipe_name, e, delay);
+                    error!(
+                        "Failed to create named pipe server {}: {}. Retrying in {:?}",
+                        self.pipe_name, e, delay
+                    );
                     tokio::time::sleep(delay).await;
                     continue;
                 }
