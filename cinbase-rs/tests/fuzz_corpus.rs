@@ -41,6 +41,10 @@ fn inputs(target: &str) -> Vec<std::path::PathBuf> {
 /// temporary profile folder.
 #[test]
 fn saved_fuzz_inputs_do_not_panic() {
+    // fuzz/regressions/user_dictionary holds files libchewing 0.13.1 crashes on:
+    // the dictionary is read in a throwaway wime-cinbase.exe first
+    // (src/chewing/dictcheck.rs), here the one cargo built for this test
+    std::env::set_var("WIME_CINBASE_EXE", env!("CARGO_BIN_EXE_wime-cinbase"));
     std::panic::set_hook(Box::new(|info| {
         PANICS.fetch_add(1, Ordering::SeqCst);
         *LAST_PANIC.lock().unwrap_or_else(|e| e.into_inner()) = info.to_string();
