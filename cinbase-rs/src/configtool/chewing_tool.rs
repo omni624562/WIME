@@ -126,6 +126,10 @@ impl ChewingTool {
     fn open_chewing_ctx(&self) -> Result<ChewingContext, HttpError> {
         let opened = userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths)
             .and_then(|user_phrase| {
+                crate::chewing::dictcheck::check_dictionary(&user_phrase, &self.search_paths)
+                    .map(|_| user_phrase)
+            })
+            .and_then(|user_phrase| {
                 ChewingContext::new(
                     &self.search_paths,
                     &user_phrase.to_string_lossy(),

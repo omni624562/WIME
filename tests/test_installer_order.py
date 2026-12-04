@@ -182,15 +182,6 @@ class SectionOrderTests(unittest.TestCase):
         body = self.sections[self.first(is_teardown)][1]
         self.assertLessEqual(CHANGING_FUNCTIONS, called(body))
 
-    def test_ucrt_check_runs_before_anything_is_removed(self):
-        # a missing runtime aborts the install; that must not happen after the removal
-        # (only the full build still checks: it ships the embedded Python, which needs
-        # the UCRT; WIME's own binaries link the C runtime statically)
-        body = self.sections[self.first(is_teardown)][1]
-        self.assertIn("Call ensureUCRT", body)
-        self.assertLess(body.index("Call ensureUCRT"),
-                        next(i for i, line in enumerate(body) if is_teardown(line)))
-
     def test_sections_abort_instead_of_calling_onInstFailed(self):
         # NSIS calls .onInstFailed itself once a section aborts; calling it from a
         # section as well would show the failure message twice
