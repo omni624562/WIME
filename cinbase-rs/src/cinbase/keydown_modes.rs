@@ -11,7 +11,11 @@ impl CbTs {
     /// CB:573 _fillMSymbolsBufferChar(commitStrList, compositionCharOffset=0):
     /// find the committed symbol at the end of the buffer, then record the
     /// key of each of its chars.
-    pub fn fill_m_symbols_buffer_char(&mut self, commit_str_list: &[String], composition_char_offset: i64) -> Result<(), String> {
+    pub fn fill_m_symbols_buffer_char(
+        &mut self,
+        commit_str_list: &[String],
+        composition_char_offset: i64,
+    ) -> Result<(), String> {
         let cur = self.composition_buffer_cursor;
         let buf = self.composition_buffer_string.clone();
         let last1 = py_char_at(&buf, cur - 1)?;
@@ -47,26 +51,38 @@ impl CbTs {
 
         // CB:602
         let key1 = py_slice(&self.composition_char, Some(1), None);
-        if self.msymbols()?.is_in_char_def(&key1) && self.closemenu && py_len(&self.composition_char) >= 2 {
+        if self.msymbols()?.is_in_char_def(&key1)
+            && self.closemenu
+            && py_len(&self.composition_char) >= 2
+        {
             let cands = self.msymbols()?.get_char_def(&key1)?.to_vec();
             candidates = Some(cands.clone());
             if self.composition_buffer_mode {
                 // CB:605
                 if char_str == "`" && self.menusymbolsmode {
                     self.composition_buffer_type = "msymbols".into();
-                    let composition_char_offset = if py_char_at(&self.composition_char, 0)? == "`" { 1 } else { 0 };
+                    let composition_char_offset = if py_char_at(&self.composition_char, 0)? == "`" {
+                        1
+                    } else {
+                        0
+                    };
                     self.fill_m_symbols_buffer_char(&cands, composition_char_offset)?;
                     self.reset_composition();
                     self.menusymbolsmode = false;
                     self.multifunctionmode = true;
                     self.composition_char = "`".into();
-                    let n = if self.direct_show_cand && !self.direct_out_m_symbols { 1 } else { 0 };
+                    let n = if self.direct_show_cand && !self.direct_out_m_symbols {
+                        1
+                    } else {
+                        0
+                    };
                     self.set_composition_buffer_string(char_str, n);
                 } else {
                     // CB:615
                     if py_len(&self.composition_buffer_string) >= 2 {
                         let cur = self.composition_buffer_cursor;
-                        let prev_str = py_char_at(&self.composition_buffer_string, cur - 2)? + &py_char_at(&self.composition_buffer_string, cur - 1)?;
+                        let prev_str = py_char_at(&self.composition_buffer_string, cur - 2)?
+                            + &py_char_at(&self.composition_buffer_string, cur - 1)?;
                         if prev_str == py_list_get(&cands, 0)? {
                             self.remove_composition_buffer_string(1, true);
                         }
@@ -108,7 +124,8 @@ impl CbTs {
             if self.msymbols()?.is_in_char_def(&key1) {
                 self.menusymbolsmode = true;
             }
-        } else if self.menusymbolsmode && self.direct_commit_symbol && key_event.is_printable_char() {
+        } else if self.menusymbolsmode && self.direct_commit_symbol && key_event.is_printable_char()
+        {
             // CB:646
             let key = py_slice(&self.composition_char, Some(1), None) + char_str;
             if !self.msymbols()?.is_in_char_def(&key) && cin_has_char_str_low {
@@ -121,7 +138,11 @@ impl CbTs {
                     self.composition_buffer_type = "msymbols".into();
                     let key1 = py_slice(&self.composition_char, Some(1), None);
                     let commit_str_list = self.msymbols()?.get_char_def(&key1)?.to_vec();
-                    let composition_char_offset = if py_char_at(&self.composition_char, 0)? == "`" { 1 } else { 0 };
+                    let composition_char_offset = if py_char_at(&self.composition_char, 0)? == "`" {
+                        1
+                    } else {
+                        0
+                    };
                     self.fill_m_symbols_buffer_char(&commit_str_list, composition_char_offset)?;
                     self.reset_composition();
                     self.menusymbolsmode = false;
@@ -139,11 +160,20 @@ impl CbTs {
     }
 
     /// CB:664 _handleCtrlSymbols
-    pub fn handle_ctrl_symbols(&mut self, key_event: &KeyEvent, char_str: &str, key_code: u32, cin_has_char_str_low: bool) -> Result<(), String> {
+    pub fn handle_ctrl_symbols(
+        &mut self,
+        key_event: &KeyEvent,
+        char_str: &str,
+        key_code: u32,
+        cin_has_char_str_low: bool,
+    ) -> Result<(), String> {
         // CB:668 Ctrl+symbol key: enter / advance / wrap ctrlsymbolsmode
         if self.lang_mode == CHINESE_MODE && key_event.is_key_down(VK_CONTROL) {
             if self.is_ctrl_symbols_char(key_code) {
-                if self.msymbols()?.is_in_char_def(char_str) && self.closemenu && !self.multifunctionmode {
+                if self.msymbols()?.is_in_char_def(char_str)
+                    && self.closemenu
+                    && !self.multifunctionmode
+                {
                     if self.homophone_query && self.homophonemode {
                         self.reset_homophone_mode();
                     }
@@ -166,7 +196,10 @@ impl CbTs {
                             }
                             self.composition_char = char_str.to_string();
                         }
-                        let candidates = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                        let candidates = self
+                            .msymbols()?
+                            .get_char_def(&self.composition_char)?
+                            .to_vec();
                         let first = py_list_get(&candidates, 0)?;
                         self.set_composition_string(&first);
                     } else {
@@ -175,25 +208,44 @@ impl CbTs {
                         if !self.ctrlsymbolsmode && self.composition_char.is_empty() {
                             self.ctrlsymbolsmode = true;
                             self.composition_char = char_str.to_string();
-                            let candidates = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                            let candidates = self
+                                .msymbols()?
+                                .get_char_def(&self.composition_char)?
+                                .to_vec();
                             let first = py_list_get(&candidates, 0)?;
                             self.set_composition_buffer_string(&first, 0);
                         } else if self.msymbols()?.is_in_char_def(&joined) {
-                            let candidates = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                            let candidates = self
+                                .msymbols()?
+                                .get_char_def(&self.composition_char)?
+                                .to_vec();
                             let n = py_len(&py_list_get(&candidates, 0)?);
                             self.remove_composition_buffer_string(n, true);
                             self.composition_char.push_str(char_str);
-                            let candidates = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                            let candidates = self
+                                .msymbols()?
+                                .get_char_def(&self.composition_char)?
+                                .to_vec();
                             let first = py_list_get(&candidates, 0)?;
                             self.set_composition_buffer_string(&first, 0);
                         } else if self.ctrlsymbolsmode && !self.composition_char.is_empty() {
                             let remove_string_length =
-                                if self.direct_show_cand && !self.direct_out_m_symbols { self.calc_remove_string_length()? } else { 0 };
+                                if self.direct_show_cand && !self.direct_out_m_symbols {
+                                    self.calc_remove_string_length()?
+                                } else {
+                                    0
+                                };
                             self.composition_buffer_type = "msymbols".into();
-                            let commit_str_list = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                            let commit_str_list = self
+                                .msymbols()?
+                                .get_char_def(&self.composition_char)?
+                                .to_vec();
                             self.fill_m_symbols_buffer_char(&commit_str_list, 0)?;
                             self.composition_char = char_str.to_string();
-                            let candidates = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                            let candidates = self
+                                .msymbols()?
+                                .get_char_def(&self.composition_char)?
+                                .to_vec();
                             let first = py_list_get(&candidates, 0)?;
                             self.set_composition_buffer_string(&first, remove_string_length);
                         }
@@ -209,7 +261,11 @@ impl CbTs {
         }
 
         // CB:720 Enter commits current ctrlsymbols composition
-        if self.ctrlsymbolsmode && key_code == VK_RETURN && self.is_composing() && !self.ts.show_candidates {
+        if self.ctrlsymbolsmode
+            && key_code == VK_RETURN
+            && self.is_composing()
+            && !self.ts.show_candidates
+        {
             let s = self.ts.composition_string.clone();
             self.set_commit_string(&s);
             self.reset_composition();
@@ -217,7 +273,11 @@ impl CbTs {
         }
 
         // CB:726 Non-Ctrl CIN key when directCommitSymbol: auto-commit and exit ctrlsymbolsmode
-        if self.ctrlsymbolsmode && self.direct_commit_symbol && !key_event.is_key_down(VK_CONTROL) && key_event.is_printable_char() {
+        if self.ctrlsymbolsmode
+            && self.direct_commit_symbol
+            && !key_event.is_key_down(VK_CONTROL)
+            && key_event.is_printable_char()
+        {
             let joined = self.composition_char.clone() + char_str;
             if !self.msymbols()?.is_in_char_def(&joined) && cin_has_char_str_low {
                 if !self.composition_buffer_mode {
@@ -227,7 +287,10 @@ impl CbTs {
                     self.keep_composition = true;
                 } else {
                     self.composition_buffer_type = "msymbols".into();
-                    let commit_str_list = self.msymbols()?.get_char_def(&self.composition_char)?.to_vec();
+                    let commit_str_list = self
+                        .msymbols()?
+                        .get_char_def(&self.composition_char)?
+                        .to_vec();
                     self.fill_m_symbols_buffer_char(&commit_str_list, 0)?;
                     self.reset_composition();
                 }
@@ -249,7 +312,9 @@ impl CbTs {
     ) -> Result<Vec<String>, String> {
         let mut candidates = candidates;
         // CB:743
-        if !(self.lang_mode == CHINESE_MODE && (self.composition_char == "`M" || self.composition_char == "`E")) {
+        if !(self.lang_mode == CHINESE_MODE
+            && (self.composition_char == "`M" || self.composition_char == "`E"))
+        {
             return Ok(candidates);
         }
 
@@ -292,12 +357,14 @@ impl CbTs {
             self.closemenu = false;
             candidates = self.menucandidates.clone();
             let mut cand_cursor = self.ts.candidate_cursor;
-            let current_cand_page_count = pager::page_count(candidates.len(), self.cand_per_page) as i64;
+            let current_cand_page_count =
+                pager::page_count(candidates.len(), self.cand_per_page) as i64;
             let mut current_cand_page = self.current_cand_page;
 
             // CB:783 候選清單分頁
             let pagecandidates = pager::paginate(&candidates, self.cand_per_page);
-            let (pc, ccp, cc) = self.clamp_candidate_position(pagecandidates, current_cand_page, cand_cursor);
+            let (pc, ccp, cc) =
+                self.clamp_candidate_position(pagecandidates, current_cand_page, cand_cursor);
             let mut pagecandidates = pc;
             current_cand_page = ccp;
             cand_cursor = cc;
@@ -324,7 +391,9 @@ impl CbTs {
                         current_cand_page += 1;
                         cand_cursor = 0;
                     }
-                } else if (cand_cursor + self.cand_per_row) < py_list_get(&pagecandidates, current_cand_page)?.len() as i64 {
+                } else if (cand_cursor + self.cand_per_row)
+                    < py_list_get(&pagecandidates, current_cand_page)?.len() as i64
+                {
                     cand_cursor += self.cand_per_row;
                 }
             } else if key_code == VK_LEFT {
@@ -599,7 +668,9 @@ impl CbTs {
             self.set_candidate_list(page);
             if self.showmenu {
                 let header = self.menu_header_text();
-                self.ts.current_reply.insert("candidateHeader".into(), json!(header));
+                self.ts
+                    .current_reply
+                    .insert("candidateHeader".into(), json!(header));
             }
         }
         Ok(candidates)

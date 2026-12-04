@@ -22,7 +22,9 @@ impl LogFile {
     /// None when LOCALAPPDATA is not set (nowhere to write).
     pub fn default_location() -> Option<LogFile> {
         let base = std::env::var_os("LOCALAPPDATA")?;
-        Some(LogFile::at(PathBuf::from(base).join("PIME").join("PIMELauncher.log")))
+        Some(LogFile::at(
+            PathBuf::from(base).join("PIME").join("PIMELauncher.log"),
+        ))
     }
 
     pub fn at(path: PathBuf) -> LogFile {
@@ -37,8 +39,15 @@ impl LogFile {
         if let Some(dir) = self.path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        let start_over = std::fs::metadata(&self.path).map(|m| m.len() > MAX_BYTES).unwrap_or(false);
-        OpenOptions::new().create(true).append(!start_over).write(true).truncate(start_over).open(&self.path)
+        let start_over = std::fs::metadata(&self.path)
+            .map(|m| m.len() > MAX_BYTES)
+            .unwrap_or(false);
+        OpenOptions::new()
+            .create(true)
+            .append(!start_over)
+            .write(true)
+            .truncate(start_over)
+            .open(&self.path)
     }
 }
 
@@ -79,7 +88,10 @@ mod tests {
         let mut w = log.make_writer();
         w.write_all(b"first\n").unwrap();
         w.write_all(b"second\n").unwrap();
-        assert_eq!(std::fs::read_to_string(log.path()).unwrap(), "first\nsecond\n");
+        assert_eq!(
+            std::fs::read_to_string(log.path()).unwrap(),
+            "first\nsecond\n"
+        );
 
         std::fs::write(log.path(), vec![b'x'; MAX_BYTES as usize + 1]).unwrap();
         w.write_all(b"after\n").unwrap();

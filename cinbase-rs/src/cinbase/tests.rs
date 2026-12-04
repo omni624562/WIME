@@ -4,7 +4,13 @@
 use super::*;
 
 fn blank() -> CbTs {
-    CbTs::blank(ClientInfo::default(), "chedayi", 4, CHEDAYI_CIN_FILE_LIST, SharedTables::default())
+    CbTs::blank(
+        ClientInfo::default(),
+        "chedayi",
+        4,
+        CHEDAYI_CIN_FILE_LIST,
+        SharedTables::default(),
+    )
 }
 
 #[test]

@@ -14,10 +14,7 @@ use pimelauncher::testing::*;
 
 type TestResult = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
-async fn send_msg<W: tokio::io::AsyncWriteExt + Unpin>(
-    writer: &mut W,
-    msg: &str,
-) -> TestResult {
+async fn send_msg<W: tokio::io::AsyncWriteExt + Unpin>(writer: &mut W, msg: &str) -> TestResult {
     writer.write_all(msg.as_bytes()).await?;
     writer.write_all(b"\n").await?;
     writer.flush().await?;
@@ -358,7 +355,13 @@ async fn test_backend_survives_idle_after_a_client_leaves() -> TestResult {
     let pipe_name = format!(r#"\\.\pipe\pime_quiet_{}"#, uuid::Uuid::new_v4());
     let (_manager, _pime_root) = setup_test_environment(&pipe_name).await;
     let handshake = format!(r#"{{"method": "init", "id": "{}"}}"#, GUID_TEST_QUIET);
-    let pid_of = |reply: &str| reply.split_whitespace().nth(1).unwrap_or_default().to_string();
+    let pid_of = |reply: &str| {
+        reply
+            .split_whitespace()
+            .nth(1)
+            .unwrap_or_default()
+            .to_string()
+    };
 
     let client = connect_with_retry(&pipe_name).await;
     let (reader, mut writer) = tokio::io::split(client);
@@ -381,7 +384,11 @@ async fn test_backend_survives_idle_after_a_client_leaves() -> TestResult {
     tokio::time::sleep(Duration::from_secs(17)).await;
     send_msg(&mut writer, "still the same backend?").await?;
     let reply = read_line(&mut lines).await?;
-    assert!(reply.ends_with("REPLY: still the same backend?"), "{}", reply);
+    assert!(
+        reply.ends_with("REPLY: still the same backend?"),
+        "{}",
+        reply
+    );
     assert_eq!(pid_of(&reply), pid, "the backend was restarted");
     Ok(())
 }

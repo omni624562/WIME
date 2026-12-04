@@ -74,7 +74,11 @@ fn dump_emoji(t: &Emoji) -> Value {
     }
     out.insert("modifiercolor".into(), json!(t.modifiercolor));
     let mut calls = Vec::new();
-    for (typ, _, keynames) in groups.iter().map(|(n, d, k)| (*n, *d, k.as_slice())).chain([("nosuchtype", &t.dingbats, &[][..])]) {
+    for (typ, _, keynames) in groups
+        .iter()
+        .map(|(n, d, k)| (*n, *d, k.as_slice()))
+        .chain([("nosuchtype", &t.dingbats, &[][..])])
+    {
         for name in keynames.iter().map(String::as_str).chain(["\0missing"]) {
             let r = match t.get_char_def(typ, name) {
                 Ok(v) => json!(v),
@@ -107,10 +111,17 @@ fn rust_dump(parser: &str, path: &Path) -> Value {
             json!({"keynames": t.get_key_names(), "chardefs": items(&t.chardefs)})
         }),
         "swkb" => text().map(|t| json!({"chardefs": items(&Swkb::from_text(&t).chardefs)})),
-        "extendtable" => text().map(|t| json!({"chardefs": items(&ExtendTable::from_text(&t).chardefs)})),
-        "msymbols" => text().and_then(|t| MSymbols::parse(&t)).map(|t| dump_msymbols(&t)),
-        "dsymbols" => text().and_then(|t| DSymbols::parse(&t)).map(|t| dump_msymbols(&t)),
-        "phrase" => Phrase::from_file(path).map(|t| json!({"keynames": t.get_key_names(), "chardefs": items(&t.chardefs)})),
+        "extendtable" => {
+            text().map(|t| json!({"chardefs": items(&ExtendTable::from_text(&t).chardefs)}))
+        }
+        "msymbols" => text()
+            .and_then(|t| MSymbols::parse(&t))
+            .map(|t| dump_msymbols(&t)),
+        "dsymbols" => text()
+            .and_then(|t| DSymbols::parse(&t))
+            .map(|t| dump_msymbols(&t)),
+        "phrase" => Phrase::from_file(path)
+            .map(|t| json!({"keynames": t.get_key_names(), "chardefs": items(&t.chardefs)})),
         "emoji" => Emoji::from_file(path).map(|t| dump_emoji(&t)),
         _ => panic!("unknown parser {}", parser),
     };
@@ -162,45 +173,84 @@ fn compare(expected: &serde_json::Map<String, Value>, skip_acp: bool) -> usize {
             let at = g.chars().zip(w.chars()).take_while(|(a, b)| a == b).count();
             let g_tail: String = g.chars().skip(at.saturating_sub(40)).take(160).collect();
             let w_tail: String = w.chars().skip(at.saturating_sub(40)).take(160).collect();
-            failures.push(format!("{}\n  rust:   …{}\n  python: …{}", key, g_tail, w_tail));
+            failures.push(format!(
+                "{}\n  rust:   …{}\n  python: …{}",
+                key, g_tail, w_tail
+            ));
         }
     }
-    assert!(failures.is_empty(), "{} mismatches:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} mismatches:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
     checked
 }
 
 #[test]
 fn matches_committed_python_dump() {
-    let path = manifest_dir().join("tests").join("fixtures").join("expected.json");
+    let path = manifest_dir()
+        .join("tests")
+        .join("fixtures")
+        .join("expected.json");
     let text = std::fs::read_to_string(path).unwrap();
-    let Value::Object(expected) = serde_json::from_str::<Value>(&text).unwrap() else { panic!() };
+    let Value::Object(expected) = serde_json::from_str::<Value>(&text).unwrap() else {
+        panic!()
+    };
     let checked = compare(&expected, acp() != 950);
     assert!(checked > 100);
 }
 
 #[test]
 fn matches_live_python() {
-    let python = repo_root().join("python").join("python3").join("python.exe");
+    let python = repo_root()
+        .join("python")
+        .join("python3")
+        .join("python.exe");
     if !python.exists() {
         eprintln!("skipped: {} not found", python.display());
         return;
     }
-    let mut files: Vec<PathBuf> = std::fs::read_dir(fixture_dir()).unwrap().map(|e| e.unwrap().path()).collect();
+    let mut files: Vec<PathBuf> = std::fs::read_dir(fixture_dir())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
     for name in [
-        "symbols.dat", "fsymbols.dat", "flangs.dat", "swkb.dat", "userphrase.dat", "excludephrase.dat", "extendtable.dat",
-        "msymbols.json", "dsymbols.json", "emoji.json", "phrase.json",
+        "symbols.dat",
+        "fsymbols.dat",
+        "flangs.dat",
+        "swkb.dat",
+        "userphrase.dat",
+        "excludephrase.dat",
+        "extendtable.dat",
+        "msymbols.json",
+        "dsymbols.json",
+        "emoji.json",
+        "phrase.json",
     ] {
         files.push(shipped_dir().join(name));
     }
     files.sort();
     let out = Command::new(&python)
-        .arg(manifest_dir().join("tests").join("fixtures").join("dump_data.py"))
+        .arg(
+            manifest_dir()
+                .join("tests")
+                .join("fixtures")
+                .join("dump_data.py"),
+        )
         .arg(repo_root())
         .args(&files)
         .output()
         .expect("run python");
-    assert!(out.status.success(), "dump_data.py failed: {}", String::from_utf8_lossy(&out.stderr));
-    let Value::Object(expected) = serde_json::from_slice::<Value>(&out.stdout).unwrap() else { panic!() };
+    assert!(
+        out.status.success(),
+        "dump_data.py failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let Value::Object(expected) = serde_json::from_slice::<Value>(&out.stdout).unwrap() else {
+        panic!()
+    };
     assert!(expected.contains_key("phrase|phrase.json"));
     let n = compare(&expected, false);
     assert_eq!(n, expected.len());
@@ -232,18 +282,30 @@ fn load_data_file_fallbacks() {
     std::fs::write(user.join("swkb.dat"), "q 甲\n").unwrap();
     let dirs = [user.clone(), shipped_dir()];
     let m = load_data_file(&dirs, "msymbols.json", MSymbols::parse, "{}");
-    let shipped = MSymbols::parse(&read_data_text(&shipped_dir().join("msymbols.json")).unwrap()).unwrap();
+    let shipped =
+        MSymbols::parse(&read_data_text(&shipped_dir().join("msymbols.json")).unwrap()).unwrap();
     assert_eq!(m.chardefs, shipped.chardefs);
     let s = load_data_file(&dirs, "symbols.dat", Symbols::parse, "");
-    assert_eq!(s.keynames, Symbols::from_text(&read_data_text(&shipped_dir().join("symbols.dat")).unwrap()).keynames);
+    assert_eq!(
+        s.keynames,
+        Symbols::from_text(&read_data_text(&shipped_dir().join("symbols.dat")).unwrap()).keynames
+    );
     let k = load_data_file(&dirs, "swkb.dat", Swkb::parse, "");
     assert_eq!(k.get_char_def("Q").unwrap(), ["甲".to_string()]);
     assert!(k.get_char_def("W").is_err());
     // nothing anywhere -> empty table
-    let none = load_data_file(&[scratch.join("nope")], "msymbols.json", MSymbols::parse, "{}");
+    let none = load_data_file(
+        &[scratch.join("nope")],
+        "msymbols.json",
+        MSymbols::parse,
+        "{}",
+    );
     assert!(none.chardefs.is_empty() && none.keynames.is_empty());
     assert_eq!(find_file(&dirs, "swkb.dat"), Some(user.join("swkb.dat")));
-    assert_eq!(find_file(&dirs, "phrase.json"), Some(shipped_dir().join("phrase.json")));
+    assert_eq!(
+        find_file(&dirs, "phrase.json"),
+        Some(shipped_dir().join("phrase.json"))
+    );
     assert!(Phrase::load(&dirs).is_some());
     assert!(Phrase::load(&[scratch.join("nope")]).is_none());
     let _ = std::fs::remove_dir_all(&scratch);

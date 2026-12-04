@@ -35,14 +35,22 @@ impl CbTs {
             let command_item = pyutil::py_list_get(&self.smenuitems, command_id)?;
             match command_item.as_str() {
                 "fullShapeSymbols" => self.full_shape_symbols = !self.full_shape_symbols,
-                "easySymbolsWithShift" => self.easy_symbols_with_shift = !self.easy_symbols_with_shift,
+                "easySymbolsWithShift" => {
+                    self.easy_symbols_with_shift = !self.easy_symbols_with_shift
+                }
                 "supportWildcard" => self.support_wildcard = !self.support_wildcard,
-                "playSoundWhenNonCand" => self.play_sound_when_non_cand = !self.play_sound_when_non_cand,
+                "playSoundWhenNonCand" => {
+                    self.play_sound_when_non_cand = !self.play_sound_when_non_cand
+                }
                 "showPhrase" => self.show_phrase = !self.show_phrase,
                 "sortByPhrase" => self.sort_by_phrase = !self.sort_by_phrase,
                 "intelligentSelect" => self.intelligent_select = !self.intelligent_select,
-                "intelligentSelectRecent" => self.intelligent_select_recent = !self.intelligent_select_recent,
-                "intelligentSelectContext" => self.intelligent_select_context = !self.intelligent_select_context,
+                "intelligentSelectRecent" => {
+                    self.intelligent_select_recent = !self.intelligent_select_recent
+                }
+                "intelligentSelectContext" => {
+                    self.intelligent_select_context = !self.intelligent_select_context
+                }
                 "imeReverseLookup" => self.ime_reverse_lookup = !self.ime_reverse_lookup,
                 "homophoneQuery" => self.homophone_query = !self.homophone_query,
                 _ => {}
@@ -60,9 +68,17 @@ impl CbTs {
             let prevmenulist: Vec<&str> = entry.splitn(3, ',').collect();
             self.menutype = pyutil::py_int(prevmenulist[0])?;
             self.prevmenucandlist = Vec::new();
-            let a = pyutil::py_int(prevmenulist.get(1).ok_or("IndexError: list index out of range")?)?;
+            let a = pyutil::py_int(
+                prevmenulist
+                    .get(1)
+                    .ok_or("IndexError: list index out of range")?,
+            )?;
             self.prevmenucandlist.push(a);
-            let b = pyutil::py_int(prevmenulist.get(2).ok_or("IndexError: list index out of range")?)?;
+            let b = pyutil::py_int(
+                prevmenulist
+                    .get(2)
+                    .ok_or("IndexError: list index out of range")?,
+            )?;
             self.prevmenucandlist.push(b);
             // list.remove(x) removes the first equal entry
             if let Some(pos) = self.prevmenutypelist.iter().position(|x| *x == entry) {
@@ -217,7 +233,10 @@ impl CbTs {
 
     // CB:3092 isCtrlSymbolsChar
     pub fn is_ctrl_symbols_char(&self, key_code: u32) -> bool {
-        (0xBA..=0xDF).contains(&key_code) && key_code != 0xBB && key_code != 0xBD && key_code != 0xC0
+        (0xBA..=0xDF).contains(&key_code)
+            && key_code != 0xBB
+            && key_code != 0xBD
+            && key_code != 0xC0
     }
 
     // CB:3096 isLetterChar
@@ -227,7 +246,8 @@ impl CbTs {
 
     // CB: isAppShortcut -- Ctrl or Alt with a letter
     pub fn is_app_shortcut(&self, key_event: &KeyEvent) -> bool {
-        (key_event.is_key_down(VK_CONTROL) || key_event.is_key_down(VK_MENU)) && self.is_letter_char(key_event.key_code)
+        (key_event.is_key_down(VK_CONTROL) || key_event.is_key_down(VK_MENU))
+            && self.is_letter_char(key_event.key_code)
     }
 
     // CB: shownCompositionLength -- the characters the composition being typed
@@ -235,7 +255,11 @@ impl CbTs {
     // 「＝」 or the symbol found, one character
     pub fn shown_composition_length(&self) -> Result<i64, String> {
         if self.dayisymbolsmode && !self.composition_char.is_empty() {
-            return Ok(if py_len(&self.composition_char) == 1 { py_len(&self.dayi_symbol_string) } else { 1 });
+            return Ok(if py_len(&self.composition_char) == 1 {
+                py_len(&self.dayi_symbol_string)
+            } else {
+                1
+            });
         }
         self.calc_remove_string_length()
     }
@@ -244,8 +268,9 @@ impl CbTs {
     // composition ended. A Ctrl symbol or 大易 symbol shows the symbol itself and
     // goes too; roots and menu marks are dropped (as Esc does)
     pub fn commit_for_shortcut(&mut self) -> Result<(), String> {
-        let symbol_shown =
-            !self.selcandmode && (self.ctrlsymbolsmode || (self.dayisymbolsmode && py_len(&self.composition_char) > 1));
+        let symbol_shown = !self.selcandmode
+            && (self.ctrlsymbolsmode
+                || (self.dayisymbolsmode && py_len(&self.composition_char) > 1));
         if self.composition_buffer_mode {
             if !self.composition_char.is_empty() && !self.selcandmode && !symbol_shown {
                 let n = self.shown_composition_length()?;
@@ -287,21 +312,33 @@ impl CbTs {
 
     // CB:3111 isPhraseListOpen: the phrase list is open and nothing is composed
     pub fn is_phrase_list_open(&self) -> bool {
-        self.show_phrase && self.phrasemode && self.is_show_phrase_candidates && self.composition_char.is_empty()
+        self.show_phrase
+            && self.phrasemode
+            && self.is_show_phrase_candidates
+            && self.composition_char.is_empty()
     }
 
     // CB:3115 isPhraseListKey: keys the phrase list handles while it is open
     // (selection keys: plain for 大易, with Shift elsewhere; cursor and paging
     // keys, Space, Esc)
     pub fn is_phrase_list_key(&self, key_event: &KeyEvent, char_code: u32, key_code: u32) -> bool {
-        if [VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_HOME, VK_END, VK_PRIOR, VK_NEXT, VK_SPACE, VK_ESCAPE].contains(&key_code) {
+        if [
+            VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_HOME, VK_END, VK_PRIOR, VK_NEXT, VK_SPACE,
+            VK_ESCAPE,
+        ]
+        .contains(&key_code)
+        {
             return true;
         }
         let shift = key_event.is_key_down(VK_SHIFT);
         if self.ime_dir_name == "chedayi" {
             return !shift && self.is_in_sel_keys(char_code);
         }
-        let char_code = if shift && self.is_number_char(key_code) { key_code } else { char_code };
+        let char_code = if shift && self.is_number_char(key_code) {
+            key_code
+        } else {
+            char_code
+        };
         shift && self.is_in_sel_keys(char_code)
     }
 
@@ -320,11 +357,17 @@ impl CbTs {
     // this first too
     pub fn close_phrase_list_for_key(&mut self, key_event: &KeyEvent) {
         // NumLock 開著的數字鍵盤由 numpad_while_composing 處理（關掉清單、按鍵交給應用程式）
-        if key_event.is_key_toggled(VK_NUMLOCK) && (VK_NUMPAD0..=VK_DIVIDE).contains(&key_event.key_code) {
+        if key_event.is_key_toggled(VK_NUMLOCK)
+            && (VK_NUMPAD0..=VK_DIVIDE).contains(&key_event.key_code)
+        {
             return;
         }
-        if self.is_phrase_list_open() && !self.is_phrase_list_key(key_event, key_event.char_code, key_event.key_code) {
-            if key_event.is_printable_char() || [VK_RETURN, VK_BACK, VK_DELETE].contains(&key_event.key_code) {
+        if self.is_phrase_list_open()
+            && !self.is_phrase_list_key(key_event, key_event.char_code, key_event.key_code)
+        {
+            if key_event.is_printable_char()
+                || [VK_RETURN, VK_BACK, VK_DELETE].contains(&key_event.key_code)
+            {
                 self.close_phrase_list();
             }
         }
@@ -333,9 +376,16 @@ impl CbTs {
     // CB:3111 charCodeToFullshape
     pub fn char_code_to_fullshape(&self, char_code: u32, key_code: u32) -> Result<String, String> {
         let mut char_code = char_code;
-        if self.lang_mode == CHINESE_MODE && self.output_small_letter_with_shift && self.is_letter_char(key_code) {
+        if self.lang_mode == CHINESE_MODE
+            && self.output_small_letter_with_shift
+            && self.is_letter_char(key_code)
+        {
             let c = char::from_u32(char_code).unwrap_or('\u{FFFD}');
-            let s: String = if self.caps_states { c.to_uppercase().collect() } else { c.to_lowercase().collect() };
+            let s: String = if self.caps_states {
+                c.to_uppercase().collect()
+            } else {
+                c.to_lowercase().collect()
+            };
             let mut it = s.chars();
             match (it.next(), it.next()) {
                 (Some(c), None) => char_code = c as u32,
@@ -344,7 +394,9 @@ impl CbTs {
         }
         // non-ASCII (£, ä...) has no full-shape form: as is
         if !(0x0020..=0x7e).contains(&char_code) {
-            return Ok(char::from_u32(char_code).map(String::from).unwrap_or_default());
+            return Ok(char::from_u32(char_code)
+                .map(String::from)
+                .unwrap_or_default());
         }
         if char_code == 0x0020 {
             return Ok("\u{3000}".into());
@@ -355,7 +407,9 @@ impl CbTs {
     // CB:3128 SymbolscharCodeToFullshape
     pub fn symbols_char_code_to_fullshape(&self, char_code: u32) -> String {
         if !(0x0020..=0x7e).contains(&char_code) {
-            return char::from_u32(char_code).map(String::from).unwrap_or_default();
+            return char::from_u32(char_code)
+                .map(String::from)
+                .unwrap_or_default();
         }
         let c = match char_code {
             0x0020 => 0x3000,
@@ -379,12 +433,23 @@ impl CbTs {
     }
 
     // CB:3157 sortByIntelligentSelect
-    pub fn sort_by_intelligent_select(&self, key: &str, candidates: Vec<String>) -> Result<Vec<String>, String> {
+    pub fn sort_by_intelligent_select(
+        &self,
+        key: &str,
+        candidates: Vec<String>,
+    ) -> Result<Vec<String>, String> {
         if !self.intelligent_select || candidates.is_empty() {
             return Ok(candidates);
         }
         let prev = self.get_intelligent_select_previous_char();
-        self.cin()?.sort_by_count(key, &candidates, &prev, self.intelligent_select_recent, self.intelligent_select_context, self.intelligent_select_frequency)
+        self.cin()?.sort_by_count(
+            key,
+            &candidates,
+            &prev,
+            self.intelligent_select_recent,
+            self.intelligent_select_context,
+            self.intelligent_select_frequency,
+        )
     }
 
     // CB:3168 addIntelligentSelectCount
@@ -434,7 +499,11 @@ impl CbTs {
         if wildcard_char.is_empty() {
             return false;
         }
-        let keyname = if wildcard_char == "*" { "＊".to_string() } else { wildcard_char.clone() };
+        let keyname = if wildcard_char == "*" {
+            "＊".to_string()
+        } else {
+            wildcard_char.clone()
+        };
         if self.composition_buffer_mode {
             if py_len(&self.composition_char) >= self.max_char_length {
                 return false;
@@ -459,7 +528,10 @@ impl CbTs {
                 excluded = exclude.get_char_def(lead_char).iter().cloned().collect();
             }
         }
-        phraselist.into_iter().filter(|p| !excluded.contains(p)).collect()
+        phraselist
+            .into_iter()
+            .filter(|p| !excluded.contains(p))
+            .collect()
     }
 
     // CB:3221 phraseSuggestions: user phrases first, then the built-in table
@@ -520,7 +592,10 @@ impl CbTs {
     }
 
     // CB:3263 shouldAutoCommitSingleCandidate
-    pub fn should_auto_commit_single_candidate(&self, candidates: &[String]) -> Result<bool, String> {
+    pub fn should_auto_commit_single_candidate(
+        &self,
+        candidates: &[String],
+    ) -> Result<bool, String> {
         if !self.auto_commit_single_candidate {
             return Ok(false);
         }
@@ -530,7 +605,10 @@ impl CbTs {
         if self.composition_char.is_empty() || !self.cin()?.is_in_char_def(&self.composition_char) {
             return Ok(false);
         }
-        if self.cin()?.has_longer_char_def_prefix(&self.composition_char) {
+        if self
+            .cin()?
+            .has_longer_char_def_prefix(&self.composition_char)
+        {
             return Ok(false);
         }
         Ok(!(self.selcandmode
@@ -613,18 +691,28 @@ impl CbTs {
     pub fn highlighted_candidate(&self) -> Result<String, String> {
         if self.ts.show_candidates && !self.ts.candidate_list.is_empty() {
             let len = self.ts.candidate_list.len() as i64;
-            let cursor = if 0 <= self.ts.candidate_cursor && self.ts.candidate_cursor < len { self.ts.candidate_cursor } else { 0 };
+            let cursor = if 0 <= self.ts.candidate_cursor && self.ts.candidate_cursor < len {
+                self.ts.candidate_cursor
+            } else {
+                0
+            };
             return Ok(self.ts.candidate_list[cursor as usize].clone());
         }
         let key = self.composition_char.clone();
-        let candidates: Vec<String> = if self.support_wildcard && key.contains(self.sel_wildcard_char.as_str()) {
-            let variable = self.is_variable_wildcard_query();
-            self.cin()?.get_wildcard_char_defs(&key, &self.sel_wildcard_char, self.cand_max_items, variable)?
-        } else if self.cin()?.is_in_char_def(&key) {
-            self.cin()?.get_char_def(&key).to_vec()
-        } else {
-            return Ok(String::new());
-        };
+        let candidates: Vec<String> =
+            if self.support_wildcard && key.contains(self.sel_wildcard_char.as_str()) {
+                let variable = self.is_variable_wildcard_query();
+                self.cin()?.get_wildcard_char_defs(
+                    &key,
+                    &self.sel_wildcard_char,
+                    self.cand_max_items,
+                    variable,
+                )?
+            } else if self.cin()?.is_in_char_def(&key) {
+                self.cin()?.get_char_def(&key).to_vec()
+            } else {
+                return Ok(String::new());
+            };
         let mut candidates = candidates;
         if self.sort_by_phrase && !candidates.is_empty() {
             candidates = self.sort_by_phrase(candidates);
@@ -677,7 +765,10 @@ impl CbTs {
         if composition_char.is_empty() {
             return String::new();
         }
-        if self.ime_dir_name == "chedayi" && self.dayisymbolsmode && *composition_char == self.dayi_symbol_char {
+        if self.ime_dir_name == "chedayi"
+            && self.dayisymbolsmode
+            && *composition_char == self.dayi_symbol_char
+        {
             return self.dayi_symbol_string.clone();
         }
         let mut text = String::new();
@@ -711,12 +802,17 @@ impl CbTs {
 
     // CB:3401 shouldKeepNoCandidateMessageInCandidateWindow
     pub fn should_keep_no_candidate_message_in_candidate_window(&self) -> bool {
-        matches!(self.ime_dir_name.as_str(), "chedayi" | "checj" | "cheliu") && !self.is_composition_char_prefix()
+        matches!(self.ime_dir_name.as_str(), "chedayi" | "checj" | "cheliu")
+            && !self.is_composition_char_prefix()
     }
 
     // CB:3404 shouldRestartNoCandidateComposition: a root key after a code
     // that is no prefix starts a new composition
-    pub fn should_restart_no_candidate_composition(&self, char_str_low: &str, key_event: &KeyEvent) -> bool {
+    pub fn should_restart_no_candidate_composition(
+        &self,
+        char_str_low: &str,
+        key_event: &KeyEvent,
+    ) -> bool {
         if !matches!(self.ime_dir_name.as_str(), "chedayi" | "checj" | "cheliu") {
             return false;
         }
@@ -724,7 +820,10 @@ impl CbTs {
             return false;
         }
         let wildcard_char = &self.sel_wildcard_char;
-        if self.support_wildcard && !wildcard_char.is_empty() && self.composition_char.contains(wildcard_char.as_str()) {
+        if self.support_wildcard
+            && !wildcard_char.is_empty()
+            && self.composition_char.contains(wildcard_char.as_str())
+        {
             return false;
         }
         if self.is_composition_char_prefix() {
@@ -740,7 +839,10 @@ impl CbTs {
         {
             return false;
         }
-        if key_event.is_key_down(VK_CONTROL) || key_event.is_key_down(VK_MENU) || key_event.is_key_down(VK_SHIFT) {
+        if key_event.is_key_down(VK_CONTROL)
+            || key_event.is_key_down(VK_MENU)
+            || key_event.is_key_down(VK_SHIFT)
+        {
             return false;
         }
         match &self.cin {
@@ -751,10 +853,16 @@ impl CbTs {
 
     // CB:3427 setNoCandidateMessageInCandidateWindow(confirmed=False)
     pub fn set_no_candidate_message_in_candidate_window(&mut self, confirmed: bool) {
-        self.ts.current_reply.insert("candidateMessage".into(), json!("查無組字"));
-        self.ts.current_reply.insert("candidatePageInfo".into(), json!(""));
+        self.ts
+            .current_reply
+            .insert("candidateMessage".into(), json!("查無組字"));
+        self.ts
+            .current_reply
+            .insert("candidatePageInfo".into(), json!(""));
         if !confirmed && self.cfg.candidate_message_behavior == "progressive" {
-            self.ts.current_reply.insert("candidateMessageStyle".into(), json!("dot"));
+            self.ts
+                .current_reply
+                .insert("candidateMessageStyle".into(), json!("dot"));
         } else {
             self.ts.current_reply.remove("candidateMessageStyle");
         }
@@ -766,23 +874,41 @@ impl CbTs {
     pub fn is_shift_side(&self, key_event: &KeyEvent, side_vk: u32) -> bool {
         let scan_code = key_event.scan_code;
         if scan_code == LEFT_SHIFT_SCAN_CODE || scan_code == RIGHT_SHIFT_SCAN_CODE {
-            return scan_code == if side_vk == VK_LSHIFT { LEFT_SHIFT_SCAN_CODE } else { RIGHT_SHIFT_SCAN_CODE };
+            return scan_code
+                == if side_vk == VK_LSHIFT {
+                    LEFT_SHIFT_SCAN_CODE
+                } else {
+                    RIGHT_SHIFT_SCAN_CODE
+                };
         }
         self.is_pressed(side_vk)
     }
 
     // CB:3460 setCompositionBufferString
-    pub fn set_composition_buffer_string(&mut self, composition_string: &str, remove_string_length: i64) {
+    pub fn set_composition_buffer_string(
+        &mut self,
+        composition_string: &str,
+        remove_string_length: i64,
+    ) {
         self.buffer_insert_string(composition_string, remove_string_length);
     }
 
     // CB:3463 setCompositionBufferChar
-    pub fn set_composition_buffer_char(&mut self, composition_type: &str, composition_char: &str, composition_cursor: i64) {
+    pub fn set_composition_buffer_char(
+        &mut self,
+        composition_type: &str,
+        composition_char: &str,
+        composition_cursor: i64,
+    ) {
         self.buffer_record_char(composition_type, composition_char, composition_cursor);
     }
 
     // CB:3466 removeCompositionBufferString
-    pub fn remove_composition_buffer_string(&mut self, remove_string_length: i64, remove_before: bool) {
+    pub fn remove_composition_buffer_string(
+        &mut self,
+        remove_string_length: i64,
+        remove_before: bool,
+    ) {
         self.buffer_remove_string(remove_string_length, remove_before);
     }
 
@@ -818,7 +944,10 @@ impl CbTs {
             } else if !self.client.is_ui_less {
                 self.is_show_message = true;
                 self.show_message_on_key_up = true;
-                if rcin_table.file_not_exist.unwrap_or(self.r_cin_file_not_exist) {
+                if rcin_table
+                    .file_not_exist
+                    .unwrap_or(self.r_cin_file_not_exist)
+                {
                     self.on_key_up_message = "反查字根碼表檔案不存在！".into();
                 } else {
                     self.on_key_up_message = "反查字根碼表尚在載入中！".into();
@@ -850,7 +979,8 @@ impl CbTs {
                     remove_string_length = self.calc_remove_string_length()?;
                 }
             } else {
-                let before = self.composition_buffer_cursor >= py_len(&self.composition_buffer_string);
+                let before =
+                    self.composition_buffer_cursor >= py_len(&self.composition_buffer_string);
                 self.remove_composition_buffer_string(1, before);
             }
             self.set_composition_buffer_string(commit_str, remove_string_length);
@@ -895,7 +1025,11 @@ impl CbTs {
         }
 
         self.composition_buffer_type = "fsymbols".into();
-        if self.composition_buffer_mode && self.direct_show_cand && self.direct_out_f_symbols && self.fullsymbolsmode {
+        if self.composition_buffer_mode
+            && self.direct_show_cand
+            && self.direct_out_f_symbols
+            && self.fullsymbolsmode
+        {
             let t = self.composition_buffer_type.clone();
             let cc = self.composition_char.clone();
             let cursor = self.composition_buffer_cursor;
@@ -909,7 +1043,10 @@ impl CbTs {
         }
 
         self.composition_char = char_str.to_string();
-        let full_shape_symbols_list = self.fsymbols()?.get_char_def(&self.composition_char).to_vec();
+        let full_shape_symbols_list = self
+            .fsymbols()?
+            .get_char_def(&self.composition_char)
+            .to_vec();
 
         if self.composition_buffer_mode {
             let first = pyutil::py_list_get(&full_shape_symbols_list, 0)?;
@@ -948,7 +1085,8 @@ impl CbTs {
                 let key = py_slice(&self.composition_char, Some(1), None);
                 let msymbols = self.msymbols()?;
                 if msymbols.is_in_char_def(&key) {
-                    remove_string_length = py_len(&pyutil::py_list_get(msymbols.get_char_def(&key)?, 0)?);
+                    remove_string_length =
+                        py_len(&pyutil::py_list_get(msymbols.get_char_def(&key)?, 0)?);
                 }
             } else {
                 for c in self.composition_char.chars() {
@@ -972,14 +1110,19 @@ impl CbTs {
         let bracket_str = py_char_at(&buf, cursor - 2)? + &py_char_at(&buf, cursor - 1)?;
         if self.bracket_symbol_list.contains(&bracket_str) && !self.composition_char.is_empty() {
             let mut str_length = py_len(&bracket_str);
-            let comp_char = if self.composition_buffer_type == "msymbols" && py_char_at(&self.composition_char, 0)? == "`" {
+            let comp_char = if self.composition_buffer_type == "msymbols"
+                && py_char_at(&self.composition_char, 0)? == "`"
+            {
                 py_slice(&self.composition_char, Some(1), None)
             } else {
                 self.composition_char.clone()
             };
             let in_cin = {
                 let cin = self.cin()?;
-                cin.is_in_char_def(&self.composition_char) && cin.get_char_def(&self.composition_char).contains(&bracket_str)
+                cin.is_in_char_def(&self.composition_char)
+                    && cin
+                        .get_char_def(&self.composition_char)
+                        .contains(&bracket_str)
             };
             // `or` short-circuits: msymbols is only looked at when cin fails
             let in_msymbols = !in_cin && {
@@ -1012,7 +1155,9 @@ impl CbTs {
             self.composition_buffer_cursor -= 1;
             self.set_composition_cursor(self.composition_buffer_cursor);
             self.reset_composition();
-        } else if self.bracket_symbol_list.contains(&bracket_str) && self.composition_buffer_type == "fsymbols" {
+        } else if self.bracket_symbol_list.contains(&bracket_str)
+            && self.composition_buffer_type == "fsymbols"
+        {
             self.composition_buffer_cursor -= 1;
             self.set_composition_cursor(self.composition_buffer_cursor);
             self.reset_composition();

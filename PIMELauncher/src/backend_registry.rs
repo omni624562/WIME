@@ -200,7 +200,8 @@ mod tests {
         let dir = tempdir().unwrap();
         let pime_root = dir.path();
         fs::copy(
-            repo.join("installer").join("backends-dayi-chewing-checj.json"),
+            repo.join("installer")
+                .join("backends-dayi-chewing-checj.json"),
             pime_root.join("backends.json"),
         )
         .unwrap();
@@ -208,7 +209,10 @@ mod tests {
             let target = pime_root.join("cinbase_rs").join("input_methods").join(ime);
             fs::create_dir_all(&target).unwrap();
             fs::copy(
-                repo.join("cinbase-rs").join("input_methods").join(ime).join("ime.json"),
+                repo.join("cinbase-rs")
+                    .join("input_methods")
+                    .join(ime)
+                    .join("ime.json"),
                 target.join("ime.json"),
             )
             .unwrap();
@@ -225,7 +229,12 @@ mod tests {
             "{F828D2DC-81BE-466E-9CFE-24BB03172693}", // 酷倉
             "{F80736AA-28DB-423A-92C9-5540F501C939}", // 新酷音
         ] {
-            assert_eq!(registry.resolve_guid(guid), Some(&"cinbase_rs".to_string()), "{}", guid);
+            assert_eq!(
+                registry.resolve_guid(guid),
+                Some(&"cinbase_rs".to_string()),
+                "{}",
+                guid
+            );
         }
         assert_eq!(registry.guid_to_backend.len(), 3);
     }

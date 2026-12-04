@@ -36,10 +36,13 @@ fn main() {
             eprintln!("ERROR: malformed request: {}", line);
             continue;
         };
-        let result = panic::catch_unwind(AssertUnwindSafe(|| handle_line(&mut clients, client_id, msg_text)));
+        let result = panic::catch_unwind(AssertUnwindSafe(|| {
+            handle_line(&mut clients, client_id, msg_text)
+        }));
         let reply_text = match result {
             Ok(Ok(None)) => continue,
-            Ok(Ok(Some(reply))) => serde_json::to_string(&Value::Object(reply)).unwrap_or_else(|_| "{\"success\":false}".into()),
+            Ok(Ok(Some(reply))) => serde_json::to_string(&Value::Object(reply))
+                .unwrap_or_else(|_| "{\"success\":false}".into()),
             Ok(Err(e)) => {
                 eprintln!("ERROR: {} {}", e, line);
                 "{\"success\":false}".into()
