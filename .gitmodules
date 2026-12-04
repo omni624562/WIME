@@ -1,6 +1,3 @@
-[submodule "python/input_methods/rime/brise"]
-	path = python/input_methods/rime/brise
-	url = https://github.com/rime/brise.git
 [submodule "libIME2"]
 	path = libIME2
 	url = https://github.com/omni624562/libIME2.git
