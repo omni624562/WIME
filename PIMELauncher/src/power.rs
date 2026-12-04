@@ -39,6 +39,6 @@ pub fn disable_throttling_for_this_process() {
 /// For a child process just spawned (its handle is kept open by tokio).
 pub fn disable_throttling_for_child(child: &tokio::process::Child) {
     if let Some(handle) = child.raw_handle() {
-        disable_throttling(HANDLE(handle as *mut std::ffi::c_void));
+        disable_throttling(HANDLE(handle));
     }
 }

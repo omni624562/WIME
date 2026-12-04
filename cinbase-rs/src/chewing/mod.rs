@@ -1112,9 +1112,7 @@ impl Service for ChewingService {
                 }
             } else if ev.is_key_down(VK_CONTROL) && py_isdigit(ch) {
                 self.ctx().handle_ctrl_num(char_code);
-            } else if ev.is_key_toggled(VK_NUMLOCK)
-                && key_code >= VK_NUMPAD0
-                && key_code <= VK_DIVIDE
+            } else if ev.is_key_toggled(VK_NUMLOCK) && (VK_NUMPAD0..=VK_DIVIDE).contains(&key_code)
             {
                 self.ctx().handle_numlock(char_code);
             } else {

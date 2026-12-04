@@ -591,7 +591,7 @@ impl CbTs {
         };
         if cur != Some(sel_cin_type) && !loading && !table_load_recently_failed(last_failure) {
             // the first load is synchronous (try: ... except Exception: pass)
-            let _ = st.load_cin_table();
+            st.load_cin_table();
         } else if !loading {
             st.cin = st.tables.cin.borrow().cin.clone();
         }

@@ -325,8 +325,9 @@ impl BackendManager {
                 // Use a timeout to avoid blocking the backend output indefinitely if a client is slow.
                 // We give the client 500ms to clear some space in their buffer.
                 // Note: We don't add a newline here anymore; the client writer will handle it.
-                if let Err(_) =
-                    tokio::time::timeout(Duration::from_millis(500), tx.send(payload)).await
+                if tokio::time::timeout(Duration::from_millis(500), tx.send(payload))
+                    .await
+                    .is_err()
                 {
                     warn!("Client {} buffer full for 500ms. Force disconnecting to prevent backend stall.", client_id);
                     let mut state = self.state.lock().await;
@@ -374,7 +375,7 @@ impl BackendManager {
 
                     // LinesCodec expects data without the newline, it will add it for us.
                     let write_res = tokio::time::timeout(Duration::from_secs(5), stdin_writer.send(data)).await;
-                    if let Err(_) = write_res {
+                    if write_res.is_err() {
                         error!("Timeout writing to backend {}. Forcing restart.", backend_name);
                         let _ = child_process.kill().await;
                         break;
