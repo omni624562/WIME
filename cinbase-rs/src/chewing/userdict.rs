@@ -28,7 +28,17 @@ pub const CHANGE_STAMP_NAME: &str = "chewing-userphrase.stamp";
 
 /// UD:52 USER_PHRASE_V1_COLUMNS
 fn user_phrase_v1_columns() -> Vec<String> {
-    let mut cols: Vec<String> = ["time", "user_freq", "max_freq", "orig_freq", "length", "phrase"].iter().map(|s| s.to_string()).collect();
+    let mut cols: Vec<String> = [
+        "time",
+        "user_freq",
+        "max_freq",
+        "orig_freq",
+        "length",
+        "phrase",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect();
     cols.extend((0..11).map(|i| format!("phone_{}", i)));
     cols
 }
@@ -50,7 +60,12 @@ fn sql_err(e: rusqlite::Error) -> String {
 
 /// sqlite3.connect(path): read-write, created when missing
 fn connect(path: &Path) -> rusqlite::Result<Connection> {
-    Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE | OpenFlags::SQLITE_OPEN_URI)
+    Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_URI,
+    )
 }
 
 /// UD:83 _copySqlite: a consistent snapshot through the backup API
@@ -77,7 +92,9 @@ fn copy_sqlite(src: &Path, dst: &Path) -> rusqlite::Result<()> {
 
 fn table_names(conn: &Connection) -> rusqlite::Result<Vec<String>> {
     let mut stmt = conn.prepare("SELECT name FROM sqlite_master WHERE type='table'")?;
-    let names = stmt.query_map([], |row| row.get::<_, String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
+    let names = stmt
+        .query_map([], |row| row.get::<_, String>(0))?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
     Ok(names)
 }
 
@@ -85,33 +102,48 @@ fn table_names(conn: &Connection) -> rusqlite::Result<Vec<String>> {
 pub fn check_sqlite_user_db(path: &Path) -> Result<i64, DictError> {
     let invalid = |e: rusqlite::Error| format!("not a valid SQLite database: {}", e);
     let conn = connect(path).map_err(invalid)?;
-    let integrity: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0)).map_err(invalid)?;
+    let integrity: String = conn
+        .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+        .map_err(invalid)?;
     if integrity != "ok" {
         return Err("integrity check failed".into());
     }
     let tables = table_names(&conn).map_err(invalid)?;
     if tables.iter().any(|t| t == "dictionary_v1") {
-        return conn.query_row("SELECT count(*) FROM dictionary_v1", [], |r| r.get(0)).map_err(invalid);
+        return conn
+            .query_row("SELECT count(*) FROM dictionary_v1", [], |r| r.get(0))
+            .map_err(invalid);
     }
     if !(tables.iter().any(|t| t == "userphrase_v1") && tables.iter().any(|t| t == "config_v1")) {
         return Err("not a libchewing user phrase database".into());
     }
     let columns: Vec<String> = {
-        let mut stmt = conn.prepare("PRAGMA table_info(userphrase_v1)").map_err(invalid)?;
-        let cols = stmt.query_map([], |r| r.get::<_, String>(1)).map_err(invalid)?.collect::<rusqlite::Result<Vec<_>>>().map_err(invalid)?;
+        let mut stmt = conn
+            .prepare("PRAGMA table_info(userphrase_v1)")
+            .map_err(invalid)?;
+        let cols = stmt
+            .query_map([], |r| r.get::<_, String>(1))
+            .map_err(invalid)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(invalid)?;
         cols
     };
     if !user_phrase_v1_columns().iter().all(|c| columns.contains(c)) {
         return Err("unexpected userphrase_v1 columns".into());
     }
-    conn.query_row("SELECT count(*) FROM userphrase_v1", [], |r| r.get(0)).map_err(invalid)
+    conn.query_row("SELECT count(*) FROM userphrase_v1", [], |r| r.get(0))
+        .map_err(invalid)
 }
 
 /// UD:111 _dropInvalidPhrases: the number of phrases left
 fn drop_invalid_phrases(path: &Path) -> rusqlite::Result<i64> {
     let conn = connect(path)?;
     let tables = table_names(&conn)?;
-    let table = if tables.iter().any(|t| t == "dictionary_v1") { "dictionary_v1" } else { "userphrase_v1" };
+    let table = if tables.iter().any(|t| t == "dictionary_v1") {
+        "dictionary_v1"
+    } else {
+        "userphrase_v1"
+    };
     let mut bad: Vec<Vec<u8>> = Vec::new();
     {
         let mut stmt = conn.prepare(&format!("SELECT CAST(phrase AS BLOB) FROM {}", table))?;
@@ -138,24 +170,41 @@ fn drop_invalid_phrases(path: &Path) -> rusqlite::Result<i64> {
 /// UD:129 countPhrases: open dat_path with libchewing and count its phrases
 pub fn count_phrases(dat_path: &Path, syspath: &str) -> Result<usize, DictError> {
     let abs = std::path::absolute(dat_path).unwrap_or_else(|_| dat_path.to_path_buf());
-    let userdir = abs.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let userdir = abs
+        .parent()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let mut ctx = ChewingContext::new(syspath, &dat_path.to_string_lossy(), Some(&userdir), true)?;
     Ok(ctx.user_phrases().len())
 }
 
 /// UD:142 convertSqlite: work_dir\chewing.dat converted from sqlite_path
-pub fn convert_sqlite(sqlite_path: &Path, work_dir: &Path, syspath: &str) -> Result<PathBuf, DictError> {
+pub fn convert_sqlite(
+    sqlite_path: &Path,
+    work_dir: &Path,
+    syspath: &str,
+) -> Result<PathBuf, DictError> {
     let expected = check_sqlite_user_db(sqlite_path)?;
     let copy = work_dir.join(LEGACY_DB_NAME); // libchewing only knows this name
-    copy_sqlite(sqlite_path, &copy).map_err(|e| format!("cannot copy {}: {}", sqlite_path.display(), e))?;
+    copy_sqlite(sqlite_path, &copy)
+        .map_err(|e| format!("cannot copy {}: {}", sqlite_path.display(), e))?;
     let remaining = drop_invalid_phrases(&copy).map_err(sql_err)?;
     let dat = work_dir.join(USER_DICT_NAME);
     // no log callback (it makes the conversion quadratic); checked below instead
-    let ctx = ChewingContext::new(syspath, &dat.to_string_lossy(), Some(&work_dir.to_string_lossy()), false)?;
+    let ctx = ChewingContext::new(
+        syspath,
+        &dat.to_string_lossy(),
+        Some(&work_dir.to_string_lossy()),
+        false,
+    )?;
     drop(ctx); // writes the file
     let count = count_phrases(&dat, syspath)?;
     if remaining != 0 && count == 0 {
-        return Err(format!("converted {} but no phrase was imported ({} expected)", sqlite_path.display(), expected));
+        return Err(format!(
+            "converted {} but no phrase was imported ({} expected)",
+            sqlite_path.display(),
+            expected
+        ));
     }
     Ok(dat)
 }
@@ -165,10 +214,17 @@ fn make_work_dir(config_dir: &Path, prefix: &str) -> std::io::Result<PathBuf> {
     use std::sync::atomic::{AtomicU64, Ordering};
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     const CHARS: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789_";
-    let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0)
+    let seed = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0)
         ^ ((std::process::id() as u64) << 32);
     for _ in 0..100 {
-        let mut x = seed.wrapping_add(COUNTER.fetch_add(1, Ordering::Relaxed).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut x = seed.wrapping_add(
+            COUNTER
+                .fetch_add(1, Ordering::Relaxed)
+                .wrapping_mul(0x9E37_79B9_7F4A_7C15),
+        );
         let mut name = String::from(prefix);
         for _ in 0..8 {
             x ^= x << 13;
@@ -183,7 +239,10 @@ fn make_work_dir(config_dir: &Path, prefix: &str) -> std::io::Result<PathBuf> {
             Err(e) => return Err(e),
         }
     }
-    Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "No usable temporary directory name found"))
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "No usable temporary directory name found",
+    ))
 }
 
 /// os.rename(src, dst) on Windows: fails when dst exists
@@ -191,7 +250,10 @@ pub fn rename_no_replace(src: &Path, dst: &Path) -> std::io::Result<()> {
     use windows_sys::Win32::Storage::FileSystem::MoveFileExW;
     let w = |p: &Path| -> Vec<u16> {
         use std::os::windows::ffi::OsStrExt;
-        p.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
+        p.as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
     };
     let (s, d) = (w(src), w(dst));
     if unsafe { MoveFileExW(s.as_ptr(), d.as_ptr(), 0) } == 0 {
@@ -289,7 +351,10 @@ pub fn replace_file(src: &Path, dst: &Path) -> std::io::Result<()> {
     const ERROR_LOCK_VIOLATION: i32 = 33;
     let w = |p: &Path| -> Vec<u16> {
         use std::os::windows::ffi::OsStrExt;
-        p.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
+        p.as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect()
     };
     let (s, d) = (w(src), w(dst));
     let mut wait_ms = 20;
@@ -298,7 +363,10 @@ pub fn replace_file(src: &Path, dst: &Path) -> std::io::Result<()> {
             return Ok(());
         }
         let error = std::io::Error::last_os_error();
-        let transient = matches!(error.raw_os_error(), Some(ERROR_ACCESS_DENIED | ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION));
+        let transient = matches!(
+            error.raw_os_error(),
+            Some(ERROR_ACCESS_DENIED | ERROR_SHARING_VIOLATION | ERROR_LOCK_VIOLATION)
+        );
         if !transient || wait_ms > 320 {
             return Err(error);
         }
@@ -326,7 +394,11 @@ pub fn looks_like_trie_dictionary(data: &[u8]) -> bool {
         return false;
     }
     let length_byte = data[1];
-    let offset = if length_byte < 0x80 { 2 } else { 2 + (length_byte & 0x7F) as usize };
+    let offset = if length_byte < 0x80 {
+        2
+    } else {
+        2 + (length_byte & 0x7F) as usize
+    };
     data.get(offset..offset + 6) == Some(&b"\x0c\x04CHEW"[..])
 }
 
@@ -334,7 +406,11 @@ pub fn looks_like_trie_dictionary(data: &[u8]) -> bool {
 /// file (a chewing.dat, or an old chewing.sqlite3, converted). The old
 /// chewing.dat is copied to chewing.dat.bak first. Err: not a usable
 /// dictionary -- the current one is left alone. Ok: the number of phrases.
-pub fn import_user_dictionary(data: &[u8], config_dir: &Path, syspath: &str) -> Result<usize, DictError> {
+pub fn import_user_dictionary(
+    data: &[u8],
+    config_dir: &Path,
+    syspath: &str,
+) -> Result<usize, DictError> {
     fs::create_dir_all(config_dir).map_err(|e| e.to_string())?;
     let work_dir = make_work_dir(config_dir, "import_").map_err(|e| e.to_string())?;
     let result = (|| -> Result<usize, DictError> {
@@ -372,7 +448,8 @@ mod tests {
     use std::os::windows::fs::OpenOptionsExt;
 
     fn temp_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("wime-userdict-{}-{}", name, std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("wime-userdict-{}-{}", name, std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -385,7 +462,11 @@ mod tests {
         fs::write(&src, b"new").unwrap();
         fs::write(&dst, b"old").unwrap();
         // like a virus scanner: open without FILE_SHARE_DELETE for a moment
-        let held = fs::OpenOptions::new().read(true).share_mode(1).open(&dst).unwrap();
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&dst)
+            .unwrap();
         let holder = std::thread::spawn(move || {
             std::thread::sleep(std::time::Duration::from_millis(150));
             drop(held);

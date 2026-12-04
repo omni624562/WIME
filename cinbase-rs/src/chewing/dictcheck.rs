@@ -36,10 +36,14 @@ const EXIT_REFUSED: i32 = 2;
 /// The process that runs the check: wime-cinbase.exe next to this program
 /// (wime-config.exe lives in the same folder), or WIME_CINBASE_EXE.
 fn checker_exe() -> Option<PathBuf> {
-    let sibling = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("wime-cinbase.exe")));
-    sibling
-        .filter(|p| p.is_file())
-        .or_else(|| std::env::var_os("WIME_CINBASE_EXE").map(PathBuf::from).filter(|p| p.is_file()))
+    let sibling = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|dir| dir.join("wime-cinbase.exe")));
+    sibling.filter(|p| p.is_file()).or_else(|| {
+        std::env::var_os("WIME_CINBASE_EXE")
+            .map(PathBuf::from)
+            .filter(|p| p.is_file())
+    })
 }
 
 /// Ok unless reading `path` would crash or hang libchewing. Checked once per
@@ -48,20 +52,33 @@ fn checker_exe() -> Option<PathBuf> {
 /// Without wime-cinbase.exe (unit tests, the fuzz targets) nothing is checked.
 pub fn check_dictionary(path: &Path, syspath: &str) -> Result<(), DictError> {
     static CHECKED: Mutex<Option<HashMap<PathBuf, Result<(), DictError>>>> = Mutex::new(None);
-    let empty = std::fs::metadata(path).map(|m| m.len() == 0).unwrap_or(true);
+    let empty = std::fs::metadata(path)
+        .map(|m| m.len() == 0)
+        .unwrap_or(true);
     if empty {
         return Ok(()); // libchewing starts a new dictionary
     }
     let key = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    if let Some(result) = CHECKED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).get(&key) {
+    if let Some(result) = CHECKED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_with(HashMap::new)
+        .get(&key)
+    {
         return result.clone();
     }
-    let Some(exe) = checker_exe() else { return Ok(()) };
+    let Some(exe) = checker_exe() else {
+        return Ok(());
+    };
     let result = run_checker(&exe, &key, syspath);
     if let Err(e) = &result {
         eprintln!("chewing: {}", e);
     }
-    CHECKED.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(key, result.clone());
+    CHECKED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get_or_insert_with(HashMap::new)
+        .insert(key, result.clone());
     result
 }
 
@@ -80,7 +97,9 @@ fn run_checker(exe: &Path, path: &Path, syspath: &str) -> Result<(), DictError> 
         // cannot check (should not happen): read it as before
         .map_err(|e| eprintln!("chewing: cannot check {}: {}", path.display(), e))
         .ok();
-    let Some(child) = child.as_mut() else { return Ok(()) };
+    let Some(child) = child.as_mut() else {
+        return Ok(());
+    };
     let started = Instant::now();
     loop {
         match child.try_wait() {
@@ -94,11 +113,16 @@ fn run_checker(exe: &Path, path: &Path, syspath: &str) -> Result<(), DictError> 
                     )),
                 };
             }
-            Ok(None) if started.elapsed() < TIMEOUT => std::thread::sleep(Duration::from_millis(10)),
+            Ok(None) if started.elapsed() < TIMEOUT => {
+                std::thread::sleep(Duration::from_millis(10))
+            }
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(format!("{} is damaged: libchewing did not finish reading it", path.display()));
+                return Err(format!(
+                    "{} is damaged: libchewing did not finish reading it",
+                    path.display()
+                ));
             }
         }
     }
@@ -124,7 +148,9 @@ pub fn run_check(path: &Path, syspath: &str) -> i32 {
 fn simulate_failure(path: &Path) {
     use std::io::Read;
     let mut head = [0u8; 16];
-    let n = std::fs::File::open(path).and_then(|mut f| f.read(&mut head)).unwrap_or(0);
+    let n = std::fs::File::open(path)
+        .and_then(|mut f| f.read(&mut head))
+        .unwrap_or(0);
     match &head[..n] {
         b"WIME-TEST-CRASH\n" => std::process::abort(),
         b"WIME-TEST-HANG\n\n" => loop {
@@ -143,8 +169,9 @@ fn simulate_failure(path: &Path) {
 /// Puts this process in a job of its own that allows it `bytes` of memory.
 fn limit_own_memory(bytes: usize) {
     use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
     };
     use windows_sys::Win32::System::Threading::GetCurrentProcess;
     unsafe {
@@ -153,7 +180,8 @@ fn limit_own_memory(bytes: usize) {
             return;
         }
         let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
+        info.BasicLimitInformation.LimitFlags =
+            JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
         info.ProcessMemoryLimit = bytes;
         SetInformationJobObject(
             job,

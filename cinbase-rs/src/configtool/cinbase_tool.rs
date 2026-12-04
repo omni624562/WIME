@@ -19,14 +19,39 @@ use std::path::{Path, PathBuf};
 pub const COOKIE_ID: &str = "cinbase_config_token";
 
 /// CinBaseConfig.ignoreSaveList: never written to config.json by a POST
-const IGNORE_SAVE_LIST: &[&str] = &["ignoreSaveList", "curdir", "cinFileList", "selCinFile", "imeDirName", "_version", "_lastUpdateTime"];
+const IGNORE_SAVE_LIST: &[&str] = &[
+    "ignoreSaveList",
+    "curdir",
+    "cinFileList",
+    "selCinFile",
+    "imeDirName",
+    "_version",
+    "_lastUpdateTime",
+];
 
 /// load_cindata's CinDict: the tables of each IME, indexed by selCinType
 fn cin_files(ime: &str) -> Option<&'static [&'static str]> {
     Some(match ime {
-        "checj" => &["checj.json", "mscj3.json", "mscj3-ext.json", "cj-ext.json", "cnscj.json", "thcj.json", "newcj3.json", "cj5.json", "newcj.json", "scj6.json", "cj-fast.json"],
+        "checj" => &[
+            "checj.json",
+            "mscj3.json",
+            "mscj3-ext.json",
+            "cj-ext.json",
+            "cnscj.json",
+            "thcj.json",
+            "newcj3.json",
+            "cj5.json",
+            "newcj.json",
+            "scj6.json",
+            "cj-fast.json",
+        ],
         "chephonetic" => &["thphonetic.json", "CnsPhonetic.json", "bpmf.json"],
-        "chearray" => &["tharray.json", "array30.json", "ar30-big.json", "array40.json"],
+        "chearray" => &[
+            "tharray.json",
+            "array30.json",
+            "ar30-big.json",
+            "array40.json",
+        ],
         "chedayi" => &["thdayi.json", "dayi4.json", "dayi3.json"],
         "cheez" => &["ez.json", "ezsmall.json", "ezmid.json", "ezbig.json"],
         "chepinyin" => &["thpinyin.json", "pinyin.json", "roman.json"],
@@ -61,7 +86,9 @@ fn read_cincount(path: &Path) -> Result<Value, String> {
     let data = std::fs::read(path).map_err(|e| e.to_string())?;
     // open(..., encoding="UTF-8"): a BOM is not skipped (json.load then fails)
     let mut de = serde_json::Deserializer::from_slice(&data);
-    let value = (&mut de).deserialize_map(TopLevel).map_err(|e| e.to_string())?;
+    let value = (&mut de)
+        .deserialize_map(TopLevel)
+        .map_err(|e| e.to_string())?;
     de.end().map_err(|e| e.to_string())?;
     Ok(value)
 }
@@ -69,7 +96,8 @@ fn read_cincount(path: &Path) -> Result<Value, String> {
 /// open(path, "r", encoding="UTF-8").read(): strict UTF-8, universal newlines
 fn read_text(path: &Path) -> std::io::Result<String> {
     let raw = std::fs::read(path)?;
-    let text = String::from_utf8(raw).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    let text = String::from_utf8(raw)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     Ok(text.replace("\r\n", "\n").replace('\r', "\n"))
 }
 
@@ -88,7 +116,13 @@ impl CinbaseTool {
         let mut cfg = CinBaseConfig::new();
         cfg.ime_dir_name = ime.to_string();
         let config_dir = cfg.get_config_dir(); // created, like the Python module does on import
-        CinbaseTool { ime: ime.to_string(), cfg, assets, config_dir, cincount_cache: HashMap::new() }
+        CinbaseTool {
+            ime: ime.to_string(),
+            cfg,
+            assets,
+            config_dir,
+            cincount_cache: HashMap::new(),
+        }
     }
 
     /// ConfigHandler.load_config: reload and return the settings
@@ -101,21 +135,34 @@ impl CinbaseTool {
     fn load_rcin_available(&self) -> Value {
         let json_dir = self.assets.cinbase_json_dir();
         Value::Array(
-            RCIN_FILE_LIST.iter().enumerate().filter(|(_, name)| json_dir.join(name).exists()).map(|(i, _)| Value::from(i)).collect(),
+            RCIN_FILE_LIST
+                .iter()
+                .enumerate()
+                .filter(|(_, name)| json_dir.join(name).exists())
+                .map(|(i, _)| Value::from(i))
+                .collect(),
         )
     }
 
     /// ConfigHandler.load_cindata: the selected table's "cincount" (None when
     /// the IME has no table list or the table is missing / unreadable)
     fn load_cindata(&mut self) -> Value {
-        let Some(files) = cin_files(&self.ime) else { return Value::Null };
+        let Some(files) = cin_files(&self.ime) else {
+            return Value::Null;
+        };
         let sel = self.cfg.sel_cin_type;
-        let idx = if sel >= 0 && (sel as usize) < files.len() { sel as usize } else { 0 };
+        let idx = if sel >= 0 && (sel as usize) < files.len() {
+            sel as usize
+        } else {
+            0
+        };
         let datafile = self.assets.cinbase_json_dir().join(files[idx]);
         if !datafile.exists() {
             return Value::Null;
         }
-        let Some(t) = mtime(&datafile) else { return Value::Null };
+        let Some(t) = mtime(&datafile) else {
+            return Value::Null;
+        };
         if let Some((cached_mtime, cincount)) = self.cincount_cache.get(&datafile) {
             if *cached_mtime == t {
                 return cincount.clone();
@@ -140,7 +187,9 @@ impl CinbaseTool {
             Ok(text) => Ok(Value::String(text)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let default = self.assets.cinbase_data_dir().join(name);
-                read_text(&default).map(Value::String).map_err(|e| HttpError::Internal(format!("{}: {}", default.display(), e)))
+                read_text(&default)
+                    .map(Value::String)
+                    .map_err(|e| HttpError::Internal(format!("{}: {}", default.display(), e)))
             }
             Err(_) => Ok(Value::String(String::new())),
         }
@@ -182,7 +231,12 @@ impl CinbaseTool {
                     map.shift_remove(*key);
                 }
             }
-            save_text_file(&self.config_dir.join("config.json"), &pyjson::dumps_indent(&config, 4, true), true).map_err(Ok)?;
+            save_text_file(
+                &self.config_dir.join("config.json"),
+                &pyjson::dumps_indent(&config, 4, true),
+                true,
+            )
+            .map_err(Ok)?;
         }
         for (key, file) in [
             ("symbols", "symbols.dat"),
@@ -195,9 +249,16 @@ impl CinbaseTool {
         ] {
             match data.get(key) {
                 None | Some(Value::Null) => {}
-                Some(Value::String(text)) => save_text_file(&self.config_dir.join(file), text, true).map_err(Ok)?,
+                Some(Value::String(text)) => {
+                    save_text_file(&self.config_dir.join(file), text, true).map_err(Ok)?
+                }
                 // f.write(<not a str>): TypeError (the temporary file is removed)
-                Some(_) => return Err(Err(format!("TypeError: write() argument must be str ({})", key))),
+                Some(_) => {
+                    return Err(Err(format!(
+                        "TypeError: write() argument must be str ({})",
+                        key
+                    )))
+                }
             }
         }
         Ok(())
@@ -206,7 +267,9 @@ impl CinbaseTool {
     fn post_config(&mut self, request: &Request) -> HandlerResult {
         let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
         let Value::Object(data) = data else {
-            return Err(HttpError::Internal("AttributeError: the request is not a JSON object".into()));
+            return Err(HttpError::Internal(
+                "AttributeError: the request is not a JSON object".into(),
+            ));
         };
         match self.save_all(&data) {
             Ok(()) => {}
@@ -244,24 +307,42 @@ impl Tool for CinbaseTool {
                 |path| {
                     let rest = path.strip_prefix('/')?;
                     let html = rest.ends_with(".html") && !rest.contains('\n');
-                    let js = rest.chars().count() == 9 && rest.starts_with("config") && rest.ends_with("js") && !rest.contains('\n');
+                    let js = rest.chars().count() == 9
+                        && rest.starts_with("config")
+                        && rest.ends_with("js")
+                        && !rest.contains('\n');
                     (html || js).then(|| vec![rest.to_string()])
                 },
                 Target::Static(a.ime_config_dir(&self.ime)),
             ),
             Route::suffix(r"/(.*\.htm)", ".htm", Target::Static(a.cinbase_pages_dir())),
-            Route::dirs(r"/((css|fonts|images|js)/.*)", &["css", "fonts", "images", "js"], Target::Static(a.cinbase_pages_dir())),
+            Route::dirs(
+                r"/((css|fonts|images|js)/.*)",
+                &["css", "fonts", "images", "js"],
+                Target::Static(a.cinbase_pages_dir()),
+            ),
             Route::custom(
                 r"/(data/.*\.json)",
                 |path| {
                     let rest = path.strip_prefix('/')?;
-                    (rest.starts_with("data/") && rest.len() >= "data/.json".len() && rest.ends_with(".json") && !rest.contains('\n'))
-                        .then(|| vec![rest.to_string()])
+                    (rest.starts_with("data/")
+                        && rest.len() >= "data/.json".len()
+                        && rest.ends_with(".json")
+                        && !rest.contains('\n'))
+                    .then(|| vec![rest.to_string()])
                 },
                 Target::Static(a.cinbase_dir()),
             ),
-            Route::exact_dot(r"/(icon.ico)", "icon.ico", Target::Static(a.ime_dir(&self.ime))),
-            Route::exact_dot(r"/(version.txt)", "version.txt", Target::Static(a.version_dir())),
+            Route::exact_dot(
+                r"/(icon.ico)",
+                "icon.ico",
+                Target::Static(a.ime_dir(&self.ime)),
+            ),
+            Route::exact_dot(
+                r"/(version.txt)",
+                "version.txt",
+                Target::Static(a.version_dir()),
+            ),
             Route::exact("/config", Target::Api("config")),
         ]
     }
@@ -285,7 +366,10 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("t.json");
         std::fs::write(&path, br#"{"chardefs": {"a": ["x"], "cincount": 5}, "cincount": {"cjk": 1, "big5": 2.5}, "x": [1]}"#).unwrap();
-        assert_eq!(read_cincount(&path).unwrap(), serde_json::json!({"cjk": 1, "big5": 2.5}));
+        assert_eq!(
+            read_cincount(&path).unwrap(),
+            serde_json::json!({"cjk": 1, "big5": 2.5})
+        );
         std::fs::write(&path, b"[1]").unwrap();
         assert!(read_cincount(&path).is_err());
         std::fs::write(&path, b"\xEF\xBB\xBF{}").unwrap();

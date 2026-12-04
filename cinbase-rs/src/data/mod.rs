@@ -26,8 +26,8 @@ mod tests;
 // re-exports for the text service (not wired up yet)
 #[allow(unused_imports)]
 pub use self::{
-    dsymbols::DSymbols, emoji::Emoji, extendtable::ExtendTable, flangs::FLangs, fsymbols::FSymbols, msymbols::MSymbols,
-    phrase::Phrase, swkb::Swkb, symbols::Symbols, userphrase::UserPhrase,
+    dsymbols::DSymbols, emoji::Emoji, extendtable::ExtendTable, flangs::FLangs, fsymbols::FSymbols,
+    msymbols::MSymbols, phrase::Phrase, swkb::Swkb, symbols::Symbols, userphrase::UserPhrase,
 };
 
 use indexmap::IndexMap;
@@ -112,7 +112,9 @@ pub fn read_utf8_text(path: &Path) -> Result<String, String> {
 
 /// config.findFile(dirs, name): the first dirs[i]/name that exists.
 pub fn find_file<P: AsRef<Path>>(dirs: &[P], name: &str) -> Option<PathBuf> {
-    dirs.iter().map(|d| d.as_ref().join(name)).find(|p| p.exists())
+    dirs.iter()
+        .map(|d| d.as_ref().join(name))
+        .find(|p| p.exists())
 }
 
 /// CinBase.loadDataFile: parse dirs[i]/name for the first existing file that
@@ -153,7 +155,10 @@ pub(crate) fn dict_update_items(value: Value) -> Result<Vec<(Option<String>, Val
             if s.is_empty() {
                 Ok(Vec::new())
             } else {
-                Err("ValueError: dictionary update sequence element #0 has length 1; 2 is required".into())
+                Err(
+                    "ValueError: dictionary update sequence element #0 has length 1; 2 is required"
+                        .into(),
+                )
             }
         }
         Value::Array(items) => {
@@ -177,7 +182,12 @@ pub(crate) fn dict_update_items(value: Value) -> Result<Vec<(Option<String>, Val
                         let b = it.next().unwrap().0;
                         (Value::String(a), Value::String(b))
                     }
-                    _ => return Err(format!("dictionary update sequence element #{} is not a 2-item sequence", i)),
+                    _ => {
+                        return Err(format!(
+                            "dictionary update sequence element #{} is not a 2-item sequence",
+                            i
+                        ))
+                    }
                 };
                 let name = match k {
                     Value::String(s) => Some(s),
@@ -247,18 +257,43 @@ pub fn mbcs_decode_replace(raw: &[u8]) -> String {
     const MB_ERR_INVALID_CHARS: u32 = 0x8;
     #[link(name = "kernel32")]
     extern "system" {
-        fn MultiByteToWideChar(cp: u32, flags: u32, src: *const u8, srclen: i32, dst: *mut u16, dstlen: i32) -> i32;
+        fn MultiByteToWideChar(
+            cp: u32,
+            flags: u32,
+            src: *const u8,
+            srclen: i32,
+            dst: *mut u16,
+            dstlen: i32,
+        ) -> i32;
     }
     fn convert(bytes: &[u8]) -> Option<Vec<u16>> {
         if bytes.is_empty() {
             return Some(Vec::new());
         }
-        let n = unsafe { MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, bytes.as_ptr(), bytes.len() as i32, std::ptr::null_mut(), 0) };
+        let n = unsafe {
+            MultiByteToWideChar(
+                CP_ACP,
+                MB_ERR_INVALID_CHARS,
+                bytes.as_ptr(),
+                bytes.len() as i32,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
         if n <= 0 {
             return None;
         }
         let mut buf = vec![0u16; n as usize];
-        let m = unsafe { MultiByteToWideChar(CP_ACP, MB_ERR_INVALID_CHARS, bytes.as_ptr(), bytes.len() as i32, buf.as_mut_ptr(), n) };
+        let m = unsafe {
+            MultiByteToWideChar(
+                CP_ACP,
+                MB_ERR_INVALID_CHARS,
+                bytes.as_ptr(),
+                bytes.len() as i32,
+                buf.as_mut_ptr(),
+                n,
+            )
+        };
         if m <= 0 {
             return None;
         }

@@ -32,7 +32,10 @@ pub fn mul_div(value: i64, numerator: i64, denominator: i64) -> i64 {
 }
 
 fn test_measure() -> bool {
-    env::test_mode() && std::env::var("WIME_TEST_GDI").map(|v| v != "1").unwrap_or(true)
+    env::test_mode()
+        && std::env::var("WIME_TEST_GDI")
+            .map(|v| v != "1")
+            .unwrap_or(true)
 }
 
 /// CL:50 systemDpi(): the system DPI, asked with a system-aware thread context
@@ -40,7 +43,9 @@ pub fn system_dpi() -> i64 {
     if env::test_mode() {
         return 96;
     }
-    use windows_sys::Win32::UI::HiDpi::{GetDpiForSystem, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_SYSTEM_AWARE};
+    use windows_sys::Win32::UI::HiDpi::{
+        GetDpiForSystem, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_SYSTEM_AWARE,
+    };
     unsafe {
         let old = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_SYSTEM_AWARE);
         let dpi = GetDpiForSystem();
@@ -60,30 +65,58 @@ fn model_measure(font_size: i64, dpi: i64, texts: &[String]) -> HashMap<String, 
     let em = mul_div(font_size, dpi, 72);
     texts
         .iter()
-        .map(|t| (t.clone(), t.chars().map(|c| if c as u32 >= 0x1100 { em } else { floor_div(em, 2) }).sum()))
+        .map(|t| {
+            (
+                t.clone(),
+                t.chars()
+                    .map(|c| {
+                        if c as u32 >= 0x1100 {
+                            em
+                        } else {
+                            floor_div(em, 2)
+                        }
+                    })
+                    .sum(),
+            )
+        })
         .collect()
 }
 
 /// CL:85 measureTexts(): {text: width px}; None on failure
-pub fn measure_texts(font_name: &str, font_size: i64, dpi: i64, texts: &[String]) -> Option<HashMap<String, i64>> {
+pub fn measure_texts(
+    font_name: &str,
+    font_size: i64,
+    dpi: i64,
+    texts: &[String],
+) -> Option<HashMap<String, i64>> {
     if test_measure() {
         return Some(model_measure(font_size, dpi, texts));
     }
     use windows_sys::Win32::Foundation::SIZE;
     use windows_sys::Win32::Graphics::Gdi::{
-        CreateFontIndirectW, DeleteObject, GetDC, GetObjectW, GetStockObject, GetTextExtentPoint32W, ReleaseDC, SelectObject,
-        LOGFONTW,
+        CreateFontIndirectW, DeleteObject, GetDC, GetObjectW, GetStockObject,
+        GetTextExtentPoint32W, ReleaseDC, SelectObject, LOGFONTW,
     };
     unsafe {
         let mut lf: LOGFONTW = std::mem::zeroed();
-        if GetObjectW(GetStockObject(DEFAULT_GUI_FONT), std::mem::size_of::<LOGFONTW>() as i32, &mut lf as *mut _ as *mut _) == 0 {
+        if GetObjectW(
+            GetStockObject(DEFAULT_GUI_FONT),
+            std::mem::size_of::<LOGFONTW>() as i32,
+            &mut lf as *mut _ as *mut _,
+        ) == 0
+        {
             return None;
         }
         lf.lfHeight = -(mul_div(font_size, dpi, 72) as i32);
         lf.lfWeight = FW_NORMAL;
         // lf.lfFaceName = fontName[:31] (ctypes pads the rest with NULs)
         lf.lfFaceName = [0; 32];
-        let face: Vec<u16> = font_name.chars().take(31).collect::<String>().encode_utf16().collect();
+        let face: Vec<u16> = font_name
+            .chars()
+            .take(31)
+            .collect::<String>()
+            .encode_utf16()
+            .collect();
         for (i, u) in face.iter().take(31).enumerate() {
             lf.lfFaceName[i] = *u;
         }
@@ -133,7 +166,11 @@ fn key_min_width(key_style: &str, text_margin: i64) -> i64 {
 
 /// CL:125 _extraItemWidth
 fn extra_item_width(key_style: &str, text_margin: i64) -> i64 {
-    let text_gap = if key_style == "keycap" { 1 } else { floor_div(text_margin, 2).max(3) };
+    let text_gap = if key_style == "keycap" {
+        1
+    } else {
+        floor_div(text_margin, 2).max(3)
+    };
     text_margin * 2 + text_gap + floor_div(text_margin, 2).max(2)
 }
 
@@ -157,7 +194,9 @@ pub fn candidate_columns(
     }
     let dpi = system_dpi();
     let sel: Vec<char> = sel_keys.chars().collect();
-    let keys: Vec<String> = (0..candidates.len().min(sel.len())).map(|i| sel[i].to_string()).collect();
+    let keys: Vec<String> = (0..candidates.len().min(sel.len()))
+        .map(|i| sel[i].to_string())
+        .collect();
     let mut texts = keys.clone();
     texts.extend(candidates.iter().cloned());
     let Some(widths) = measure_texts(font_name, font_size, dpi, &texts) else {
@@ -167,14 +206,21 @@ pub fn candidate_columns(
     let margin = scale(content_margin);
     let text_margin = scale(text_margin);
     let col_spacing = (text_margin + 2).max(6);
-    let key_width = keys.iter().map(|k| widths[k]).chain(std::iter::once(key_min_width(key_style, text_margin))).max().unwrap_or(0);
+    let key_width = keys
+        .iter()
+        .map(|k| widths[k])
+        .chain(std::iter::once(key_min_width(key_style, text_margin)))
+        .max()
+        .unwrap_or(0);
     let text_width = candidates.iter().map(|t| widths[t]).max().unwrap_or(0);
     let stride = key_width + text_width + extra_item_width(key_style, text_margin);
     let content_limit = (scale(max_width) - margin * 2).max(1);
     if stride + col_spacing == 0 {
         return Err("ZeroDivisionError: integer division or modulo by zero".into());
     }
-    Ok(floor_div(content_limit + col_spacing, stride + col_spacing).min(per_row).max(1))
+    Ok(floor_div(content_limit + col_spacing, stride + col_spacing)
+        .min(per_row)
+        .max(1))
 }
 
 #[cfg(test)]

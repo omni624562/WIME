@@ -31,23 +31,51 @@ pub const TOGGLE_DEFS: &[(&str, &str)] = &[
     ("homophoneQuery", "同音字查詢"),
 ];
 
-const DEFAULT_TOGGLES: &[&str] =
-    &["fullShapeSymbols", "easySymbolsWithShift", "playSoundWhenNonCand", "showPhrase", "sortByPhrase", "supportWildcard", "imeReverseLookup", "homophoneQuery"];
+const DEFAULT_TOGGLES: &[&str] = &[
+    "fullShapeSymbols",
+    "easySymbolsWithShift",
+    "playSoundWhenNonCand",
+    "showPhrase",
+    "sortByPhrase",
+    "supportWildcard",
+    "imeReverseLookup",
+    "homophoneQuery",
+];
 
 pub fn main_menu_labels() -> Vec<String> {
-    MAIN_MENU.iter().map(|(_, label)| label.to_string()).collect()
+    MAIN_MENU
+        .iter()
+        .map(|(_, label)| label.to_string())
+        .collect()
 }
 
 /// mainMenuId(label): None for an unknown label
 pub fn main_menu_id(label: &str) -> Option<&'static str> {
-    MAIN_MENU.iter().find(|(_, l)| *l == label).map(|(id, _)| *id)
+    MAIN_MENU
+        .iter()
+        .find(|(_, l)| *l == label)
+        .map(|(id, _)| *id)
 }
 
 /// toggleAttrsFor(imeDirName)
 pub fn toggle_attrs_for(ime_dir_name: &str) -> Vec<String> {
     let list: Vec<&str> = match ime_dir_name {
-        "chephonetic" => vec!["fullShapeSymbols", "easySymbolsWithShift", "playSoundWhenNonCand", "showPhrase", "sortByPhrase", "imeReverseLookup", "homophoneQuery"],
-        "cheez" => vec!["playSoundWhenNonCand", "showPhrase", "sortByPhrase", "supportWildcard", "imeReverseLookup"],
+        "chephonetic" => vec![
+            "fullShapeSymbols",
+            "easySymbolsWithShift",
+            "playSoundWhenNonCand",
+            "showPhrase",
+            "sortByPhrase",
+            "imeReverseLookup",
+            "homophoneQuery",
+        ],
+        "cheez" => vec![
+            "playSoundWhenNonCand",
+            "showPhrase",
+            "sortByPhrase",
+            "supportWildcard",
+            "imeReverseLookup",
+        ],
         "chearray" | "chedayi" => TOGGLE_DEFS.iter().map(|(a, _)| *a).collect(),
         _ => DEFAULT_TOGGLES.to_vec(),
     };
@@ -55,13 +83,19 @@ pub fn toggle_attrs_for(ime_dir_name: &str) -> Vec<String> {
 }
 
 fn toggle_label(attr: &str) -> &'static str {
-    TOGGLE_DEFS.iter().find(|(a, _)| *a == attr).map(|(_, l)| *l).unwrap_or("")
+    TOGGLE_DEFS
+        .iter()
+        .find(|(a, _)| *a == attr)
+        .map(|(_, l)| *l)
+        .unwrap_or("")
 }
 
 /// toggleIndex(labels, itemName): compare the text after the ☑/☐ mark.
 pub fn toggle_index(labels: &[String], item_name: &str) -> Option<usize> {
     let name: String = item_name.chars().skip(2).collect();
-    labels.iter().position(|l| l.chars().skip(2).collect::<String>() == name)
+    labels
+        .iter()
+        .position(|l| l.chars().skip(2).collect::<String>() == name)
 }
 
 /// withBack(items): sub pages start with "↩ 返回".
@@ -108,7 +142,17 @@ impl CbTs {
         }
         let labels = attrs
             .iter()
-            .map(|attr| format!("{} {}", if self.toggle_value(attr) { "☑" } else { "☐" }, toggle_label(attr)))
+            .map(|attr| {
+                format!(
+                    "{} {}",
+                    if self.toggle_value(attr) {
+                        "☑"
+                    } else {
+                        "☐"
+                    },
+                    toggle_label(attr)
+                )
+            })
             .collect();
         (labels, attrs)
     }
@@ -130,7 +174,11 @@ impl CbTs {
 
     /// menu.headerText
     pub fn menu_header_text(&self) -> String {
-        let path = if self.menupathlist.is_empty() { "功能選單".to_string() } else { self.menupathlist.join(" › ") };
+        let path = if self.menupathlist.is_empty() {
+            "功能選單".to_string()
+        } else {
+            self.menupathlist.join(" › ")
+        };
         format!("選單 {}", path)
     }
 }

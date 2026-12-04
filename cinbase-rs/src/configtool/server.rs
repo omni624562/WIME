@@ -93,7 +93,10 @@ pub struct Request {
 impl Request {
     /// headers.get(name): the first header of that name
     pub fn header(&self, name: &str) -> Option<&str> {
-        self.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+        self.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
     }
 
     /// urllib.parse.parse_qs(query, keep_blank_values=True) as pairs
@@ -133,7 +136,13 @@ pub struct Response {
 
 impl Default for Response {
     fn default() -> Self {
-        Response { status: 200, reason: None, headers: Vec::new(), cookies: Vec::new(), body: Vec::new() }
+        Response {
+            status: 200,
+            reason: None,
+            headers: Vec::new(),
+            cookies: Vec::new(),
+            body: Vec::new(),
+        }
     }
 }
 
@@ -169,7 +178,10 @@ impl Response {
 
     fn set_cookie(&mut self, name: &str, value: &str) {
         // HttpOnly: the pages never read it; SameSite=Strict: no cross-site requests carry it (CSRF)
-        self.cookies.push(format!("{}={}; Path=/; HttpOnly; SameSite=Strict", name, value));
+        self.cookies.push(format!(
+            "{}={}; Path=/; HttpOnly; SameSite=Strict",
+            name, value
+        ));
     }
 }
 
@@ -208,16 +220,21 @@ pub enum Target {
 
 /// A route: a matcher standing for the Python regular expression (fullmatch on
 /// the path; Some(groups) when it matches) and its target.
+pub type RouteMatcher = Box<dyn Fn(&str) -> Option<Vec<String>> + Send + Sync>;
+
 pub struct Route {
     pub pattern: &'static str,
-    pub matcher: Box<dyn Fn(&str) -> Option<Vec<String>> + Send + Sync>,
+    pub matcher: RouteMatcher,
     pub target: Target,
 }
 
 /// `.` of a regular expression: any character but a newline
 fn regex_dot_eq(pattern: &str, text: &str) -> bool {
     let (p, t): (Vec<char>, Vec<char>) = (pattern.chars().collect(), text.chars().collect());
-    p.len() == t.len() && p.iter().zip(&t).all(|(a, b)| if *a == '.' { *b != '\n' } else { a == b })
+    p.len() == t.len()
+        && p.iter()
+            .zip(&t)
+            .all(|(a, b)| if *a == '.' { *b != '\n' } else { a == b })
 }
 
 impl Route {
@@ -251,7 +268,9 @@ impl Route {
             pattern,
             matcher: Box::new(move |path| {
                 let rest = path.strip_prefix('/')?;
-                let dir = dirs.iter().find(|d| rest.len() > d.len() && rest.starts_with(*d) && rest[d.len()..].starts_with('/'))?;
+                let dir = dirs.iter().find(|d| {
+                    rest.len() > d.len() && rest.starts_with(*d) && rest[d.len()..].starts_with('/')
+                })?;
                 (!rest.contains('\n')).then(|| vec![rest.to_string(), dir.to_string()])
             }),
             target,
@@ -259,13 +278,25 @@ impl Route {
     }
 
     /// any matcher
-    pub fn custom(pattern: &'static str, matcher: impl Fn(&str) -> Option<Vec<String>> + Send + Sync + 'static, target: Target) -> Route {
-        Route { pattern, matcher: Box::new(matcher), target }
+    pub fn custom(
+        pattern: &'static str,
+        matcher: impl Fn(&str) -> Option<Vec<String>> + Send + Sync + 'static,
+        target: Target,
+    ) -> Route {
+        Route {
+            pattern,
+            matcher: Box::new(matcher),
+            target,
+        }
     }
 
     /// a fixed path such as r"/config"
     pub fn exact(path: &'static str, target: Target) -> Route {
-        Route { pattern: path, matcher: Box::new(move |p| (p == path).then(Vec::new)), target }
+        Route {
+            pattern: path,
+            matcher: Box::new(move |p| (p == path).then(Vec::new)),
+            target,
+        }
     }
 }
 
@@ -326,7 +357,10 @@ fn unquote_to_bytes(s: &[u8]) -> Vec<u8> {
     let mut i = 0;
     while i < s.len() {
         if s[i] == b'%' {
-            if let (Some(h), Some(l)) = (s.get(i + 1).and_then(|&b| hex_value(b)), s.get(i + 2).and_then(|&b| hex_value(b))) {
+            if let (Some(h), Some(l)) = (
+                s.get(i + 1).and_then(|&b| hex_value(b)),
+                s.get(i + 2).and_then(|&b| hex_value(b)),
+            ) {
                 out.push(h * 16 + l);
                 i += 3;
                 continue;
@@ -346,7 +380,10 @@ pub fn parse_qsl(qs: &str) -> Vec<(String, String)> {
             continue;
         }
         let (name, value) = field.split_once('=').unwrap_or((field, ""));
-        pairs.push((unquote(&name.replace('+', " ")), unquote(&value.replace('+', " "))));
+        pairs.push((
+            unquote(&name.replace('+', " ")),
+            unquote(&value.replace('+', " ")),
+        ));
     }
     pairs
 }
@@ -362,8 +399,13 @@ fn split_target(target: &str) -> (String, String) {
     if let Some(colon) = rest.find(':') {
         let scheme = &rest[..colon];
         if !scheme.is_empty()
-            && scheme.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
-            && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+            && scheme
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
         {
             rest = &rest[colon + 1..];
             if let Some(after) = rest.strip_prefix("//") {
@@ -376,15 +418,31 @@ fn split_target(target: &str) -> (String, String) {
 
 /// http.cookies: characters of keys and unquoted values (ASCII \w plus these)
 fn legal_cookie_char(c: char, value: bool) -> bool {
-    c.is_ascii_alphanumeric() || "_!#%&'~`><@,:/$*+-.^|)(?}{=".contains(c) || (value && (c == '[' || c == ']'))
+    c.is_ascii_alphanumeric()
+        || "_!#%&'~`><@,:/$*+-.^|)(?}{=".contains(c)
+        || (value && (c == '[' || c == ']'))
 }
 
 /// http.cookies._is_legal_key
 fn legal_morsel_key(key: &str) -> bool {
-    !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~:".contains(c))
+    !key.is_empty()
+        && key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "!#$%&'*+-.^_`|~:".contains(c))
 }
 
-const COOKIE_RESERVED: &[&str] = &["expires", "path", "comment", "domain", "max-age", "secure", "httponly", "version", "samesite", "partitioned"];
+const COOKIE_RESERVED: &[&str] = &[
+    "expires",
+    "path",
+    "comment",
+    "domain",
+    "max-age",
+    "secure",
+    "httponly",
+    "version",
+    "samesite",
+    "partitioned",
+];
 const COOKIE_FLAGS: &[&str] = &["secure", "httponly", "partitioned"];
 
 /// http.cookies._unquote
@@ -400,7 +458,10 @@ fn cookie_unquote(value: &str) -> String {
         if inner[i] == '\\' && i + 1 < inner.len() {
             let octal: String = inner[i + 1..inner.len().min(i + 4)].iter().collect();
             if octal.len() == 3 && octal.chars().all(|c| ('0'..='7').contains(&c)) {
-                out.push(char::from_u32(u32::from_str_radix(&octal, 8).unwrap_or(0)).unwrap_or('\u{fffd}'));
+                out.push(
+                    char::from_u32(u32::from_str_radix(&octal, 8).unwrap_or(0))
+                        .unwrap_or('\u{fffd}'),
+                );
                 i += 4;
             } else {
                 out.push(inner[i + 1]);
@@ -542,7 +603,9 @@ fn constant_time_eq(a: &str, b: &str) -> bool {
 /// hmac.compare_digest(str, str): TypeError (a 500) for non-ASCII strings
 fn compare_token(given: &str, expected: &str) -> Result<bool, HttpError> {
     if !given.is_ascii() || !expected.is_ascii() {
-        return Err(HttpError::Internal("TypeError: comparing strings with non-ASCII characters is not supported".into()));
+        return Err(HttpError::Internal(
+            "TypeError: comparing strings with non-ASCII characters is not supported".into(),
+        ));
     }
     Ok(constant_time_eq(given, expected))
 }
@@ -562,7 +625,10 @@ fn real_path(path: &Path) -> Option<PathBuf> {
 
 /// os.path.splitext(path)[1].lower()
 fn extension(path: &Path) -> String {
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let stripped = name.trim_start_matches('.');
     match stripped.rfind('.') {
         Some(i) => stripped[i..].to_lowercase(),
@@ -574,7 +640,11 @@ fn extension(path: &Path) -> String {
 fn serve_static(root: &Path, relative: &str) -> HandlerResult {
     let relative = unquote(relative);
     // never outside the folder: ../, absolute paths, drive letters (C:), UNC, NTFS streams (file:stream)
-    let parts: Vec<String> = relative.replace('\\', "/").split('/').map(str::to_string).collect();
+    let parts: Vec<String> = relative
+        .replace('\\', "/")
+        .split('/')
+        .map(str::to_string)
+        .collect();
     if relative.contains(':') || relative.starts_with('/') || parts.iter().any(|p| p == "..") {
         return Err(HttpError::status(403));
     }
@@ -587,7 +657,10 @@ fn serve_static(root: &Path, relative: &str) -> HandlerResult {
         return Err(HttpError::status(404));
     };
     // os.path.commonpath([full, root]) == root (case-insensitive, like ntpath)
-    let (f, r) = (full.to_string_lossy().to_lowercase(), root.to_string_lossy().to_lowercase());
+    let (f, r) = (
+        full.to_string_lossy().to_lowercase(),
+        root.to_string_lossy().to_lowercase(),
+    );
     let r = r.trim_end_matches('\\');
     if !(f == r || f.starts_with(&format!("{}\\", r))) {
         return Err(HttpError::status(403));
@@ -595,12 +668,20 @@ fn serve_static(root: &Path, relative: &str) -> HandlerResult {
     if !full.is_file() {
         return Err(HttpError::status(404));
     }
-    let data = std::fs::read(&full).map_err(|e| HttpError::Internal(format!("{}: {}", full.display(), e)))?;
+    let data = std::fs::read(&full)
+        .map_err(|e| HttpError::Internal(format!("{}: {}", full.display(), e)))?;
     let ext = extension(&full);
-    let content_type = CONTENT_TYPES.iter().find(|(e, _)| *e == ext).map(|(_, t)| *t).unwrap_or("application/octet-stream");
+    let content_type = CONTENT_TYPES
+        .iter()
+        .find(|(e, _)| *e == ext)
+        .map(|(_, t)| *t)
+        .unwrap_or("application/octet-stream");
     let mut response = Response::new();
     response.set_header("Content-Type", content_type);
-    response.set_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    response.set_header(
+        "Cache-Control",
+        "no-store, no-cache, must-revalidate, max-age=0",
+    );
     response.set_header("Pragma", "no-cache");
     response.set_header("Expires", "0");
     response.write(&data);
@@ -636,7 +717,10 @@ fn http_reason(code: u16) -> (&'static str, &'static str) {
 
 /// email.utils.formatdate(usegmt=True)
 fn http_date() -> String {
-    let secs = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
     let days = secs.div_euclid(86400);
     let rem = secs.rem_euclid(86400);
     let weekday = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"][(days.rem_euclid(7)) as usize];
@@ -651,8 +735,19 @@ fn http_date() -> String {
     let d = doy - (153 * mp + 2) / 5 + 1;
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = if m <= 2 { y + 1 } else { y };
-    let month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(m - 1) as usize];
-    format!("{}, {:02} {} {:04} {:02}:{:02}:{:02} GMT", weekday, d, month, y, rem / 3600, rem % 3600 / 60, rem % 60)
+    let month = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ][(m - 1) as usize];
+    format!(
+        "{}, {:02} {} {:04} {:02}:{:02}:{:02} GMT",
+        weekday,
+        d,
+        month,
+        y,
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
 }
 
 /// Server header: server_version + " " + sys_version (empty), no Python version
@@ -661,7 +756,18 @@ const SERVER_HEADER: &str = "WIME ";
 fn status_line(code: u16, reason: Option<&str>) -> String {
     let reason = match reason {
         // the status line takes visible ASCII only
-        Some(r) => r.chars().map(|c| if c == '\r' || c == '\n' { ' ' } else if c.is_ascii() { c } else { '?' }).collect(),
+        Some(r) => r
+            .chars()
+            .map(|c| {
+                if c == '\r' || c == '\n' {
+                    ' '
+                } else if c.is_ascii() {
+                    c
+                } else {
+                    '?'
+                }
+            })
+            .collect(),
         None => http_reason(code).0.to_string(),
     };
     format!("HTTP/1.1 {} {}\r\n", code, reason)
@@ -671,7 +777,11 @@ fn status_line(code: u16, reason: Option<&str>) -> String {
 fn send_error(stream: &mut impl Write, code: u16, message: Option<&str>, http09: bool) {
     let (short, long) = http_reason(code);
     let message = message.unwrap_or(short);
-    let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let escape = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
     let body = format!(
         "<!DOCTYPE HTML>\n<html lang=\"en\">\n    <head>\n        <meta charset=\"utf-8\">\n        <style type=\"text/css\">\n            :root {{\n                color-scheme: light dark;\n            }}\n        </style>\n        <title>Error response</title>\n    </head>\n    <body>\n        <h1>Error response</h1>\n        <p>Error code: {code}</p>\n        <p>Message: {message}.</p>\n        <p>Error code explanation: {code} - {explain}.</p>\n    </body>\n</html>\n",
         code = code,
@@ -681,8 +791,21 @@ fn send_error(stream: &mut impl Write, code: u16, message: Option<&str>, http09:
     let mut out = Vec::new();
     if !http09 {
         out.extend_from_slice(status_line(code, Some(message)).as_bytes());
-        out.extend_from_slice(format!("Server: {}\r\nDate: {}\r\nConnection: close\r\n", SERVER_HEADER, http_date()).as_bytes());
-        out.extend_from_slice(format!("Content-Type: text/html;charset=utf-8\r\nContent-Length: {}\r\n\r\n", body.len()).as_bytes());
+        out.extend_from_slice(
+            format!(
+                "Server: {}\r\nDate: {}\r\nConnection: close\r\n",
+                SERVER_HEADER,
+                http_date()
+            )
+            .as_bytes(),
+        );
+        out.extend_from_slice(
+            format!(
+                "Content-Type: text/html;charset=utf-8\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            )
+            .as_bytes(),
+        );
     }
     out.extend_from_slice(body.as_bytes());
     let _ = stream.write_all(&out);
@@ -722,7 +845,10 @@ fn new_token() -> String {
 }
 
 fn idle_timeout() -> Duration {
-    let seconds = std::env::var(IDLE_TIMEOUT_ENV).ok().and_then(|s| s.trim().parse::<f64>().ok()).filter(|s| s.is_finite() && *s > 0.0);
+    let seconds = std::env::var(IDLE_TIMEOUT_ENV)
+        .ok()
+        .and_then(|s| s.trim().parse::<f64>().ok())
+        .filter(|s| s.is_finite() && *s > 0.0);
     Duration::from_secs_f64(seconds.unwrap_or(SERVER_TIMEOUT))
 }
 
@@ -730,7 +856,11 @@ impl App {
     pub fn new(tool: Box<dyn Tool>) -> App {
         let mut routes = tool.routes();
         routes.push(Route::exact("/keep_alive", Target::KeepAlive));
-        routes.push(Route::custom("/login/(.*)", |p| p.strip_prefix("/login/").map(|r| vec![r.to_string()]), Target::Login));
+        routes.push(Route::custom(
+            "/login/(.*)",
+            |p| p.strip_prefix("/login/").map(|r| vec![r.to_string()]),
+            Target::Login,
+        ));
         App {
             cookie_id: tool.cookie_id(),
             main_page: tool.main_page(),
@@ -747,7 +877,10 @@ impl App {
     /// An app with a known access token: the fuzz targets (src/fuzz.rs) log in with it.
     #[doc(hidden)]
     pub fn with_token(tool: Box<dyn Tool>, token: &str) -> App {
-        App { access_token: token.to_string(), ..App::new(tool) }
+        App {
+            access_token: token.to_string(),
+            ..App::new(tool)
+        }
     }
 
     fn reset_timeout(&self, start: bool) {
@@ -768,9 +901,15 @@ impl App {
     /// config_server.ConfigServerApp._body_limit: what a body may be, before it is read
     fn body_limit(&self, target: &str, headers: &[(String, String)]) -> u64 {
         let (path, _) = split_target(target);
-        let cookie = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("Cookie")).map(|(_, v)| v.as_str()).unwrap_or("");
+        let cookie = headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case("Cookie"))
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
         let logged_in = match get_cookie(cookie, self.cookie_id) {
-            Some(token) if !token.is_empty() => compare_token(&token, &self.access_token).unwrap_or(false),
+            Some(token) if !token.is_empty() => {
+                compare_token(&token, &self.access_token).unwrap_or(false)
+            }
             _ => false,
         };
         if path == LARGE_BODY_PATH && logged_in {
@@ -794,8 +933,16 @@ impl App {
         let mut response = Response::new();
         if compare_token(&token, &self.access_token)? {
             response.set_cookie(self.cookie_id, &token);
-            let page = if page_name == "user_phrase_editor" { page_name } else { self.main_page };
-            response.redirect(&format!("/{}.html?v={}", page, &token[..8.min(token.len())]));
+            let page = if page_name == "user_phrase_editor" {
+                page_name
+            } else {
+                self.main_page
+            };
+            response.redirect(&format!(
+                "/{}.html?v={}",
+                page,
+                &token[..8.min(token.len())]
+            ));
         }
         Ok(response)
     }
@@ -854,8 +1001,10 @@ impl App {
 
     /// ConfigServerApp.dispatch after the body was read
     fn dispatch(&self, request: &Request) -> Response {
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.route_and_handle(request)))
-            .unwrap_or_else(|_| Err(HttpError::Internal("panic".into())));
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.route_and_handle(request)
+        }))
+        .unwrap_or_else(|_| Err(HttpError::Internal("panic".into())));
         match result {
             Ok(response) => response,
             Err(err) => {
@@ -863,13 +1012,22 @@ impl App {
                     HttpError::Status(code, reason) => (code, reason),
                     HttpError::Internal(message) => {
                         // never the details (they contain the install path) to the browser
-                        log(&format!("ERROR: {} {}: {}", request.method, request.path, message));
+                        log(&format!(
+                            "ERROR: {} {}: {}",
+                            request.method, request.path, message
+                        ));
                         (500, None)
                     }
                 };
-                let mut response = Response { status, reason, ..Response::default() };
+                let mut response = Response {
+                    status,
+                    reason,
+                    ..Response::default()
+                };
                 response.set_header("Content-Type", "text/html; charset=UTF-8");
-                response.write(format!("<html><title>{0}</title><body>{0}</body></html>", status).as_bytes());
+                response.write(
+                    format!("<html><title>{0}</title><body>{0}</body></html>", status).as_bytes(),
+                );
                 response
             }
         }
@@ -878,8 +1036,12 @@ impl App {
     fn respond(stream: &mut impl Write, response: &Response, http09: bool) -> std::io::Result<()> {
         let mut out = Vec::new();
         if !http09 {
-            out.extend_from_slice(status_line(response.status, response.reason.as_deref()).as_bytes());
-            out.extend_from_slice(format!("Server: {}\r\nDate: {}\r\n", SERVER_HEADER, http_date()).as_bytes());
+            out.extend_from_slice(
+                status_line(response.status, response.reason.as_deref()).as_bytes(),
+            );
+            out.extend_from_slice(
+                format!("Server: {}\r\nDate: {}\r\n", SERVER_HEADER, http_date()).as_bytes(),
+            );
             for (name, value) in &response.headers {
                 out.extend_from_slice(format!("{}: {}\r\n", name, value).as_bytes());
             }
@@ -887,7 +1049,9 @@ impl App {
                 out.extend_from_slice(format!("Set-Cookie: {}\r\n", cookie).as_bytes());
             }
             out.extend_from_slice(b"X-Content-Type-Options: nosniff\r\n");
-            out.extend_from_slice(format!("Content-Length: {}\r\n\r\n", response.body.len()).as_bytes());
+            out.extend_from_slice(
+                format!("Content-Length: {}\r\n\r\n", response.body.len()).as_bytes(),
+            );
         }
         out.extend_from_slice(&response.body);
         stream.write_all(&out)?;
@@ -898,20 +1062,21 @@ impl App {
     fn serve_connection(self: &Arc<Self>, stream: TcpStream) {
         let _ = stream.set_read_timeout(Some(CONNECTION_TIMEOUT));
         let _ = stream.set_nodelay(true);
-        let Ok(read_half) = stream.try_clone() else { return };
+        let Ok(read_half) = stream.try_clone() else {
+            return;
+        };
         let mut reader = BufReader::new(read_half);
         let mut stream = stream;
-        loop {
-            match self.handle_one_request(&mut reader, &mut stream) {
-                Ok(true) => continue,
-                _ => break,
-            }
-        }
+        while let Ok(true) = self.handle_one_request(&mut reader, &mut stream) {}
         let _ = stream.shutdown(std::net::Shutdown::Both);
     }
 
     /// handle_one_request: Ok(true) to keep the connection open
-    pub fn handle_one_request(&self, reader: &mut impl BufRead, stream: &mut impl Write) -> std::io::Result<bool> {
+    pub fn handle_one_request(
+        &self,
+        reader: &mut impl BufRead,
+        stream: &mut impl Write,
+    ) -> std::io::Result<bool> {
         let raw = read_line(reader, MAX_LINE + 1)?;
         if raw.is_empty() {
             return Ok(false);
@@ -933,11 +1098,23 @@ impl App {
             let version = words[words.len() - 1];
             let parsed = version.strip_prefix("HTTP/").and_then(|v| {
                 let (major, minor) = v.split_once('.')?;
-                let ok = |s: &str| !s.is_empty() && s.len() <= 10 && s.chars().all(|c| c.is_ascii_digit());
-                (ok(major) && ok(minor) && !v[major.len() + 1..].contains('.')).then(|| (major.parse::<u64>().unwrap_or(0), minor.parse::<u64>().unwrap_or(0)))
+                let ok = |s: &str| {
+                    !s.is_empty() && s.len() <= 10 && s.chars().all(|c| c.is_ascii_digit())
+                };
+                (ok(major) && ok(minor) && !v[major.len() + 1..].contains('.')).then(|| {
+                    (
+                        major.parse::<u64>().unwrap_or(0),
+                        minor.parse::<u64>().unwrap_or(0),
+                    )
+                })
             });
             let Some(version) = parsed else {
-                send_error(stream, 400, Some(&format!("Bad request version ({})", py_repr(version))), false);
+                send_error(
+                    stream,
+                    400,
+                    Some(&format!("Bad request version ({})", py_repr(version))),
+                    false,
+                );
                 return Ok(false);
             };
             if version >= (1, 1) {
@@ -945,12 +1122,25 @@ impl App {
                 close = false;
             }
             if version >= (2, 0) {
-                send_error(stream, 505, Some(&format!("Invalid HTTP version ({}.{})", version.0, version.1)), false);
+                send_error(
+                    stream,
+                    505,
+                    Some(&format!(
+                        "Invalid HTTP version ({}.{})",
+                        version.0, version.1
+                    )),
+                    false,
+                );
                 return Ok(false);
             }
         }
         if !(2..=3).contains(&words.len()) {
-            send_error(stream, 400, Some(&format!("Bad request syntax ({})", py_repr(line))), false);
+            send_error(
+                stream,
+                400,
+                Some(&format!("Bad request syntax ({})", py_repr(line))),
+                false,
+            );
             return Ok(false);
         }
         let (method, mut target) = (words[0].to_string(), words[1].to_string());
@@ -958,7 +1148,12 @@ impl App {
             close = true;
             http09 = true;
             if method != "GET" {
-                send_error(stream, 400, Some(&format!("Bad HTTP/0.9 request type ({})", py_repr(&method))), true);
+                send_error(
+                    stream,
+                    400,
+                    Some(&format!("Bad HTTP/0.9 request type ({})", py_repr(&method))),
+                    true,
+                );
                 return Ok(false);
             }
         }
@@ -992,7 +1187,12 @@ impl App {
                 return Ok(false);
             }
         }
-        let header = |name: &str| headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.clone());
+        let header = |name: &str| {
+            headers
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case(name))
+                .map(|(_, v)| v.clone())
+        };
         match header("Connection").map(|c| c.to_lowercase()) {
             Some(c) if c == "close" => close = true,
             Some(c) if c == "keep-alive" => close = false,
@@ -1003,7 +1203,12 @@ impl App {
             stream.flush()?;
         }
         if method != "GET" && method != "POST" {
-            send_error(stream, 501, Some(&format!("Unsupported method ({})", py_repr(&method))), http09);
+            send_error(
+                stream,
+                501,
+                Some(&format!("Unsupported method ({})", py_repr(&method))),
+                http09,
+            );
             return Ok(false);
         }
 
@@ -1018,21 +1223,42 @@ impl App {
                     Some(n) if n as u64 > self.body_limit(&target, &headers) => Some(413),
                     Some(_) => None,
                     // beyond i64 but a number: too large
-                    None if s.trim().trim_start_matches('+').chars().all(|c| c.is_ascii_digit() || c == '_') && !s.trim().is_empty() => Some(413),
+                    None if s
+                        .trim()
+                        .trim_start_matches('+')
+                        .chars()
+                        .all(|c| c.is_ascii_digit() || c == '_')
+                        && !s.trim().is_empty() =>
+                    {
+                        Some(413)
+                    }
                     None => Some(400),
                 },
             }
         };
         let (path, query) = split_target(&target);
-        let mut request = Request { method, path, query, headers, body: Vec::new() };
+        let mut request = Request {
+            method,
+            path,
+            query,
+            headers,
+            body: Vec::new(),
+        };
         if let Some(code) = body_error {
-            let mut response = Response { status: code, ..Response::default() };
+            let mut response = Response {
+                status: code,
+                ..Response::default()
+            };
             response.set_header("Content-Type", "text/html; charset=UTF-8");
-            response.write(format!("<html><title>{0}</title><body>{0}</body></html>", code).as_bytes());
+            response
+                .write(format!("<html><title>{0}</title><body>{0}</body></html>", code).as_bytes());
             Self::respond(stream, &response, http09)?;
             return Ok(false); // the body was not read: the connection cannot go on
         }
-        let length = request.header("Content-Length").and_then(crate::config::py_int_from_str).unwrap_or(0) as usize;
+        let length = request
+            .header("Content-Length")
+            .and_then(crate::config::py_int_from_str)
+            .unwrap_or(0) as usize;
         if length > 0 {
             let mut body = vec![0u8; length];
             if let Err(e) = reader.read_exact(&mut body) {
@@ -1049,13 +1275,17 @@ impl App {
     // --- browser login ----------------------------------------------------------
 
     fn launch_file_path(&self, tool_name: &str) -> PathBuf {
-        self.localdata_dir.join(format!("launch_{}.html", tool_name))
+        self.localdata_dir
+            .join(format!("launch_{}.html", tool_name))
     }
 
     /// launch_browser: open the login URL; if that fails, a local page that
     /// POSTs the token (launch_<tool>.html)
     fn launch_browser(&self, port: u16, tool_name: &str) {
-        let url = format!("http://127.0.0.1:{}/login/{}?token={}", port, tool_name, self.access_token);
+        let url = format!(
+            "http://127.0.0.1:{}/login/{}?token={}",
+            port, tool_name, self.access_token
+        );
         if startfile(&url).is_ok() {
             return;
         }
@@ -1069,7 +1299,11 @@ impl App {
         let written = std::fs::create_dir_all(&self.localdata_dir)
             .and_then(|_| std::fs::write(&filename, html.replace('\n', "\r\n")));
         if let Err(e) = written {
-            log(&format!("ERROR: cannot write {}: {}", filename.display(), e));
+            log(&format!(
+                "ERROR: cannot write {}: {}",
+                filename.display(),
+                e
+            ));
             return;
         }
         *self.launch_file.lock().unwrap_or_else(|e| e.into_inner()) = Some(filename.clone());
@@ -1079,7 +1313,12 @@ impl App {
     fn exit(&self) -> ! {
         // wait for a request in progress (it may be writing a file)
         let _tool = self.tool.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(file) = self.launch_file.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        if let Some(file) = self
+            .launch_file
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+        {
             let _ = std::fs::remove_file(file);
         }
         std::process::exit(0)
@@ -1214,7 +1453,14 @@ fn startfile(target: &str) -> Result<(), ()> {
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     let wide: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
     let result = unsafe {
-        ShellExecuteW(std::ptr::null_mut(), std::ptr::null(), wide.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL)
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            wide.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
     };
     if result as isize > 32 {
         Ok(())
@@ -1234,7 +1480,14 @@ fn listen_exclusive() -> std::io::Result<TcpListener> {
         if WSAStartup(0x0202, &mut data) != 0 {
             return Err(std::io::Error::last_os_error());
         }
-        let s = WSASocketW(AF_INET as i32, SOCK_STREAM, IPPROTO_TCP, std::ptr::null(), 0, WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT);
+        let s = WSASocketW(
+            AF_INET as i32,
+            SOCK_STREAM,
+            IPPROTO_TCP,
+            std::ptr::null(),
+            0,
+            WSA_FLAG_OVERLAPPED | WSA_FLAG_NO_HANDLE_INHERIT,
+        );
         if s == INVALID_SOCKET {
             return Err(std::io::Error::from_raw_os_error(WSAGetLastError()));
         }
@@ -1244,14 +1497,26 @@ fn listen_exclusive() -> std::io::Result<TcpListener> {
             Err(err)
         };
         let one: i32 = 1;
-        if setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, &one as *const i32 as *const u8, std::mem::size_of::<i32>() as i32) != 0 {
+        if setsockopt(
+            s,
+            SOL_SOCKET,
+            SO_EXCLUSIVEADDRUSE,
+            &one as *const i32 as *const u8,
+            std::mem::size_of::<i32>() as i32,
+        ) != 0
+        {
             return fail(s);
         }
         let mut addr: SOCKADDR_IN = std::mem::zeroed();
         addr.sin_family = AF_INET;
         addr.sin_port = 0;
         addr.sin_addr.S_un.S_addr = u32::from_ne_bytes([127, 0, 0, 1]);
-        if bind(s, &addr as *const SOCKADDR_IN as *const SOCKADDR, std::mem::size_of::<SOCKADDR_IN>() as i32) != 0 {
+        if bind(
+            s,
+            &addr as *const SOCKADDR_IN as *const SOCKADDR,
+            std::mem::size_of::<SOCKADDR_IN>() as i32,
+        ) != 0
+        {
             return fail(s);
         }
         // socketserver.TCPServer.request_queue_size
@@ -1269,14 +1534,23 @@ mod tests {
     #[test]
     fn cookie_parsing_follows_simple_cookie() {
         assert_eq!(get_cookie("a=1; tok=abc", "tok").as_deref(), Some("abc"));
-        assert_eq!(get_cookie("tok=abc; tok=def", "tok").as_deref(), Some("def"));
+        assert_eq!(
+            get_cookie("tok=abc; tok=def", "tok").as_deref(),
+            Some("def")
+        );
         assert_eq!(get_cookie("tok=\"a\\\"b\"", "tok").as_deref(), Some("a\"b"));
-        assert_eq!(get_cookie("tok=abc; Path=/; HttpOnly", "tok").as_deref(), Some("abc"));
+        assert_eq!(
+            get_cookie("tok=abc; Path=/; HttpOnly", "tok").as_deref(),
+            Some("abc")
+        );
         // an invalid cookie string: nothing is applied
         assert_eq!(get_cookie("junk; tok=abc", "tok"), None);
         assert_eq!(get_cookie("Path=/; tok=abc", "tok"), None);
         // parsing stops at an illegal character, keeping what came before
-        assert_eq!(get_cookie("tok=abc; x=\u{e9}", "tok").as_deref(), Some("abc"));
+        assert_eq!(
+            get_cookie("tok=abc; x=\u{e9}", "tok").as_deref(),
+            Some("abc")
+        );
         assert_eq!(get_cookie("", "tok"), None);
     }
 
@@ -1285,27 +1559,45 @@ mod tests {
         assert_eq!(unquote("a%2Fb%E6%B8%AC"), "a/b測");
         assert_eq!(unquote("%zz%4"), "%zz%4");
         assert_eq!(unquote("%E6%B8"), "\u{fffd}");
-        assert_eq!(parse_qsl("token=abc&x&token=&y=1+2"), vec![
-            ("token".to_string(), "abc".to_string()),
-            ("x".to_string(), String::new()),
-            ("token".to_string(), String::new()),
-            ("y".to_string(), "1 2".to_string()),
-        ]);
-        assert_eq!(split_target("/login/config?token=1#x"), ("/login/config".to_string(), "token=1".to_string()));
-        assert_eq!(split_target("http://127.0.0.1:5/config?a"), ("/config".to_string(), "a".to_string()));
+        assert_eq!(
+            parse_qsl("token=abc&x&token=&y=1+2"),
+            vec![
+                ("token".to_string(), "abc".to_string()),
+                ("x".to_string(), String::new()),
+                ("token".to_string(), String::new()),
+                ("y".to_string(), "1 2".to_string()),
+            ]
+        );
+        assert_eq!(
+            split_target("/login/config?token=1#x"),
+            ("/login/config".to_string(), "token=1".to_string())
+        );
+        assert_eq!(
+            split_target("http://127.0.0.1:5/config?a"),
+            ("/config".to_string(), "a".to_string())
+        );
     }
 
     #[test]
     fn routes_match_like_the_python_regexes() {
         let html = Route::suffix(r"/(.*\.html)", ".html", Target::Api("x"));
-        assert_eq!((html.matcher)("/config.html"), Some(vec!["config.html".to_string()]));
-        assert_eq!((html.matcher)("/login/a.html"), Some(vec!["login/a.html".to_string()]));
+        assert_eq!(
+            (html.matcher)("/config.html"),
+            Some(vec!["config.html".to_string()])
+        );
+        assert_eq!(
+            (html.matcher)("/login/a.html"),
+            Some(vec!["login/a.html".to_string()])
+        );
         assert_eq!((html.matcher)("/config.htm"), None);
         let version = Route::exact_dot(r"/(version.txt)", "version.txt", Target::Api("x"));
         assert!((version.matcher)("/versionXtxt").is_some());
         assert!((version.matcher)("/version.txt2").is_none());
         let dirs = Route::dirs(r"/((css|js)/.*)", &["css", "js"], Target::Api("x"));
-        assert_eq!((dirs.matcher)("/css/a.css"), Some(vec!["css/a.css".to_string(), "css".to_string()]));
+        assert_eq!(
+            (dirs.matcher)("/css/a.css"),
+            Some(vec!["css/a.css".to_string(), "css".to_string()])
+        );
         assert!((dirs.matcher)("/cssx/a.css").is_none());
         assert!((dirs.matcher)("/css").is_none());
     }
@@ -1314,7 +1606,9 @@ mod tests {
     fn tokens_are_uuid4_hex() {
         let t = new_token();
         assert_eq!(t.len(), 32);
-        assert!(t.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+        assert!(t
+            .chars()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
         assert_eq!(&t[12..13], "4");
         assert_ne!(t, new_token());
         assert!(constant_time_eq(&t, &t.clone()));

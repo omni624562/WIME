@@ -67,7 +67,14 @@ impl KeyEvent {
             }
             _ => {}
         }
-        Ok(KeyEvent { char_code, key_code, repeat_count, scan_code, is_extended, key_states })
+        Ok(KeyEvent {
+            char_code,
+            key_code,
+            repeat_count,
+            scan_code,
+            is_extended,
+            key_states,
+        })
     }
 
     pub fn is_key_down(&self, code: u32) -> bool {
@@ -93,7 +100,9 @@ impl KeyEvent {
     /// chr(charCode); an invalid code point becomes U+FFFD (Python would raise
     /// only for values > 0x10FFFF, which the DLL never sends)
     pub fn char_str(&self) -> String {
-        char::from_u32(self.char_code).map(String::from).unwrap_or_else(|| "\u{FFFD}".into())
+        char::from_u32(self.char_code)
+            .map(String::from)
+            .unwrap_or_else(|| "\u{FFFD}".into())
     }
 }
 
@@ -114,7 +123,10 @@ pub struct TextService {
 
 impl TextService {
     fn push(&mut self, key: &str, value: Value) {
-        let entry = self.current_reply.entry(key.to_string()).or_insert_with(|| Value::Array(vec![]));
+        let entry = self
+            .current_reply
+            .entry(key.to_string())
+            .or_insert_with(|| Value::Array(vec![]));
         if let Value::Array(items) = entry {
             items.push(value);
         }
@@ -136,7 +148,10 @@ impl TextService {
     }
 
     pub fn add_preserved_key(&mut self, key_code: u32, modifiers: u32, guid: &str) {
-        self.push("addPreservedKey", json!({"keyCode": key_code, "modifiers": modifiers, "guid": guid.to_lowercase()}));
+        self.push(
+            "addPreservedKey",
+            json!({"keyCode": key_code, "modifiers": modifiers, "guid": guid.to_lowercase()}),
+        );
     }
 
     pub fn remove_preserved_key(&mut self, guid: &str) {
@@ -145,12 +160,14 @@ impl TextService {
 
     pub fn set_composition_string(&mut self, s: &str) {
         self.composition_string = s.to_string();
-        self.current_reply.insert("compositionString".into(), json!(s));
+        self.current_reply
+            .insert("compositionString".into(), json!(s));
     }
 
     pub fn set_composition_cursor(&mut self, pos: i64) {
         self.composition_cursor = pos;
-        self.current_reply.insert("compositionCursor".into(), json!(pos));
+        self.current_reply
+            .insert("compositionCursor".into(), json!(pos));
     }
 
     pub fn set_commit_string(&mut self, s: &str) {
@@ -159,18 +176,21 @@ impl TextService {
     }
 
     pub fn set_candidate_list(&mut self, cand: Vec<String>) {
-        self.current_reply.insert("candidateList".into(), json!(cand));
+        self.current_reply
+            .insert("candidateList".into(), json!(cand));
         self.candidate_list = cand;
     }
 
     pub fn set_candidate_cursor(&mut self, pos: i64) {
         self.candidate_cursor = pos;
-        self.current_reply.insert("candidateCursor".into(), json!(pos));
+        self.current_reply
+            .insert("candidateCursor".into(), json!(pos));
     }
 
     pub fn set_show_candidates(&mut self, show: bool) {
         self.show_candidates = show;
-        self.current_reply.insert("showCandidates".into(), json!(show));
+        self.current_reply
+            .insert("showCandidates".into(), json!(show));
     }
 
     pub fn set_sel_keys(&mut self, keys: &str) {
@@ -179,12 +199,16 @@ impl TextService {
 
     pub fn set_keyboard_open(&mut self, opened: bool) {
         self.keyboard_open = opened;
-        self.current_reply.insert("openKeyboard".into(), json!(opened));
+        self.current_reply
+            .insert("openKeyboard".into(), json!(opened));
     }
 
     /// customizeUI(**kwargs): merged into one object
     pub fn customize_ui(&mut self, values: Map<String, Value>) {
-        let entry = self.current_reply.entry("customizeUI".to_string()).or_insert_with(|| Value::Object(Map::new()));
+        let entry = self
+            .current_reply
+            .entry("customizeUI".to_string())
+            .or_insert_with(|| Value::Object(Map::new()));
         if let Value::Object(data) = entry {
             for (k, v) in values {
                 data.insert(k, v);
@@ -197,7 +221,10 @@ impl TextService {
     }
 
     pub fn show_message(&mut self, message: &str, duration: i64) {
-        self.current_reply.insert("showMessage".into(), json!({"message": message, "duration": duration}));
+        self.current_reply.insert(
+            "showMessage".into(),
+            json!({"message": message, "duration": duration}),
+        );
     }
 
     pub fn hide_message(&mut self) {
@@ -224,18 +251,38 @@ impl TextService {
 /// raised (the server then answers {"success": false}).
 pub trait Service {
     fn ts(&mut self) -> &mut TextService;
-    fn check_config_change(&mut self) -> Result<(), String> { Ok(()) }
-    fn on_activate(&mut self) -> Result<(), String> { Ok(()) }
-    fn on_deactivate(&mut self) -> Result<(), String> { Ok(()) }
-    fn filter_key_down(&mut self, _ev: &KeyEvent) -> Result<Value, String> { Ok(json!(false)) }
-    fn on_key_down(&mut self, _ev: &KeyEvent) -> Result<Value, String> { Ok(json!(false)) }
-    fn filter_key_up(&mut self, _ev: &KeyEvent) -> Result<Value, String> { Ok(json!(false)) }
+    fn check_config_change(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+    fn on_activate(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+    fn on_deactivate(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+    fn filter_key_down(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
+        Ok(json!(false))
+    }
+    fn on_key_down(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
+        Ok(json!(false))
+    }
+    fn filter_key_up(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
+        Ok(json!(false))
+    }
     /// onKeyUp returns None in CinBaseTextService (no "return" field)
-    fn on_key_up(&mut self, _ev: &KeyEvent) -> Result<Option<Value>, String> { Ok(Some(json!(false))) }
-    fn on_preserved_key(&mut self, _guid: &str) -> Result<Value, String> { Ok(json!(false)) }
-    fn on_command(&mut self, _id: &Value, _kind: &Value) -> Result<(), String> { Ok(()) }
+    fn on_key_up(&mut self, _ev: &KeyEvent) -> Result<Option<Value>, String> {
+        Ok(Some(json!(false)))
+    }
+    fn on_preserved_key(&mut self, _guid: &str) -> Result<Value, String> {
+        Ok(json!(false))
+    }
+    fn on_command(&mut self, _id: &Value, _kind: &Value) -> Result<(), String> {
+        Ok(())
+    }
     /// None: no "return" field
-    fn on_menu(&mut self, _button_id: &Value) -> Result<Option<Value>, String> { Ok(None) }
+    fn on_menu(&mut self, _button_id: &Value) -> Result<Option<Value>, String> {
+        Ok(None)
+    }
     fn on_compartment_changed(&mut self, _guid: &str) {}
     fn on_keyboard_status_changed(&mut self, opened: bool) -> Result<(), String> {
         self.ts().keyboard_open = opened;
@@ -263,8 +310,15 @@ fn truthy(v: Option<&Value>) -> bool {
 }
 
 /// textService.TextService.handleRequest
-pub fn handle_request(service: &mut dyn Service, msg: &Map<String, Value>) -> Result<Map<String, Value>, String> {
-    let method = msg.get("method").and_then(|m| m.as_str()).unwrap_or("").to_string();
+pub fn handle_request(
+    service: &mut dyn Service,
+    msg: &Map<String, Value>,
+) -> Result<Map<String, Value>, String> {
+    let method = msg
+        .get("method")
+        .and_then(|m| m.as_str())
+        .unwrap_or("")
+        .to_string();
     let seq_num = msg.get("seqNum").cloned().unwrap_or(json!(0));
     let mut success = true;
     let mut ret: Option<Value> = None;
@@ -272,7 +326,11 @@ pub fn handle_request(service: &mut dyn Service, msg: &Map<String, Value>) -> Re
     if service.ts().is_activated {
         service.check_config_change()?;
     }
-    let field = |name: &str| msg.get(name).cloned().ok_or_else(|| format!("KeyError: '{}'", name));
+    let field = |name: &str| {
+        msg.get(name)
+            .cloned()
+            .ok_or_else(|| format!("KeyError: '{}'", name))
+    };
     match method.as_str() {
         "filterKeyDown" => ret = Some(service.filter_key_down(&KeyEvent::from_msg(msg)?)?),
         "onKeyDown" => ret = Some(service.on_key_down(&KeyEvent::from_msg(msg)?)?),
@@ -294,7 +352,9 @@ pub fn handle_request(service: &mut dyn Service, msg: &Map<String, Value>) -> Re
         }
         "onCompartmentChanged" => {
             let guid = field("guid")?;
-            service.on_compartment_changed(&guid.as_str().ok_or("AttributeError: guid")?.to_lowercase());
+            service.on_compartment_changed(
+                &guid.as_str().ok_or("AttributeError: guid")?.to_lowercase(),
+            );
         }
         "onKeyboardStatusChanged" => {
             let opened = truthy(Some(&field("opened")?));

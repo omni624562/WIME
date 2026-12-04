@@ -7,8 +7,9 @@
 
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::System::Threading::{
-    GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-    PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
+    GetCurrentProcess, ProcessPowerThrottling, SetProcessInformation,
+    PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+    PROCESS_POWER_THROTTLING_STATE,
 };
 
 /// Best effort: an older Windows without the setting leaves it as is.
@@ -38,6 +39,6 @@ pub fn disable_throttling_for_this_process() {
 /// For a child process just spawned (its handle is kept open by tokio).
 pub fn disable_throttling_for_child(child: &tokio::process::Child) {
     if let Some(handle) = child.raw_handle() {
-        disable_throttling(HANDLE(handle as *mut std::ffi::c_void));
+        disable_throttling(HANDLE(handle));
     }
 }
