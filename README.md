@@ -51,9 +51,9 @@ For a detailed Traditional Chinese summary of the changes made after the project
 *   Added long-term-use safeguards for learned data size, write frequency, and candidate sorting cost.
 
 **Installer**
-*   Added a limited installer build mode for Dayi, New Chewing, and New Cangjie:
+*   The installer contains Dayi, New Chewing, New Cangjie and Phonetic only (the full build with PIME's Python input methods was removed):
 
-        makensis /DONLY_DAYI_CHEWING_CHECJ installer\installer.nsi
+        makensis installer\installer.nsi
 
 *   The limited installer is Traditional-Chinese-focused and no longer packages Simplified Chinese output conversion, OpenCC data, Simplified status icons, Rime, Pinyin, or Quick.
 
