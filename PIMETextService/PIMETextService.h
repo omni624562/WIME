@@ -251,6 +251,13 @@ public:
     void updateCandidatesWindow(Ime::EditSession* session);
 	void hideCandidates();
 
+	// a candidate list is laid out in the window (from createCandidateWindow()
+	// until hideCandidates()); the window itself outlives that, hidden, for the
+	// next list
+	bool candidateWindowInUse() const {
+		return candidateWindowInUse_;
+	}
+
 	void refreshCandidates();
 
 
@@ -261,6 +268,7 @@ private:
 	void updateLangButtons(); // update status of language bar buttons
 
 	void createCandidateWindow(Ime::EditSession* session);
+	void destroyCandidateWindow();
 	void applyCandidateWindowStyle();
 	void applyCandidateWindowOpacity();
 	void moveCandidateWindow(Ime::EditSession* session);
@@ -280,6 +288,8 @@ private:
 	bool validCandidateListElementId_;
 	DWORD candidateListElementId_;
 	Ime::ComPtr<Ime::CandidateWindow> candidateWindow_; // this is a ref-counted COM object and should not be managed with std::unique_ptr
+	HWND candidateWindowParent_; // the composition window candidateWindow_ was created for
+	bool candidateWindowInUse_;
 	bool showingCandidates_;
 	std::vector<std::wstring> candidates_; // current candidate list
 	// the backend's cursor in candidates_, kept with the list while the window is

@@ -570,7 +570,7 @@ void Client::updateCommitString(json& msg, Ime::EditSession* session) {
 			}
 			textService_->setCompositionString(session, commitString.c_str(), static_cast<int>(commitString.length()));
 			// FIXME: update the position of the candidate window when the composition string is changed.
-			if (textService_->candidateWindow_ != nullptr) {
+			if (textService_->candidateWindowInUse()) {
 				textService_->updateCandidatesWindow(session);
 			}
 			textService_->endComposition(session->context());
@@ -604,7 +604,7 @@ void Client::updateComposition(json& msg, Ime::EditSession* session, bool& endCo
 			textService_->setCompositionString(session, compositionString.c_str(), static_cast<int>(compositionString.length()));
 		}
 		// FIXME: update the position of the candidate window when the composition string is changed.
-		if (textService_->candidateWindow_ != nullptr) {
+		if (textService_->candidateWindowInUse()) {
 			textService_->updateCandidatesWindow(session);
 		}
 	}
@@ -940,7 +940,7 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
 		textService_->updateCandidates(session);
 	}
 
-	if (hasCandidateCursor && textService_->candidateWindow_ != nullptr) {
+	if (hasCandidateCursor && textService_->candidateWindowInUse()) {
 		textService_->candidateWindow_->setCurrentSel(textService_->candidateCursor_);
 		textService_->refreshCandidates();
 	}

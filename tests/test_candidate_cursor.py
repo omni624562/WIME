@@ -71,7 +71,7 @@ class CandidateCursorSourceTests(unittest.TestCase):
         self.assertLess(code.index("textService_->candidateCursor_ = candidateCursorVal.get<int>();"),
                         code.index('msg["candidateList"]'))
         # it still moves the highlight of a window that is already up
-        self.assertRegex(code, r"if \(hasCandidateCursor && textService_->candidateWindow_ != nullptr\) \{\s*"
+        self.assertRegex(code, r"if \(hasCandidateCursor && textService_->candidateWindowInUse\(\)\) \{\s*"
                                r"textService_->candidateWindow_->setCurrentSel\(textService_->candidateCursor_\);")
 
     def test_a_new_list_without_a_cursor_starts_at_its_first_item(self):

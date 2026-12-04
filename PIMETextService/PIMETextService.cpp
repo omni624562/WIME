@@ -39,6 +39,8 @@ TextService::TextService(ImeModule* module):
 	validCandidateListElementId_(false),
 	candidateListElementId_(0),
 	candidateWindow_(nullptr),
+	candidateWindowParent_(NULL),
+	candidateWindowInUse_(false),
 	showingCandidates_(false),
 	candidateCursor_(0),
 	updateFont_(false),
@@ -88,9 +90,7 @@ TextService::~TextService(void) {
 		closeClient();
 	}
 
-	if (candidateWindow_) {
-		hideCandidates();
-	}
+	destroyCandidateWindow();
 
 	if(font_)
 		::DeleteObject(font_);
@@ -137,15 +137,14 @@ void TextService::onKillFocus() {
 		client_->onKillFocus();
 	// the backends drop their cursor on focus loss too (textService.py onKillFocus)
 	candidateCursor_ = 0;
-	// also when only the window exists: it is topmost and must not stay behind
-	// over other apps even if showingCandidates_ somehow missed it
-	if (showingCandidates() || candidateWindow_)
-		hideCandidates();
+	// The window goes with the focus: the next field may be in another window
+	// (the candidate window is owned by the field's top-level window), and a
+	// topmost window must not stay behind over other apps even if
+	// showingCandidates_ somehow missed it
+	destroyCandidateWindow();
 	// drop the remembered width when leaving the field so a wide window from
 	// one app doesn't carry over to the next
 	candidateStableWidthPx_ = 0;
-	if (candidateWindow_)
-		candidateWindow_->resetStableWidth();
 }
 
 // virtual
@@ -235,8 +234,8 @@ void TextService::onKeyboardStatusChanged(bool opened) {
 		// end current composition if needed; keys no longer reach the backend,
 		// so nothing would ever replace a U+200B placeholder left in it
 		endCompositionDroppingPlaceholder();
-		if(showingCandidates() || candidateWindow_) // disable candidate window if it's opened
-			hideCandidates();
+		// no list until the keyboard opens again: no window kept for it either
+		destroyCandidateWindow();
 	}
 }
 
@@ -251,7 +250,7 @@ void TextService::onCompositionTerminated(bool forced) {
 		// we're still editing our composition and have something in the preedit buffer.
 		// however, some other applications grabs the focus and force us to terminate
 		// our composition.
-		if (showingCandidates() || candidateWindow_) // disable candidate window if it's opened
+		if (showingCandidates() || candidateWindowInUse_) // disable candidate window if it's opened
 			hideCandidates();
 	}
 	// called for every end of the composition (endComposition() and the app's)
@@ -315,22 +314,42 @@ void TextService::onLangProfileDeactivated(REFIID lang) {
 	closeClient();
 }
 
+// A list (candidates or a message) goes into the window: the one kept hidden
+// since the last list, or a new one. Creating a window for every list cost
+// 1-2 ms of the UI thread per character typed (大易/酷倉 each character,
+// 新酷音 each syllable).
 void TextService::createCandidateWindow(Ime::EditSession* session) {
+	if (candidateWindowInUse_)
+		return;
+	// 每次組字開窗時讀一次「文字大小」（一個登錄值），不在每個按鍵讀
+	updateCandidateTextScale();
+	HWND parent = compositionWindow(session);
+	if (candidateWindow_) {
+		// Not for another document's window (it would be owned by the wrong
+		// top-level window), nor once Windows has destroyed it with its owner
+		if (parent != candidateWindowParent_ || candidateWindow_->hwnd() == NULL)
+			candidateWindow_ = nullptr;
+	}
 	if (!candidateWindow_) {
-		// 每次組字開窗時讀一次「文字大小」（一個登錄值），不在每個按鍵讀
-		updateCandidateTextScale();
 		candidateWindow_ = new Ime::CandidateWindow(this, session); // assigning to smart ptr also inrease ref count
 		candidateWindow_->Release();  // decrease ref count caused by new
+		candidateWindowParent_ = parent;
 
 		candidateWindow_->setFont(font_);
 		applyCandidateWindowStyle();
-		auto elementMgr = Ime::ComPtr<ITfUIElementMgr>::queryFrom(threadMgr());
-		if (elementMgr) {
-			BOOL pbShow = false;
-			if (validCandidateListElementId_ =
-				(elementMgr->BeginUIElement(candidateWindow_, &pbShow, &candidateListElementId_) == S_OK)) {
-				candidateWindow_->Show(TRUE);
-			}
+	}
+	else {
+		// the width carried over from the last list, as a new window starts with
+		candidateWindow_->resetStableWidth();
+		candidateWindow_->seedStableWidth(candidateStableWidthPx_);
+	}
+	candidateWindowInUse_ = true;
+	auto elementMgr = Ime::ComPtr<ITfUIElementMgr>::queryFrom(threadMgr());
+	if (elementMgr) {
+		BOOL pbShow = false;
+		if (validCandidateListElementId_ =
+			(elementMgr->BeginUIElement(candidateWindow_, &pbShow, &candidateListElementId_) == S_OK)) {
+			candidateWindow_->Show(TRUE);
 		}
 	}
 }
@@ -388,7 +407,8 @@ void TextService::updateCandidates(Ime::EditSession* session) {
 }
 
 void TextService::notifyCandidateListChanged() {
-	if (!candidateWindow_)
+	// nothing to tell about the window kept hidden between lists
+	if (!candidateWindowInUse_ || !candidateWindow_)
 		return;
 	if (validCandidateListElementId_) {
 		auto elementMgr = Ime::ComPtr<ITfUIElementMgr>::queryFrom(threadMgr());
@@ -403,7 +423,7 @@ void TextService::notifyCandidateListChanged() {
 }
 
 void TextService::updateCandidatesWindow(Ime::EditSession* session) {
-    if (candidateWindow_) {
+    if (candidateWindowInUse_ && candidateWindow_) {
         // reuse the edge-avoidance logic so the candidate window does not get
         // clamped on top of the composition line when near the screen bottom
         moveCandidateWindow(session);
@@ -587,7 +607,7 @@ void TextService::showCandidates(Ime::EditSession* session) {
 
 // hide candidate list window
 void TextService::hideCandidates() {
-	if (candidateWindow_) {
+	if (candidateWindowInUse_ && candidateWindow_) {
 		// carry over the stable width, but cap it at the configured minimum so
 		// width grown during one character's candidate list doesn't persist into
 		// the next character (it would otherwise only ever grow, never shrink)
@@ -605,10 +625,15 @@ void TextService::hideCandidates() {
 			validCandidateListElementId_ = false;
 		}
 	}
-	if (candidateWindow_) {
-		candidateWindow_ = nullptr;
-	}
+	// the window stays, hidden, for the next list (createCandidateWindow())
+	candidateWindowInUse_ = false;
 	showingCandidates_ = false;
+}
+
+void TextService::destroyCandidateWindow() {
+	hideCandidates();
+	candidateWindow_ = nullptr;
+	candidateWindowParent_ = NULL;
 }
 
 void TextService::updateLangButtons() {
@@ -689,7 +714,7 @@ void TextService::closeClient() {
 		client_->onDeactivate();
 		client_ = nullptr;
 		// detroy UI resources
-		hideCandidates();
+		destroyCandidateWindow();
 	}
 }
 
