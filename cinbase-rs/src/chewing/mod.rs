@@ -21,10 +21,17 @@ use crate::candidate_theme::{colors_for_theme, resolve_theme_name};
 use crate::env;
 use crate::keycodes::*;
 use crate::paths;
-use crate::textservice::{KeyEvent, Service, TextService, COMMAND_LEFT_CLICK, COMMAND_MENU, TF_MOD_SHIFT};
+use crate::textservice::{
+    KeyEvent, Service, TextService, COMMAND_LEFT_CLICK, COMMAND_MENU, TF_MOD_SHIFT,
+};
 use crate::ClientInfo;
-use config::{ChewingConfig, Version, SWITCH_LANG_WITH_BOTH_SHIFT, SWITCH_LANG_WITH_LEFT_SHIFT, SWITCH_LANG_WITH_RIGHT_SHIFT};
-use engine::{c_int_arg, ChewingContext, CHINESE_MODE, ENGLISH_MODE, FULLSHAPE_MODE, HALFSHAPE_MODE};
+use config::{
+    ChewingConfig, Version, SWITCH_LANG_WITH_BOTH_SHIFT, SWITCH_LANG_WITH_LEFT_SHIFT,
+    SWITCH_LANG_WITH_RIGHT_SHIFT,
+};
+use engine::{
+    c_int_arg, ChewingContext, CHINESE_MODE, ENGLISH_MODE, FULLSHAPE_MODE, HALFSHAPE_MODE,
+};
 use serde_json::{json, Map, Value};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -102,7 +109,10 @@ fn split_trailing_bopomofo(text: &str) -> (String, String) {
     while root_start > 0 && is_bopomofo_char(chars[root_start - 1]) {
         root_start -= 1;
     }
-    (chars[..root_start].iter().collect(), chars[root_start..].iter().collect())
+    (
+        chars[..root_start].iter().collect(),
+        chars[root_start..].iter().collect(),
+    )
 }
 
 // --- Python str methods on one character -----------------------------------
@@ -126,7 +136,10 @@ fn py_ord(s: &str) -> Result<i32, String> {
     let mut it = s.chars();
     match (it.next(), it.next()) {
         (Some(c), None) => Ok(c as i32),
-        _ => Err(format!("TypeError: ord() expected a character, but string of length {} found", s.chars().count())),
+        _ => Err(format!(
+            "TypeError: ord() expected a character, but string of length {} found",
+            s.chars().count()
+        )),
     }
 }
 
@@ -186,7 +199,11 @@ fn chewing_data_dir() -> PathBuf {
 
 /// libchewing.searchPath(*dirs): ";"-joined
 fn search_path(dirs: &[&PathBuf]) -> String {
-    dirs.iter().map(|d| d.to_string_lossy().into_owned()).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(";")
+    dirs.iter()
+        .map(|d| d.to_string_lossy().into_owned())
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(";")
 }
 
 fn obj(pairs: Vec<(&str, Value)>) -> Map<String, Value> {
@@ -295,21 +312,33 @@ impl ChewingService {
             ("candFontName", json!(layout::FONT_NAME)),
             ("candFontSize", cfg_value("fontSize")),
             ("candPerRow", ui_per_row),
-            ("candUseCursor", json!(!(cfg_truthy("leftRightAction") && cfg_truthy("upDownAction")))),
+            (
+                "candUseCursor",
+                json!(!(cfg_truthy("leftRightAction") && cfg_truthy("upDownAction"))),
+            ),
             ("candidateLayout", cfg_value("candidateLayout")),
             ("candidatePerRow", cfg_value("candidatePerRow")),
-            ("candidateEdgeAvoidance", cfg_value("candidateEdgeAvoidance")),
+            (
+                "candidateEdgeAvoidance",
+                cfg_value("candidateEdgeAvoidance"),
+            ),
             ("candidatePositionMode", cfg_value("candidatePositionMode")),
             ("candidateOpacity", cfg_value("candidateOpacity")),
             ("candidateTheme", json!(resolve_theme_name(&theme))),
             ("candidateKeyStyle", cfg_value("candidateKeyStyle")),
             ("candidateHeaderStyle", json!("accent")),
             ("candidateMessageStyle", cfg_value("candidateMessageStyle")),
-            ("candidateColors", Value::Object(colors_for_theme(&cfg_value("candidateColors"), &theme))),
+            (
+                "candidateColors",
+                Value::Object(colors_for_theme(&cfg_value("candidateColors"), &theme)),
+            ),
             ("candidateStyle", cfg_value("candidateStyle")),
             ("candidateStableWidth", cfg_value("candidateStableWidth")),
             ("candidateMinWidth", cfg_value("candidateMinWidth")),
-            ("candidateWrapToMaxWidth", cfg_value("candidateWrapToMaxWidth")),
+            (
+                "candidateWrapToMaxWidth",
+                cfg_value("candidateWrapToMaxWidth"),
+            ),
             ("candidateMaxWidth", cfg_value("candidateMaxWidth")),
         ]);
         if !force && self.last_candidate_ui_args.as_ref() == Some(&ui_args) {
@@ -321,17 +350,33 @@ impl ChewingService {
 
     /// CI:267 updateCandidateHeader
     fn update_candidate_header(&mut self, root_str: &str, force_window: bool) {
-        let header = if root_str.is_empty() { "新酷音".to_string() } else { format!("新酷音 {}", root_str) };
-        self.ts.current_reply.insert("candidateHeader".into(), json!(header));
+        let header = if root_str.is_empty() {
+            "新酷音".to_string()
+        } else {
+            format!("新酷音 {}", root_str)
+        };
+        self.ts
+            .current_reply
+            .insert("candidateHeader".into(), json!(header));
         let (total_page, current_page) = match self.ctx.as_ref() {
             Some(ctx) => (ctx.cand_total_page(), ctx.cand_current_page()),
             None => (0, 0),
         };
-        let info = if total_page > 0 { format!("{}/{}", current_page + 1, total_page) } else { String::new() };
-        self.ts.current_reply.insert("candidatePageInfo".into(), json!(info));
+        let info = if total_page > 0 {
+            format!("{}/{}", current_page + 1, total_page)
+        } else {
+            String::new()
+        };
+        self.ts
+            .current_reply
+            .insert("candidatePageInfo".into(), json!(info));
         if force_window {
             if !self.ts.current_reply.contains_key("candidateList") {
-                let list = if self.ts.show_candidates && !self.ts.candidate_list.is_empty() { self.ts.candidate_list.clone() } else { vec![] };
+                let list = if self.ts.show_candidates && !self.ts.candidate_list.is_empty() {
+                    self.ts.candidate_list.clone()
+                } else {
+                    vec![]
+                };
                 self.ts.set_candidate_list(list);
             }
             self.ts.set_show_candidates(true);
@@ -359,7 +404,11 @@ impl ChewingService {
         self.customize_candidate_ui(true);
         // CI:505 setAutoLearn
         let auto_learn = cfg_truthy("autoLearn");
-        self.ctx().set_auto_learn(if auto_learn { AUTOLEARN_ENABLED } else { AUTOLEARN_DISABLED });
+        self.ctx().set_auto_learn(if auto_learn {
+            AUTOLEARN_ENABLED
+        } else {
+            AUTOLEARN_DISABLED
+        });
         let keys = with_cfg(|c| c.get_sel_keys())?;
         self.set_sel_keys(keys);
         let rearward = cfg_c_int("phraseChoiceRearward")?;
@@ -374,25 +423,44 @@ impl ChewingService {
         let config_dir_str = config_dir.to_string_lossy().into_owned();
         self.user_phrase_fallback = false;
         let first = userdict::prepare_user_dictionary(&config_dir, &search_paths)
-            .and_then(|user_phrase| dictcheck::check_dictionary(&user_phrase, &search_paths).map(|_| user_phrase))
-            .and_then(|user_phrase| ChewingContext::new(&search_paths, &user_phrase.to_string_lossy(), Some(&config_dir_str), true));
+            .and_then(|user_phrase| {
+                dictcheck::check_dictionary(&user_phrase, &search_paths).map(|_| user_phrase)
+            })
+            .and_then(|user_phrase| {
+                ChewingContext::new(
+                    &search_paths,
+                    &user_phrase.to_string_lossy(),
+                    Some(&config_dir_str),
+                    true,
+                )
+            });
         match first {
             Ok(ctx) => return Some(ctx),
             Err(err) => {
-                eprintln!("chewing: cannot open the user phrase dictionary {}: {}", with_cfg(|c| c.get_user_phrase()).display(), err);
+                eprintln!(
+                    "chewing: cannot open the user phrase dictionary {}: {}",
+                    with_cfg(|c| c.get_user_phrase()).display(),
+                    err
+                );
             }
         }
-        let ctx = match ChewingContext::new(&search_paths, ":memory:", Some(&config_dir_str), true) {
+        let ctx = match ChewingContext::new(&search_paths, ":memory:", Some(&config_dir_str), true)
+        {
             Ok(ctx) => ctx,
             Err(err) => {
-                eprintln!("chewing: cannot create a libchewing context (data: {}): {}", chewing_data_dir().display(), err);
+                eprintln!(
+                    "chewing: cannot create a libchewing context (data: {}): {}",
+                    chewing_data_dir().display(),
+                    err
+                );
                 return None;
             }
         };
         self.user_phrase_fallback = true;
         if !USER_PHRASE_WARNING_SHOWN.get() {
             USER_PHRASE_WARNING_SHOWN.set(true);
-            self.ts.show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+            self.ts
+                .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
         }
         Some(ctx)
     }
@@ -403,7 +471,9 @@ impl ChewingService {
             return self.rebuild_chewing_context();
         }
         if self.ctx.is_none() {
-            let Some(ctx) = self.create_chewing_context() else { return Ok(()) };
+            let Some(ctx) = self.create_chewing_context() else {
+                return Ok(());
+            };
             self.ctx = Some(ctx);
             self.ctx().set_max_chi_symbol_len(MAX_CHI_SYMBOL_LEN);
             self.lang_mode = match self.last_lang_mode {
@@ -456,7 +526,10 @@ impl ChewingService {
     /// CI:430 modeIconInfo
     fn mode_icon_info(&self) -> (String, String) {
         if !self.ts.keyboard_open {
-            return (self.icon("eng.ico"), "新酷音：已關閉（按一下或按 Ctrl+空白鍵開啟）".into());
+            return (
+                self.icon("eng.ico"),
+                "新酷音：已關閉（按一下或按 Ctrl+空白鍵開啟）".into(),
+            );
         }
         let lang = if self.lang_mode == CHINESE_MODE {
             if self.caps_lock_types_english() {
@@ -467,8 +540,15 @@ impl ChewingService {
         } else {
             "英文"
         };
-        let shape = if self.shape_mode == FULLSHAPE_MODE { "全形" } else { "半形" };
-        (self.lang_icon_path(), format!("新酷音：{}、{}（按一下切換中英文）", lang, shape))
+        let shape = if self.shape_mode == FULLSHAPE_MODE {
+            "全形"
+        } else {
+            "半形"
+        };
+        (
+            self.lang_icon_path(),
+            format!("新酷音：{}、{}（按一下切換中英文）", lang, shape),
+        )
     }
 
     /// CI:442 updateModeIcon
@@ -489,15 +569,34 @@ impl ChewingService {
         let lang_icon = self.lang_icon_path();
         self.ts.add_button(
             "switch-lang",
-            obj(vec![("icon", json!(lang_icon)), ("tooltip", json!("中英文切換")), ("commandId", json!(ID_SWITCH_LANG))]),
+            obj(vec![
+                ("icon", json!(lang_icon)),
+                ("tooltip", json!("中英文切換")),
+                ("commandId", json!(ID_SWITCH_LANG)),
+            ]),
         );
-        let shape_icon = self.icon(if self.shape_mode == FULLSHAPE_MODE { "full.ico" } else { "half.ico" });
+        let shape_icon = self.icon(if self.shape_mode == FULLSHAPE_MODE {
+            "full.ico"
+        } else {
+            "half.ico"
+        });
         self.ts.add_button(
             "switch-shape",
-            obj(vec![("icon", json!(shape_icon)), ("tooltip", json!("全形/半形切換")), ("commandId", json!(ID_SWITCH_SHAPE))]),
+            obj(vec![
+                ("icon", json!(shape_icon)),
+                ("tooltip", json!("全形/半形切換")),
+                ("commandId", json!(ID_SWITCH_SHAPE)),
+            ]),
         );
         let config_icon = self.icon("config.ico");
-        self.ts.add_button("settings", obj(vec![("icon", json!(config_icon)), ("tooltip", json!("設定")), ("type", json!("menu"))]));
+        self.ts.add_button(
+            "settings",
+            obj(vec![
+                ("icon", json!(config_icon)),
+                ("tooltip", json!("設定")),
+                ("type", json!("menu")),
+            ]),
+        );
         self.has_lang_buttons = true;
     }
 
@@ -587,7 +686,12 @@ impl ChewingService {
             Value::Object(m) => m,
             _ => Map::new(),
         };
-        let style_int = |key: &str, default: i64| style.get(key).and_then(config::py_int_value).unwrap_or(default);
+        let style_int = |key: &str, default: i64| {
+            style
+                .get(key)
+                .and_then(config::py_int_value)
+                .unwrap_or(default)
+        };
         let sel_keys = with_cfg(|c| c.get_sel_keys())?;
         let per_row = config::py_int_value(&self.candidates_per_ui_row()).unwrap_or(0);
         let key_style = match cfg_value("candidateKeyStyle") {
@@ -619,11 +723,14 @@ impl ChewingService {
             .collect();
         if readings.is_empty() {
             if key_code == VK_DELETE {
-                self.ts.show_message(&format!("詞彙「{}」不存在，無法刪除", target_phrase), 2);
+                self.ts
+                    .show_message(&format!("詞彙「{}」不存在，無法刪除", target_phrase), 2);
             } else if key_code == VK_NEXT {
-                self.ts.show_message(&format!("詞彙「{}」不存在，無法降低詞頻", target_phrase), 2);
+                self.ts
+                    .show_message(&format!("詞彙「{}」不存在，無法降低詞頻", target_phrase), 2);
             } else if key_code == VK_PRIOR {
-                self.ts.show_message(&format!("詞彙「{}」不存在，無法提昇詞頻", target_phrase), 2);
+                self.ts
+                    .show_message(&format!("詞彙「{}」不存在，無法提昇詞頻", target_phrase), 2);
             }
             return;
         }
@@ -631,13 +738,15 @@ impl ChewingService {
             for b in &readings {
                 self.ctx().userphrase_remove(target_phrase, b);
             }
-            self.ts.show_message(&format!("刪除「{}」成功", target_phrase), 2);
+            self.ts
+                .show_message(&format!("刪除「{}」成功", target_phrase), 2);
         } else if key_code == VK_PRIOR {
             for b in &readings {
                 self.ctx().userphrase_remove(target_phrase, b);
                 self.ctx().userphrase_add(target_phrase, b);
             }
-            self.ts.show_message(&format!("↑提昇「{}」詞頻成功", target_phrase), 2);
+            self.ts
+                .show_message(&format!("↑提昇「{}」詞頻成功", target_phrase), 2);
         } else if key_code == VK_NEXT {
             for b in &readings {
                 self.ctx().userphrase_remove(target_phrase, b);
@@ -650,12 +759,19 @@ impl ChewingService {
                 }
             }
             if found {
-                self.ts.show_message(&format!("↓降低「{}」詞頻成功", target_phrase), 2);
+                self.ts
+                    .show_message(&format!("↓降低「{}」詞頻成功", target_phrase), 2);
             } else {
                 for b in &readings {
                     self.ctx().userphrase_add(target_phrase, b);
                 }
-                self.ts.show_message(&format!("「{}」是自訂詞，無法再降低詞頻；要刪除請按 Ctrl+Del", target_phrase), 3);
+                self.ts.show_message(
+                    &format!(
+                        "「{}」是自訂詞，無法再降低詞頻；要刪除請按 Ctrl+Del",
+                        target_phrase
+                    ),
+                    3,
+                );
             }
         }
     }
@@ -673,7 +789,12 @@ impl ChewingService {
     /// CI:1026 isShiftSide
     fn is_shift_side(&self, ev: &KeyEvent, side_vk: u32) -> bool {
         if ev.scan_code == LEFT_SHIFT_SCAN_CODE || ev.scan_code == RIGHT_SHIFT_SCAN_CODE {
-            return ev.scan_code == if side_vk == VK_LSHIFT { LEFT_SHIFT_SCAN_CODE } else { RIGHT_SHIFT_SCAN_CODE };
+            return ev.scan_code
+                == if side_vk == VK_LSHIFT {
+                    LEFT_SHIFT_SCAN_CODE
+                } else {
+                    RIGHT_SHIFT_SCAN_CODE
+                };
         }
         self.is_pressed(side_vk)
     }
@@ -695,11 +816,17 @@ impl ChewingService {
         self.shape_mode = shape_mode;
         if lang_changed && self.has_lang_buttons {
             let icon = self.lang_icon_path();
-            self.ts.change_button("switch-lang", obj(vec![("icon", json!(icon))]));
+            self.ts
+                .change_button("switch-lang", obj(vec![("icon", json!(icon))]));
         }
         if shape_changed && self.has_lang_buttons {
-            let icon = self.icon(if shape_mode == FULLSHAPE_MODE { "full.ico" } else { "half.ico" });
-            self.ts.change_button("switch-shape", obj(vec![("icon", json!(icon))]));
+            let icon = self.icon(if shape_mode == FULLSHAPE_MODE {
+                "full.ico"
+            } else {
+                "half.ico"
+            });
+            self.ts
+                .change_button("switch-shape", obj(vec![("icon", json!(icon))]));
         }
         if (lang_changed || shape_changed) && self.client.is_windows8_above {
             self.update_mode_icon(None);
@@ -709,7 +836,11 @@ impl ChewingService {
     /// CI:1191 toggleLanguageMode
     fn toggle_language_mode(&mut self) {
         let Some(ctx) = self.ctx.as_mut() else { return };
-        let new_mode = if ctx.get_chi_eng_mode() == CHINESE_MODE { ENGLISH_MODE } else { CHINESE_MODE };
+        let new_mode = if ctx.get_chi_eng_mode() == CHINESE_MODE {
+            ENGLISH_MODE
+        } else {
+            CHINESE_MODE
+        };
         ctx.set_chi_eng_mode(new_mode as i32);
         if ctx.bopomofo_check() {
             ctx.clean_bopomofo_buf();
@@ -724,7 +855,11 @@ impl ChewingService {
     fn sync_composition(&mut self) {
         self.composition_sync_pending = false;
         let Some(ctx) = self.ctx.as_ref() else { return };
-        let comp_str = if ctx.buffer_check() { ctx.buffer_string() } else { String::new() };
+        let comp_str = if ctx.buffer_check() {
+            ctx.buffer_string()
+        } else {
+            String::new()
+        };
         let cursor = ctx.cursor_current();
         let visible = split_trailing_bopomofo(&comp_str).0;
         if self.ts.candidate_list.is_empty() {
@@ -732,13 +867,18 @@ impl ChewingService {
             self.ts.set_candidate_cursor(0);
         }
         self.ts.set_composition_string(&visible);
-        self.ts.set_composition_cursor(cursor.min(visible.chars().count() as i64));
+        self.ts
+            .set_composition_cursor(cursor.min(visible.chars().count() as i64));
     }
 
     /// CI:1225 toggleShapeMode
     fn toggle_shape_mode(&mut self) {
         let Some(ctx) = self.ctx.as_mut() else { return };
-        let new_mode = if ctx.get_shape_mode() == HALFSHAPE_MODE { FULLSHAPE_MODE } else { HALFSHAPE_MODE };
+        let new_mode = if ctx.get_shape_mode() == HALFSHAPE_MODE {
+            FULLSHAPE_MODE
+        } else {
+            HALFSHAPE_MODE
+        };
         ctx.set_shape_mode(new_mode as i32);
         self.update_lang_buttons();
     }
@@ -769,7 +909,8 @@ impl Service for ChewingService {
     /// CI:386 onActivate
     fn on_activate(&mut self) -> Result<(), String> {
         self.init_chewing_context()?;
-        self.ts.add_preserved_key(VK_SPACE, TF_MOD_SHIFT, SHIFT_SPACE_GUID);
+        self.ts
+            .add_preserved_key(VK_SPACE, TF_MOD_SHIFT, SHIFT_SPACE_GUID);
         if self.client.is_windows8_above {
             let open = !cfg_truthy("disableOnStartup");
             self.ts.set_keyboard_open(open);
@@ -781,7 +922,11 @@ impl Service for ChewingService {
             let (icon, tooltip) = self.mode_icon_info();
             self.ts.add_button(
                 "windows-mode-icon",
-                obj(vec![("icon", json!(icon)), ("tooltip", json!(tooltip)), ("commandId", json!(ID_MODE_ICON))]),
+                obj(vec![
+                    ("icon", json!(icon)),
+                    ("tooltip", json!(tooltip)),
+                    ("commandId", json!(ID_MODE_ICON)),
+                ]),
             );
         }
         Ok(())
@@ -829,9 +974,17 @@ impl Service for ChewingService {
             return Ok(json!(false));
         }
         if ev.is_key_down(VK_CONTROL) {
-            return Ok(json!(cfg_truthy("easySymbolsWithCtrl") && ev.is_printable_char() && self.lang_mode == CHINESE_MODE));
+            return Ok(json!(
+                cfg_truthy("easySymbolsWithCtrl")
+                    && ev.is_printable_char()
+                    && self.lang_mode == CHINESE_MODE
+            ));
         }
-        if ev.is_key_down(VK_SHIFT) && cfg_truthy("easySymbolsWithShift") && ev.is_printable_char() && self.lang_mode == CHINESE_MODE {
+        if ev.is_key_down(VK_SHIFT)
+            && cfg_truthy("easySymbolsWithShift")
+            && ev.is_printable_char()
+            && self.lang_mode == CHINESE_MODE
+        {
             return Ok(json!(true));
         }
         if ev.is_key_toggled(VK_NUMLOCK) && ev.key_code >= VK_NUMPAD0 && ev.key_code <= VK_DIVIDE {
@@ -844,7 +997,10 @@ impl Service for ChewingService {
             return Ok(json!(false));
         }
         if cfg_truthy("enableCapsLock") && ev.is_key_toggled(VK_CAPITAL) {
-            let alpha = ev.is_char() && char::from_u32(ev.char_code).map(py_isalpha).unwrap_or(false);
+            let alpha = ev.is_char()
+                && char::from_u32(ev.char_code)
+                    .map(py_isalpha)
+                    .unwrap_or(false);
             return Ok(json!(alpha));
         }
         if ev.is_printable_char() && ev.key_code != VK_SPACE {
@@ -860,7 +1016,9 @@ impl Service for ChewingService {
         }
         if self.composition_sync_pending {
             self.sync_composition();
-            if !self.ts.is_composing() && !crate::cinbase::pyutil::py_truthy(&self.filter_key_down(ev)?) {
+            if !self.ts.is_composing()
+                && !crate::cinbase::pyutil::py_truthy(&self.filter_key_down(ev)?)
+            {
                 return Ok(json!(false));
             }
         }
@@ -918,7 +1076,11 @@ impl Service for ChewingService {
             } else if temporary_english_mode {
                 self.ctx().set_chi_eng_mode(ENGLISH_MODE as i32);
                 if invert_case {
-                    char_code = py_ord(&if py_isupper(ch) { py_lower(ch) } else { py_upper(ch) })?;
+                    char_code = py_ord(&if py_isupper(ch) {
+                        py_lower(ch)
+                    } else {
+                        py_upper(ch)
+                    })?;
                 }
                 self.ctx().handle_default(char_code);
             } else if py_isalpha(ch) {
@@ -954,7 +1116,8 @@ impl Service for ChewingService {
                 }
             } else if ev.is_key_down(VK_CONTROL) && py_isdigit(ch) {
                 self.ctx().handle_ctrl_num(char_code);
-            } else if ev.is_key_toggled(VK_NUMLOCK) && key_code >= VK_NUMPAD0 && key_code <= VK_DIVIDE {
+            } else if ev.is_key_toggled(VK_NUMLOCK) && (VK_NUMPAD0..=VK_DIVIDE).contains(&key_code)
+            {
                 self.ctx().handle_numlock(char_code);
             } else {
                 self.ctx().handle_default(char_code);
@@ -965,7 +1128,9 @@ impl Service for ChewingService {
                 let cand_count = self.ts.candidate_list.len() as i64;
                 let mut cand_cursor = self.ts.candidate_cursor.max(0).min(cand_count - 1);
 
-                if ev.is_key_down(VK_CONTROL) && (key_code == VK_DELETE || key_code == VK_NEXT || key_code == VK_PRIOR) {
+                if ev.is_key_down(VK_CONTROL)
+                    && (key_code == VK_DELETE || key_code == VK_NEXT || key_code == VK_PRIOR)
+                {
                     let target = self.ts.candidate_list[cand_cursor as usize].clone();
                     self.maintain_user_phrase(key_code, &target);
                     ignore_key = true;
@@ -1008,7 +1173,8 @@ impl Service for ChewingService {
                             ignore_key = true;
                             key_handled = true;
                         }
-                    } else if cand_cursor.div_euclid(per_row) < (cand_count - 1).div_euclid(per_row) {
+                    } else if cand_cursor.div_euclid(per_row) < (cand_count - 1).div_euclid(per_row)
+                    {
                         cand_cursor = (cand_cursor + per_row).min(cand_count - 1);
                         ignore_key = true;
                         key_handled = true;
@@ -1027,7 +1193,9 @@ impl Service for ChewingService {
                 // CI:857
                 if key_code == VK_RETURN {
                     let sel_keys: Vec<char> = with_cfg(|c| c.get_sel_keys())?.chars().collect();
-                    let sel_key = *sel_keys.get(cand_cursor as usize).ok_or("IndexError: string index out of range")?;
+                    let sel_key = *sel_keys
+                        .get(cand_cursor as usize)
+                        .ok_or("IndexError: string index out of range")?;
                     self.ctx().handle_default(sel_key as i32);
                     key_handled = true;
                 }
@@ -1085,20 +1253,36 @@ impl Service for ChewingService {
                 let commit = self.ctx().commit_string();
                 self.ts.set_commit_string(&commit);
             }
-            let comp_str = if self.ctx().buffer_check() { self.ctx().buffer_string() } else { String::new() };
-            let bopomofo_str = if self.ctx().bopomofo_check() { self.ctx().bopomofo_string() } else { String::new() };
+            let comp_str = if self.ctx().buffer_check() {
+                self.ctx().buffer_string()
+            } else {
+                String::new()
+            };
+            let bopomofo_str = if self.ctx().bopomofo_check() {
+                self.ctx().bopomofo_string()
+            } else {
+                String::new()
+            };
             let composition_cursor = self.ctx().cursor_current();
 
             // CI:934
             let (visible_comp_str, comp_root_str) = split_trailing_bopomofo(&comp_str);
-            let root_str = if !bopomofo_str.is_empty() { bopomofo_str } else { comp_root_str };
+            let root_str = if !bopomofo_str.is_empty() {
+                bopomofo_str
+            } else {
+                comp_root_str
+            };
             if !root_str.is_empty() {
                 self.ts.set_composition_string(&visible_comp_str);
                 if visible_comp_str.is_empty() {
-                    self.ts.current_reply.insert("compositionString".into(), json!("\u{200b}"));
+                    self.ts
+                        .current_reply
+                        .insert("compositionString".into(), json!("\u{200b}"));
                     self.ts.set_composition_cursor(0);
                 } else {
-                    self.ts.set_composition_cursor(composition_cursor.min(visible_comp_str.chars().count() as i64));
+                    self.ts.set_composition_cursor(
+                        composition_cursor.min(visible_comp_str.chars().count() as i64),
+                    );
                 }
                 self.update_candidate_header(&root_str, true);
             } else {
@@ -1120,8 +1304,15 @@ impl Service for ChewingService {
         self.update_lang_buttons();
 
         // CI:967
-        if self.ts.current_reply.contains_key("candidateList") || self.ts.current_reply.contains_key("showCandidates") {
-            let show = self.ts.current_reply.get("showCandidates").map(crate::cinbase::pyutil::py_truthy).unwrap_or(true);
+        if self.ts.current_reply.contains_key("candidateList")
+            || self.ts.current_reply.contains_key("showCandidates")
+        {
+            let show = self
+                .ts
+                .current_reply
+                .get("showCandidates")
+                .map(crate::cinbase::pyutil::py_truthy)
+                .unwrap_or(true);
             if !self.ts.current_reply.contains_key("candidateHeader") && show {
                 self.update_candidate_header("", false);
             }
@@ -1132,7 +1323,11 @@ impl Service for ChewingService {
 
     /// CI:977 filterKeyUp
     fn filter_key_up(&mut self, ev: &KeyEvent) -> Result<Value, String> {
-        let last_is_shift = self.last_key_event.as_ref().map(|l| l.key_code == VK_SHIFT && !Self::is_modifier_held(l)).unwrap_or(false);
+        let last_is_shift = self
+            .last_key_event
+            .as_ref()
+            .map(|l| l.key_code == VK_SHIFT && !Self::is_modifier_held(l))
+            .unwrap_or(false);
         if last_is_shift && ev.key_code == VK_SHIFT && !Self::is_modifier_held(ev) {
             if cfg_truthy("shiftMoveCursor") {
                 return Ok(json!(true));
@@ -1140,10 +1335,13 @@ impl Service for ChewingService {
             if cfg_truthy("switchLangWithShift") {
                 let which = cfg_int("switchLangWithWhichShift");
                 if which == SWITCH_LANG_WITH_BOTH_SHIFT {
-                } else if which == SWITCH_LANG_WITH_LEFT_SHIFT && !self.is_shift_side(ev, VK_LSHIFT) {
+                } else if which == SWITCH_LANG_WITH_LEFT_SHIFT && !self.is_shift_side(ev, VK_LSHIFT)
+                {
                     self.last_key_down_time = 0.0;
                     return Ok(json!(false));
-                } else if which == SWITCH_LANG_WITH_RIGHT_SHIFT && !self.is_shift_side(ev, VK_RSHIFT) {
+                } else if which == SWITCH_LANG_WITH_RIGHT_SHIFT
+                    && !self.is_shift_side(ev, VK_RSHIFT)
+                {
                     self.last_key_down_time = 0.0;
                     return Ok(json!(false));
                 }
@@ -1157,7 +1355,10 @@ impl Service for ChewingService {
             }
         }
         // CI:1006
-        if cfg_truthy("enableCapsLock") && self.last_key_event.is_some() && self.is_pressed(VK_CAPITAL) {
+        if cfg_truthy("enableCapsLock")
+            && self.last_key_event.is_some()
+            && self.is_pressed(VK_CAPITAL)
+        {
             self.update_switch_lang_icon = true;
             self.update_lang_buttons();
         }
@@ -1222,7 +1423,11 @@ impl Service for ChewingService {
             // CI:1085 ran python.exe "<config_tool.py>" <config_tool|user_phrase_editor>
             // (SW_HIDE, in the chewing folder); installed, it is wime-config.exe
             // beside this backend, with the Start-menu shortcuts' arguments
-            let tool = if is(ID_USER_PHRASE_EDITOR) { "user_phrase_editor" } else { "config" };
+            let tool = if is(ID_USER_PHRASE_EDITOR) {
+                "user_phrase_editor"
+            } else {
+                "config"
+            };
             let (exe, params, dir) = paths::config_tool_command(tool, "chewing");
             env::shell_execute_in(&exe, &params, &dir, 0);
         } else if is(ID_MODE_ICON) && py_eq_int(kind, COMMAND_LEFT_CLICK) {
@@ -1259,8 +1464,16 @@ impl Service for ChewingService {
             return Ok(None);
         }
         let can_switch = self.ctx.is_some();
-        let lang_text = if cfg_truthy("switchLangWithShift") { "中文模式（Shift）" } else { "中文模式" };
-        let shape_text = if cfg_truthy("enableShiftSpace") { "全形（Shift+空白鍵）" } else { "全形" };
+        let lang_text = if cfg_truthy("switchLangWithShift") {
+            "中文模式（Shift）"
+        } else {
+            "中文模式"
+        };
+        let shape_text = if cfg_truthy("enableShiftSpace") {
+            "全形（Shift+空白鍵）"
+        } else {
+            "全形"
+        };
         Ok(Some(json!([
             {"text": lang_text, "id": ID_SWITCH_LANG, "checked": self.lang_mode == CHINESE_MODE, "enabled": can_switch},
             {"text": shape_text, "id": ID_SWITCH_SHAPE, "checked": self.shape_mode == FULLSHAPE_MODE, "enabled": can_switch},

@@ -51,7 +51,13 @@ fn newline(indent: Option<usize>, level: usize, out: &mut String) {
     }
 }
 
-fn write_value(value: &Value, indent: Option<usize>, sort_keys: bool, level: usize, out: &mut String) {
+fn write_value(
+    value: &Value,
+    indent: Option<usize>,
+    sort_keys: bool,
+    level: usize,
+    out: &mut String,
+) {
     let item_separator = if indent.is_some() { "," } else { ", " };
     match value {
         Value::Null => out.push_str("null"),
@@ -129,7 +135,10 @@ mod tests {
         let v = json!({"b": [1, 2.5, "測試", null, true], "a": {}, "c": [], "d": "\u{1F600}\"\\\n\u{7f}"});
         assert_eq!(dumps(&v), r#"{"b": [1, 2.5, "Ux6e2cUx8a66", null, true], "a": {}, "c": [], "d": "Uxd83dUxde00\"\\\nUx007f"}"#.replace("Ux", r"\u"));
         assert_eq!(dumps_indent(&json!({"b": 1, "a": [1, {"x": 1.0}]}), 4, true), "{\n    \"a\": [\n        1,\n        {\n            \"x\": 1.0\n        }\n    ],\n    \"b\": 1\n}");
-        assert_eq!(dumps_indent(&json!({"b": 1, "a": 2}), 2, false), "{\n  \"b\": 1,\n  \"a\": 2\n}");
+        assert_eq!(
+            dumps_indent(&json!({"b": 1, "a": 2}), 2, false),
+            "{\n  \"b\": 1,\n  \"a\": 2\n}"
+        );
         assert_eq!(dumps(&json!(1e20)), "1e+20");
         assert_eq!(dumps(&json!(-0.0)), "-0.0");
     }

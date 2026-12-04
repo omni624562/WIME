@@ -160,7 +160,11 @@ mod tests {
         let name = launcher_pipe_name().unwrap();
         let sid = current_user_sid().unwrap();
         assert!(sid.starts_with("S-1-"), "{}", sid);
-        assert!(name.starts_with(&format!(r"\\.\pipe\PIME\{}\", sid)), "{}", name);
+        assert!(
+            name.starts_with(&format!(r"\\.\pipe\PIME\{}\", sid)),
+            "{}",
+            name
+        );
         assert!(name.ends_with(r"\Launcher"), "{}", name);
     }
 

@@ -20,7 +20,11 @@ fn manifest_dir() -> PathBuf {
 }
 
 fn json_dir() -> PathBuf {
-    manifest_dir().join("..").join("python").join("cinbase").join("json")
+    manifest_dir()
+        .join("..")
+        .join("python")
+        .join("cinbase")
+        .join("json")
 }
 
 fn reference() -> Option<&'static J> {
@@ -29,14 +33,23 @@ fn reference() -> Option<&'static J> {
         let path = match std::env::var("WIME_CIN_REF") {
             Ok(p) if !p.is_empty() => PathBuf::from(p),
             _ => {
-                let out = std::env::temp_dir().join(format!("wime_cin_ref_{}.json", std::process::id()));
+                let out =
+                    std::env::temp_dir().join(format!("wime_cin_ref_{}.json", std::process::id()));
                 let script = manifest_dir().join("tools").join("dump_cin_reference.py");
                 let python = std::env::var("WIME_TEST_PYTHON").unwrap_or_else(|_| "python".into());
-                let status = std::process::Command::new(python).arg(&script).arg(&out).arg(json_dir()).status();
+                let status = std::process::Command::new(python)
+                    .arg(&script)
+                    .arg(&out)
+                    .arg(json_dir())
+                    .status();
                 match status {
                     Ok(s) if s.success() => out,
                     other => {
-                        assert!(std::env::var("WIME_REQUIRE_PY_REF").is_err(), "python reference dump failed: {:?}", other);
+                        assert!(
+                            std::env::var("WIME_REQUIRE_PY_REF").is_err(),
+                            "python reference dump failed: {:?}",
+                            other
+                        );
                         eprintln!("SKIP: cannot run {} ({:?})", script.display(), other);
                         return None;
                     }
@@ -66,7 +79,11 @@ fn temp_count_dir() -> PathBuf {
 }
 
 fn strs(v: &J) -> Vec<String> {
-    v.as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect()
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s.as_str().unwrap().to_string())
+        .collect()
 }
 
 fn s(v: &J) -> &str {
@@ -131,7 +148,10 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 fn unhex(s: &str) -> Vec<u8> {
-    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+        .collect()
 }
 
 fn file_hex(dir: &Path) -> J {
@@ -143,7 +163,13 @@ fn file_hex(dir: &Path) -> J {
 
 fn has_backup(dir: &Path) -> bool {
     std::fs::read_dir(dir)
-        .map(|rd| rd.flatten().any(|e| e.file_name().to_string_lossy().starts_with("cincount.json.broken-")))
+        .map(|rd| {
+            rd.flatten().any(|e| {
+                e.file_name()
+                    .to_string_lossy()
+                    .starts_with("cincount.json.broken-")
+            })
+        })
         .unwrap_or(false)
 }
 
@@ -190,7 +216,10 @@ fn charset_matches_python() {
     let rle = r["charset_rle"].as_array().unwrap();
     for (i, item) in rle.iter().enumerate() {
         let start = item[0].as_u64().unwrap() as u32;
-        let end = rle.get(i + 1).map(|n| n[0].as_u64().unwrap() as u32).unwrap_or(0x110000);
+        let end = rle
+            .get(i + 1)
+            .map(|n| n[0].as_u64().unwrap() as u32)
+            .unwrap_or(0x110000);
         let name = s(&item[1]);
         for cp in start..end {
             if let Some(c) = char::from_u32(cp) {
@@ -202,25 +231,79 @@ fn charset_matches_python() {
 
 fn check_queries(c: &Cin, q: &J, label: &str) {
     let prefixes = strs(&q["prefix_queries"]);
-    assert_eq!(bits(prefixes.iter().map(|p| c.is_char_def_prefix(p))), s(&q["isPrefix"]), "{} isCharDefPrefix", label);
-    assert_eq!(bits(prefixes.iter().map(|p| c.has_longer_char_def_prefix(p))), s(&q["hasLonger"]), "{} hasLonger", label);
-    assert_eq!(bits(prefixes.iter().map(|p| c.is_in_char_def(p))), s(&q["inCharDef"]), "{} isInCharDef", label);
-    for (key, want) in strs(&q["chardef_queries"]).iter().zip(q["chardefs"].as_array().unwrap()) {
-        assert_eq!(c.get_char_def(key), strs(want), "{} getCharDef {:?}", label, key);
+    assert_eq!(
+        bits(prefixes.iter().map(|p| c.is_char_def_prefix(p))),
+        s(&q["isPrefix"]),
+        "{} isCharDefPrefix",
+        label
+    );
+    assert_eq!(
+        bits(prefixes.iter().map(|p| c.has_longer_char_def_prefix(p))),
+        s(&q["hasLonger"]),
+        "{} hasLonger",
+        label
+    );
+    assert_eq!(
+        bits(prefixes.iter().map(|p| c.is_in_char_def(p))),
+        s(&q["inCharDef"]),
+        "{} isInCharDef",
+        label
+    );
+    for (key, want) in strs(&q["chardef_queries"])
+        .iter()
+        .zip(q["chardefs"].as_array().unwrap())
+    {
+        assert_eq!(
+            c.get_char_def(key),
+            strs(want),
+            "{} getCharDef {:?}",
+            label,
+            key
+        );
     }
     let chars = strs(&q["encode_queries"]);
-    for ((ch, enc), key) in chars.iter().zip(q["encodes"].as_array().unwrap()).zip(q["getKey"].as_array().unwrap()) {
-        assert_eq!(c.get_char_encode(ch), s(enc), "{} getCharEncode {:?}", label, ch);
+    for ((ch, enc), key) in chars
+        .iter()
+        .zip(q["encodes"].as_array().unwrap())
+        .zip(q["getKey"].as_array().unwrap())
+    {
+        assert_eq!(
+            c.get_char_encode(ch),
+            s(enc),
+            "{} getCharEncode {:?}",
+            label,
+            ch
+        );
         assert_eq!(res_json(c.get_key(ch)), *key, "{} getKey {:?}", label, ch);
-        assert_eq!(c.is_have_key(ch), key != "ERR", "{} isHaveKey {:?}", label, ch);
+        assert_eq!(
+            c.is_have_key(ch),
+            key != "ERR",
+            "{} isHaveKey {:?}",
+            label,
+            ch
+        );
     }
     for pair in q["keyName"].as_array().unwrap() {
-        assert_eq!(c.get_key_name(s(&pair[0])), s(&pair[1]), "{} getKeyName", label);
+        assert_eq!(
+            c.get_key_name(s(&pair[0])),
+            s(&pair[1]),
+            "{} getKeyName",
+            label
+        );
     }
     for item in q["wildcard"].as_array().unwrap() {
-        let (comp, wc, limit, variable) = (s(&item[0]), s(&item[1]), item[2].as_i64().unwrap(), item[3].as_bool().unwrap());
+        let (comp, wc, limit, variable) = (
+            s(&item[0]),
+            s(&item[1]),
+            item[2].as_i64().unwrap(),
+            item[3].as_bool().unwrap(),
+        );
         let got = res_json(c.get_wildcard_char_defs(comp, wc, limit, variable));
-        assert_eq!(got, item[4], "{} wildcard {:?} {:?} {} {}", label, comp, wc, limit, variable);
+        assert_eq!(
+            got, item[4],
+            "{} wildcard {:?} {:?} {} {}",
+            label, comp, wc, limit, variable
+        );
     }
 }
 
@@ -238,16 +321,45 @@ fn tables_match_python() {
         assert_eq!(c.get_ename(), s(&t["ename"]));
         assert_eq!(c.get_cname(), s(&t["cname"]));
         assert_eq!(c.get_selection(), s(&t["selkey"]));
-        let keynames: Vec<J> = c.keynames().iter().map(|(k, v)| J::from(vec![k.clone(), v.clone()])).collect();
+        let keynames: Vec<J> = c
+            .keynames()
+            .iter()
+            .map(|(k, v)| J::from(vec![k.clone(), v.clone()]))
+            .collect();
         assert_eq!(J::from(keynames), t["keynames"]);
-        assert_eq!(cincount_json(c.cincount()), s(&t["cincount"]), "{} stats key dropped", label);
-        assert_eq!(chardefs_digest(c.chardefs()), s(&t["digest_chardefs"]), "{} chardefs", label);
-        assert_eq!(cin_reverse_digest(&c), s(&t["digest_reverse"]), "{} reverse index", label);
-        assert_eq!(fnv(c.sorted_char_def_keys().iter().map(|k| [k.as_bytes(), b"\x00"].concat())), s(&t["sorted_digest"]));
+        assert_eq!(
+            cincount_json(c.cincount()),
+            s(&t["cincount"]),
+            "{} stats key dropped",
+            label
+        );
+        assert_eq!(
+            chardefs_digest(c.chardefs()),
+            s(&t["digest_chardefs"]),
+            "{} chardefs",
+            label
+        );
+        assert_eq!(
+            cin_reverse_digest(&c),
+            s(&t["digest_reverse"]),
+            "{} reverse index",
+            label
+        );
+        assert_eq!(
+            fnv(c
+                .sorted_char_def_keys()
+                .iter()
+                .map(|k| [k.as_bytes(), b"\x00"].concat())),
+            s(&t["sorted_digest"])
+        );
         check_queries(&c, &t["queries"], &label);
 
-        let ext: IndexMap<String, Vec<String>> =
-            t["extend"].as_array().unwrap().iter().map(|p| (s(&p[0]).to_string(), strs(&p[1]))).collect();
+        let ext: IndexMap<String, Vec<String>> = t["extend"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (s(&p[0]).to_string(), strs(&p[1])))
+            .collect();
         let keys: Vec<String> = c.chardefs().keys().cloned().collect();
         for after in t["after_update"].as_array().unwrap() {
             let priority = after["priority"].as_bool().unwrap();
@@ -257,20 +369,40 @@ fn tables_match_python() {
             c2.update_cin_table(true, priority, &ext, ignore);
             c2.update_cin_table(false, priority, &ext, ignore);
             let l2 = format!("{} after update priority={}", label, priority);
-            assert_eq!(chardefs_digest(c2.chardefs()), s(&after["digest_chardefs"]), "{}", l2);
-            assert_eq!(cin_reverse_digest(&c2), s(&after["digest_reverse"]), "{}", l2);
+            assert_eq!(
+                chardefs_digest(c2.chardefs()),
+                s(&after["digest_chardefs"]),
+                "{}",
+                l2
+            );
+            assert_eq!(
+                cin_reverse_digest(&c2),
+                s(&after["digest_reverse"]),
+                "{}",
+                l2
+            );
             check_queries(&c2, &after["queries"], &l2);
         }
 
         c.close();
         let ac = &t["after_close"];
-        for ((ch, enc), key) in strs(&ac["chars"]).iter().zip(ac["encodes"].as_array().unwrap()).zip(ac["getKey"].as_array().unwrap()) {
+        for ((ch, enc), key) in strs(&ac["chars"])
+            .iter()
+            .zip(ac["encodes"].as_array().unwrap())
+            .zip(ac["getKey"].as_array().unwrap())
+        {
             assert_eq!(c.get_char_encode(ch), s(enc), "{} after close", label);
             assert_eq!(res_json(c.get_key(ch)), *key, "{} after close", label);
         }
-        let pre: Vec<J> = keys[..20].iter().map(|k| J::Bool(c.is_char_def_prefix(k))).collect();
+        let pre: Vec<J> = keys[..20]
+            .iter()
+            .map(|k| J::Bool(c.is_char_def_prefix(k)))
+            .collect();
         assert_eq!(J::from(pre), ac["isPrefix"]);
-        assert_eq!(J::from(c.get_wildcard_char_defs("*", "*", 100, false).unwrap()), ac["wild"]);
+        assert_eq!(
+            J::from(c.get_wildcard_char_defs("*", "*", 100, false).unwrap()),
+            ac["wild"]
+        );
     }
 }
 
@@ -285,18 +417,56 @@ fn rcin_hcin_match_python() {
         let label = format!("{} {}", s(&t["kind"]), file);
         if s(&t["kind"]) == "RCin" {
             let mut rc = RCin::load(&path, "x").unwrap();
-            assert_eq!((rc.get_ename(), rc.get_cname(), rc.get_selection()), (s(&t["ename"]), s(&t["cname"]), s(&t["selkey"])));
-            assert_eq!(chardefs_digest(rc.chardefs()), s(&t["digest_chardefs"]), "{}", label);
-            let all: Vec<String> = rc.chardefs().values().flatten().cloned().collect::<HashSet<_>>().into_iter().collect();
+            assert_eq!(
+                (rc.get_ename(), rc.get_cname(), rc.get_selection()),
+                (s(&t["ename"]), s(&t["cname"]), s(&t["selkey"]))
+            );
+            assert_eq!(
+                chardefs_digest(rc.chardefs()),
+                s(&t["digest_chardefs"]),
+                "{}",
+                label
+            );
+            let all: Vec<String> = rc
+                .chardefs()
+                .values()
+                .flatten()
+                .cloned()
+                .collect::<HashSet<_>>()
+                .into_iter()
+                .collect();
             let idx = build_reverse_index(rc.chardefs());
-            assert_eq!(reverse_digest(&all, |ch| idx[ch].clone()), s(&t["digest_reverse"]), "{}", label);
+            assert_eq!(
+                reverse_digest(&all, |ch| idx[ch].clone()),
+                s(&t["digest_reverse"]),
+                "{}",
+                label
+            );
             for (i, ch) in chars.iter().enumerate() {
-                assert_eq!(rc.get_char_encode(ch), s(&t["encodes"][i]), "{} {:?}", label, ch);
-                assert_eq!(res_json(rc.get_key(ch)), t["getKey"][i], "{} {:?}", label, ch);
+                assert_eq!(
+                    rc.get_char_encode(ch),
+                    s(&t["encodes"][i]),
+                    "{} {:?}",
+                    label,
+                    ch
+                );
+                assert_eq!(
+                    res_json(rc.get_key(ch)),
+                    t["getKey"][i],
+                    "{} {:?}",
+                    label,
+                    ch
+                );
                 assert_eq!(J::Bool(rc.is_have_key(ch)), t["isHaveKey"][i]);
             }
             for (i, code) in codes.iter().enumerate() {
-                assert_eq!(res_json(rc.get_char_def(code).map(|v| v.to_vec())), t["chardefs"][i], "{} {:?}", label, code);
+                assert_eq!(
+                    res_json(rc.get_char_def(code).map(|v| v.to_vec())),
+                    t["chardefs"][i],
+                    "{} {:?}",
+                    label,
+                    code
+                );
             }
             rc.close();
             for (i, ch) in chars.iter().take(20).enumerate() {
@@ -304,18 +474,56 @@ fn rcin_hcin_match_python() {
             }
         } else {
             let mut hc = HCin::load(&path, "x").unwrap();
-            assert_eq!((hc.get_ename(), hc.get_cname(), hc.get_selection()), (s(&t["ename"]), s(&t["cname"]), s(&t["selkey"])));
-            assert_eq!(chardefs_digest(hc.chardefs()), s(&t["digest_chardefs"]), "{}", label);
+            assert_eq!(
+                (hc.get_ename(), hc.get_cname(), hc.get_selection()),
+                (s(&t["ename"]), s(&t["cname"]), s(&t["selkey"]))
+            );
+            assert_eq!(
+                chardefs_digest(hc.chardefs()),
+                s(&t["digest_chardefs"]),
+                "{}",
+                label
+            );
             for (i, ch) in chars.iter().enumerate() {
-                assert_eq!(hc.get_char_encode(ch), s(&t["encodes"][i]), "{} {:?}", label, ch);
-                assert_eq!(res_json(hc.get_key(ch)), t["getKey"][i], "{} {:?}", label, ch);
+                assert_eq!(
+                    hc.get_char_encode(ch),
+                    s(&t["encodes"][i]),
+                    "{} {:?}",
+                    label,
+                    ch
+                );
+                assert_eq!(
+                    res_json(hc.get_key(ch)),
+                    t["getKey"][i],
+                    "{} {:?}",
+                    label,
+                    ch
+                );
                 assert_eq!(J::Bool(hc.is_have_key(ch)), t["isHaveKey"][i]);
                 let kl = hc.get_key_list(ch);
-                assert_eq!(J::from(kl.clone()), t["keyList"][i], "{} getKeyList {:?}", label, ch);
-                assert_eq!(J::from(hc.get_key_name_list(&kl)), t["keyNameList"][i], "{} getKeyNameList {:?}", label, ch);
+                assert_eq!(
+                    J::from(kl.clone()),
+                    t["keyList"][i],
+                    "{} getKeyList {:?}",
+                    label,
+                    ch
+                );
+                assert_eq!(
+                    J::from(hc.get_key_name_list(&kl)),
+                    t["keyNameList"][i],
+                    "{} getKeyNameList {:?}",
+                    label,
+                    ch
+                );
             }
             for (i, code) in codes.iter().enumerate() {
-                assert_eq!(res_json(hc.get_char_def(code).map(|v| v.to_vec())), t["chardefs"][i], "{} {:?}", label, code);
+                assert_eq!(
+                    res_json(hc.get_char_def(code).map(|v| v.to_vec())),
+                    t["chardefs"][i],
+                    "{} {:?}",
+                    label,
+                    code
+                );
             }
             hc.close();
             for (i, ch) in chars.iter().take(20).enumerate() {
@@ -337,15 +545,29 @@ fn normalize_and_trim_match_python() {
                 let mut out = String::new();
                 count_entry_json(&mut out, &n);
                 assert_eq!(out, s(&case[1]), "normalize {}", text);
-                assert_eq!(!count_entry_equals(&n, &value), case[2].as_bool().unwrap(), "changed {}", text);
+                assert_eq!(
+                    !count_entry_equals(&n, &value),
+                    case[2].as_bool().unwrap(),
+                    "changed {}",
+                    text
+                );
             }
         }
     }
     for case in r["counts"]["trim"].as_array().unwrap() {
-        let PyVal::Dict(prev) = py_json_parse(s(&case[0])).unwrap() else { panic!() };
-        let prev: IndexMap<String, i64> = prev.into_iter().map(|(k, v)| (k, if let PyVal::Int(i) = v { i } else { panic!() })).collect();
+        let PyVal::Dict(prev) = py_json_parse(s(&case[0])).unwrap() else {
+            panic!()
+        };
+        let prev: IndexMap<String, i64> = prev
+            .into_iter()
+            .map(|(k, v)| (k, if let PyVal::Int(i) = v { i } else { panic!() }))
+            .collect();
         let got = trim_context_counts(&prev, s(&case[1]));
-        let entry = CountEntry { count: 0, last: PyNum::Int(0), prev: got };
+        let entry = CountEntry {
+            count: 0,
+            last: PyNum::Int(0),
+            prev: got,
+        };
         let mut out = String::new();
         count_entry_json(&mut out, &entry);
         let want = format!("{{\"count\":0,\"last\":0,\"prev\":{}}}", s(&case[2]));
@@ -363,9 +585,17 @@ fn tiny_table_matches_python() {
         assert_eq!(chardefs_json(c.chardefs()), s(&want["chardefs"]));
         assert_eq!(cincount_json(c.cincount()), s(&want["cincount"]));
         assert_eq!(c.get_char_encode("曰"), s(&want["encode"]));
-        assert_eq!(J::from(c.get_wildcard_char_defs("*", "*", 100, true).unwrap()), want["wild"]);
+        assert_eq!(
+            J::from(c.get_wildcard_char_defs("*", "*", 100, true).unwrap()),
+            want["wild"]
+        );
     }
-    let bad = Cin::from_json(s(&r["tiny"]["bad_privateuse_text"]), "x", true, shared_count_dir());
+    let bad = Cin::from_json(
+        s(&r["tiny"]["bad_privateuse_text"]),
+        "x",
+        true,
+        shared_count_dir(),
+    );
     assert_eq!(bad.is_err(), r["tiny"]["bad_privateuse"] == "ERR");
 }
 
@@ -382,9 +612,24 @@ fn count_file_loading_matches_python() {
             std::fs::write(dir.join(COUNT_FILE_NAME), unhex(s(&case["file_hex"]))).unwrap();
             let mut c = Cin::from_json(&table, "x", false, dir.clone()).unwrap();
             let label = s(&case["file_hex"]).to_string();
-            assert_eq!(cincount_json(c.cincount()), s(&case["cincount"]), "load {}", label);
-            assert_eq!(c.count_dirty(), case["dirty"].as_bool().unwrap(), "dirty {}", label);
-            assert_eq!(has_backup(&dir), case["backup"].as_bool().unwrap(), "backup {}", label);
+            assert_eq!(
+                cincount_json(c.cincount()),
+                s(&case["cincount"]),
+                "load {}",
+                label
+            );
+            assert_eq!(
+                c.count_dirty(),
+                case["dirty"].as_bool().unwrap(),
+                "dirty {}",
+                label
+            );
+            assert_eq!(
+                has_backup(&dir),
+                case["backup"].as_bool().unwrap(),
+                "backup {}",
+                label
+            );
             c.save_count_file(true).unwrap();
             assert_eq!(file_hex(&dir), case["saved_hex"], "saved {}", label);
             assert_eq!(c.count_dirty(), case["dirty_after"].as_bool().unwrap());
@@ -410,8 +655,22 @@ fn sort_by_count_matches_python() {
             let mut c = Cin::from_json(&table, "x", false, dir.clone()).unwrap();
             for q in case["queries"].as_array().unwrap() {
                 let cands = strs(&q[1]);
-                let got = c.sort_by_count(s(&q[0]), &cands, s(&q[2]), q[3].as_bool().unwrap(), q[4].as_bool().unwrap(), false);
-                assert_eq!(res_json(got), q[5], "sortByCount {} {:?} in {}", delta, q, s(&case["file"]));
+                let got = c.sort_by_count(
+                    s(&q[0]),
+                    &cands,
+                    s(&q[2]),
+                    q[3].as_bool().unwrap(),
+                    q[4].as_bool().unwrap(),
+                    false,
+                );
+                assert_eq!(
+                    res_json(got),
+                    q[5],
+                    "sortByCount {} {:?} in {}",
+                    delta,
+                    q,
+                    s(&case["file"])
+                );
             }
             c.closed = true;
             let _ = std::fs::remove_dir_all(&dir);
@@ -493,20 +752,46 @@ fn py_json_parse_like_python() {
     assert_eq!(py_json_parse("-0").unwrap(), PyVal::Int(0));
     assert_eq!(py_json_parse("1.0").unwrap(), PyVal::Float(1.0));
     assert_eq!(py_json_parse("1e400").unwrap(), PyVal::Float(f64::INFINITY));
-    assert_eq!(py_json_parse("-Infinity").unwrap(), PyVal::Float(f64::NEG_INFINITY));
+    assert_eq!(
+        py_json_parse("-Infinity").unwrap(),
+        PyVal::Float(f64::NEG_INFINITY)
+    );
     assert!(matches!(py_json_parse("NaN").unwrap(), PyVal::Float(f) if f.is_nan()));
-    assert_eq!(py_json_parse("\"\\ud83d\\ude00\"").unwrap(), PyVal::Str("😀".into()));
-    for bad in ["", "01", "1.", ".5", "\u{feff}{}", "{\"a\":1,}", "[1,]", "\"\t\"", "{} x", "tru", "-"] {
+    assert_eq!(
+        py_json_parse("\"\\ud83d\\ude00\"").unwrap(),
+        PyVal::Str("😀".into())
+    );
+    for bad in [
+        "",
+        "01",
+        "1.",
+        ".5",
+        "\u{feff}{}",
+        "{\"a\":1,}",
+        "[1,]",
+        "\"\t\"",
+        "{} x",
+        "tru",
+        "-",
+    ] {
         assert!(py_json_parse(bad).is_err(), "{:?}", bad);
     }
-    let PyVal::Dict(m) = py_json_parse(r#"{"a":1,"b":2,"a":3}"#).unwrap() else { panic!() };
+    let PyVal::Dict(m) = py_json_parse(r#"{"a":1,"b":2,"a":3}"#).unwrap() else {
+        panic!()
+    };
     assert_eq!(m.keys().collect::<Vec<_>>(), ["a", "b"]);
     assert_eq!(m["a"], PyVal::Int(3));
 }
 
 #[test]
 fn wildcard_cache_is_lru_of_32() {
-    let c = Cin::from_json(r#"{"chardefs":{"ab":["明"],"ac":["朋"],"b":["月"]}}"#, "x", false, shared_count_dir()).unwrap();
+    let c = Cin::from_json(
+        r#"{"chardefs":{"ab":["明"],"ac":["朋"],"b":["月"]}}"#,
+        "x",
+        false,
+        shared_count_dir(),
+    )
+    .unwrap();
     for i in 0..40 {
         c.get_wildcard_char_defs("a*", "*", i, false).unwrap();
     }
@@ -514,6 +799,12 @@ fn wildcard_cache_is_lru_of_32() {
     assert_eq!(cache.len(), WILDCARD_CACHE_SIZE);
     assert_eq!(cache.front().unwrap().0 .2, 8);
     drop(cache);
-    assert_eq!(c.get_wildcard_char_defs("a*", "*", 0, false).unwrap(), ["明"]);
-    assert_eq!(c.get_wildcard_char_defs("*", "*", 100, true).unwrap(), ["明", "朋", "月"]);
+    assert_eq!(
+        c.get_wildcard_char_defs("a*", "*", 0, false).unwrap(),
+        ["明"]
+    );
+    assert_eq!(
+        c.get_wildcard_char_defs("*", "*", 100, true).unwrap(),
+        ["明", "朋", "月"]
+    );
 }

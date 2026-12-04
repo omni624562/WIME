@@ -46,16 +46,26 @@ pub fn save_text_file(target: &Path, text: &str, fsync: bool) -> std::io::Result
 /// (the server itself exits the process).
 pub fn main(args: &[String]) -> i32 {
     let (Some(tool_arg), Some(ime)) = (args.get(1), args.get(2)) else {
-        server::log("usage: wime-config.exe <config|user_phrase_editor> <ime directory name, or chewing>");
+        server::log(
+            "usage: wime-config.exe <config|user_phrase_editor> <ime directory name, or chewing>",
+        );
         return 2;
     };
     let assets = assets::Assets::from_env();
     let editor = tool_arg == "user_phrase_editor";
     if ime == "chewing" {
-        let tool_name = if editor { "user_phrase_editor" } else { "config_tool" };
+        let tool_name = if editor {
+            "user_phrase_editor"
+        } else {
+            "config_tool"
+        };
         server::App::new(Box::new(chewing_tool::ChewingTool::new(assets))).run(tool_name)
     } else {
-        let tool_name = if editor { "user_phrase_editor" } else { "config" };
+        let tool_name = if editor {
+            "user_phrase_editor"
+        } else {
+            "config"
+        };
         server::App::new(Box::new(cinbase_tool::CinbaseTool::new(ime, assets))).run(tool_name)
     }
 }

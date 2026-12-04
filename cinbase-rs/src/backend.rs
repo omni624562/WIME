@@ -39,7 +39,11 @@ fn flag(msg: &Map<String, Value>, name: &str) -> Result<bool, String> {
 impl Client {
     fn init(&mut self, msg: &Map<String, Value>) -> Result<bool, String> {
         let info = ClientInfo {
-            guid: msg.get("id").and_then(|v| v.as_str()).ok_or("KeyError: 'id'")?.to_string(),
+            guid: msg
+                .get("id")
+                .and_then(|v| v.as_str())
+                .ok_or("KeyError: 'id'")?
+                .to_string(),
             is_windows8_above: flag(msg, "isWindows8Above")?,
             is_metro_app: flag(msg, "isMetroApp")?,
             is_ui_less: flag(msg, "isUiLess")?,
@@ -54,7 +58,10 @@ impl Client {
             return textservice::handle_request(service.as_mut(), msg);
         }
         let mut reply = Map::new();
-        reply.insert("seqNum".into(), msg.get("seqNum").cloned().unwrap_or(json!(0)));
+        reply.insert(
+            "seqNum".into(),
+            msg.get("seqNum").cloned().unwrap_or(json!(0)),
+        );
         let success = if msg.get("method").and_then(|m| m.as_str()) == Some("init") {
             self.init(msg)?
         } else {
@@ -66,7 +73,11 @@ impl Client {
 }
 
 /// One request. Ok(None): no reply (the client closed).
-pub fn handle_line(clients: &mut Clients, client_id: &str, msg_text: &str) -> Result<Option<Map<String, Value>>, String> {
+pub fn handle_line(
+    clients: &mut Clients,
+    client_id: &str,
+    msg_text: &str,
+) -> Result<Option<Map<String, Value>>, String> {
     let value: Value = serde_json::from_str(msg_text).map_err(|e| e.to_string())?;
     let msg = match value {
         Value::Object(m) => m,
@@ -85,7 +96,10 @@ pub fn handle_line(clients: &mut Clients, client_id: &str, msg_text: &str) -> Re
     if method == "__advanceClock" && env::test_mode() {
         env::advance_clock(msg.get("seconds").and_then(|s| s.as_f64()).unwrap_or(0.0));
         let mut reply = Map::new();
-        reply.insert("seqNum".into(), msg.get("seqNum").cloned().unwrap_or(json!(0)));
+        reply.insert(
+            "seqNum".into(),
+            msg.get("seqNum").cloned().unwrap_or(json!(0)),
+        );
         reply.insert("success".into(), json!(true));
         return Ok(Some(reply));
     }
@@ -93,7 +107,13 @@ pub fn handle_line(clients: &mut Clients, client_id: &str, msg_text: &str) -> Re
     let mut reply = client.handle_request(&msg)?;
     let (launches, sounds) = env::take_side_effects();
     if !launches.is_empty() {
-        reply.insert("_testLaunches".into(), json!(launches.iter().map(|(a, b)| json!([a, b])).collect::<Vec<_>>()));
+        reply.insert(
+            "_testLaunches".into(),
+            json!(launches
+                .iter()
+                .map(|(a, b)| json!([a, b]))
+                .collect::<Vec<_>>()),
+        );
     }
     if !sounds.is_empty() {
         reply.insert("_testSounds".into(), json!(sounds));
@@ -114,15 +134,26 @@ pub fn preload(clients: &mut Clients) {
     // exists): 酷倉's table alone is some 17 MB that someone who never uses it
     // should not pay for
     let appdata = std::env::var_os("APPDATA").map(std::path::PathBuf::from);
-    let used = |ime_dir: &str| appdata.as_ref().is_some_and(|dir| dir.join("PIME").join(ime_dir).is_dir());
-    for (guid, ime_dir) in [(cinbase::CHEDAYI_GUID, "chedayi"), (cinbase::CHECJ_GUID, "checj")] {
+    let used = |ime_dir: &str| {
+        appdata
+            .as_ref()
+            .is_some_and(|dir| dir.join("PIME").join(ime_dir).is_dir())
+    };
+    for (guid, ime_dir) in [
+        (cinbase::CHEDAYI_GUID, "chedayi"),
+        (cinbase::CHECJ_GUID, "checj"),
+    ] {
         if !used(ime_dir) {
             continue;
         }
         let init = json!({"method": "init", "id": guid, "isWindows8Above": true, "isMetroApp": false,
                           "isUiLess": false, "isConsole": false, "seqNum": 0});
-        for request in [init, json!({"method": "onActivate", "isKeyboardOpen": true, "seqNum": 0}),
-                        json!({"method": "onDeactivate", "seqNum": 0}), json!({"method": "close"})] {
+        for request in [
+            init,
+            json!({"method": "onActivate", "isKeyboardOpen": true, "seqNum": 0}),
+            json!({"method": "onDeactivate", "seqNum": 0}),
+            json!({"method": "close"}),
+        ] {
             let _ = handle_line(clients, CLIENT, &request.to_string());
         }
     }

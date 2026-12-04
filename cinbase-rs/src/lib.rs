@@ -6,7 +6,18 @@
 //!   python/cinbase/configtool.py, python/input_methods/chewing/config_tool.py
 //!   and python/config_server.py (module `configtool`).
 
-#![allow(dead_code)] // the port is filled in module by module
+#![allow(dead_code)]
+// the port is filled in module by module
+// Kept in the shape of the Python reference (the CB:/CI: line references), so
+// the two read side by side: an empty `if` branch, the same body under two
+// conditions, nested `if`s and long parameter lists stay as they are there
+#![allow(
+    clippy::if_same_then_else,
+    clippy::collapsible_if,
+    clippy::collapsible_else_if,
+    clippy::too_many_arguments,
+    clippy::nonminimal_bool
+)]
 
 pub mod backend;
 pub mod candidate_theme;

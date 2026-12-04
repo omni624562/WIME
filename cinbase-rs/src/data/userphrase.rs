@@ -31,12 +31,19 @@ impl UserPhrase {
             let (key, root) = safe_split(line);
             let key = py_strip(key);
             // rootSplit: line.split(',') (a string without ',' is [line])
-            let candidates: Vec<String> =
-                root.split(',').map(py_strip).filter(|s| !s.is_empty()).map(str::to_string).collect();
+            let candidates: Vec<String> = root
+                .split(',')
+                .map(py_strip)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .collect();
             if key.is_empty() || candidates.is_empty() {
                 continue;
             }
-            chardefs.entry(key.to_string()).or_default().extend(candidates);
+            chardefs
+                .entry(key.to_string())
+                .or_default()
+                .extend(candidates);
             if seen.insert(key.to_string()) {
                 keynames.push(key.to_string());
             }
@@ -54,7 +61,10 @@ impl UserPhrase {
 
     /// chardefs.get(key, [])
     pub fn get_char_def(&self, key: &str) -> &[String] {
-        self.chardefs.get(key).map(|v| v.as_slice()).unwrap_or(&EMPTY)
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .unwrap_or(&EMPTY)
     }
 
     pub fn get_key_names(&self) -> &[String] {

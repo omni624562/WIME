@@ -81,7 +81,10 @@ impl HCin {
 
     /// Err (KeyError) for a char without codes.
     pub fn get_key(&self, val: &str) -> Result<&str, String> {
-        self.char_to_keys.get(val).map(|k| k[0].as_str()).ok_or_else(|| format!("KeyError: '{}'", val))
+        self.char_to_keys
+            .get(val)
+            .map(|k| k[0].as_str())
+            .ok_or_else(|| format!("KeyError: '{}'", val))
     }
 
     /// sorted(set(codes of val)); empty for an unknown char.
@@ -110,7 +113,10 @@ impl HCin {
 
     /// Err (KeyError) for a missing code.
     pub fn get_char_def(&self, key: &str) -> Result<&[String], String> {
-        self.chardefs.get(key).map(|v| v.as_slice()).ok_or_else(|| format!("KeyError: '{}'", key))
+        self.chardefs
+            .get(key)
+            .map(|v| v.as_slice())
+            .ok_or_else(|| format!("KeyError: '{}'", key))
     }
 
     /// `字:　①..` with every code, "" when the char has none.
@@ -131,7 +137,10 @@ mod tests {
         )
         .unwrap();
         assert_eq!(h.get_key_list("兀"), ["a", "cji4", "j4"]);
-        assert_eq!(h.get_key_name_list(&h.get_key_list("兀")), ["a", "cㄨiˋ", "ㄨˋ"]);
+        assert_eq!(
+            h.get_key_name_list(&h.get_key_list("兀")),
+            ["a", "cㄨiˋ", "ㄨˋ"]
+        );
         assert_eq!(h.get_key("兀").unwrap(), "j4");
         assert_eq!(h.get_char_encode("兀"), "兀:　①ㄨˋ　②ㄨˋ　③cㄨiˋ　④a");
         assert!(h.get_key_list("無").is_empty());

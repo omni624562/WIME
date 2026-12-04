@@ -8,7 +8,9 @@
 //! frontend uses them with Python's semantics (truthiness, ctypes int
 //! conversion, JSON in the replies).
 
-use crate::config::{copy2, decode_mbcs, mtime, py_float_repr, py_int_from_str, py_strip, read_user_config};
+use crate::config::{
+    copy2, decode_mbcs, mtime, py_float_repr, py_int_from_str, py_strip, read_user_config,
+};
 use crate::env;
 use crate::paths;
 use serde_json::{Map, Value};
@@ -27,7 +29,14 @@ pub const LEGACY_DB_NAME: &str = "chewing.sqlite3";
 pub const USER_PHRASE_STAMP_NAME: &str = "chewing-userphrase.stamp";
 
 /// CC:38 selKeys
-pub const SEL_KEYS: [&str; 6] = ["1234567890", "asdfghjkl;", "asdfzxcv89", "asdfjkl789", "aoeuhtn789", "1234qweras"];
+pub const SEL_KEYS: [&str; 6] = [
+    "1234567890",
+    "asdfghjkl;",
+    "asdfzxcv89",
+    "asdfjkl789",
+    "aoeuhtn789",
+    "1234qweras",
+];
 
 /// CC:50 _INT_RANGES
 const INT_RANGES: &[(&str, i64, i64)] = &[
@@ -85,7 +94,10 @@ pub fn default_values() -> Map<String, Value> {
     b("spaceKeyAction", Value::from(1));
     b("spaceKeyCandidatesAction", Value::from(0));
     b("switchLangWithShift", Value::Bool(true));
-    b("switchLangWithWhichShift", Value::from(SWITCH_LANG_WITH_BOTH_SHIFT));
+    b(
+        "switchLangWithWhichShift",
+        Value::from(SWITCH_LANG_WITH_BOTH_SHIFT),
+    );
     b("upDownAction", Value::from(0));
     b("upperCaseWithShift", Value::Bool(true));
     b("candidateLayout", Value::from("horizontal"));
@@ -182,11 +194,19 @@ fn in_range(value: &Value, low: i64, high: i64) -> bool {
 }
 
 /// CC:122 normalizeValues(values, defaults)
-pub fn normalize_values(values: &Map<String, Value>, defaults: &Map<String, Value>) -> Map<String, Value> {
-    let mut result: Map<String, Value> =
-        values.iter().filter(|(k, _)| !RETIRED_KEYS.contains(&k.as_str())).map(|(k, v)| (k.clone(), v.clone())).collect();
+pub fn normalize_values(
+    values: &Map<String, Value>,
+    defaults: &Map<String, Value>,
+) -> Map<String, Value> {
+    let mut result: Map<String, Value> = values
+        .iter()
+        .filter(|(k, _)| !RETIRED_KEYS.contains(&k.as_str()))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
     for (key, default) in defaults {
-        let Some(value) = result.get(key) else { continue };
+        let Some(value) = result.get(key) else {
+            continue;
+        };
         let new = match default {
             Value::Bool(_) => to_bool(value),
             Value::Number(_) => to_int(value).filter(|v| {
@@ -199,9 +219,12 @@ pub fn normalize_values(values: &Map<String, Value>, defaults: &Map<String, Valu
             }),
             Value::String(_) => value.is_string().then(|| value.clone()),
             Value::Object(_) => match value {
-                Value::Object(m) if key == "candidateStyle" => {
-                    Some(Value::Object(m.iter().filter(|(_, v)| is_json_int(v)).map(|(k, v)| (k.clone(), v.clone())).collect()))
-                }
+                Value::Object(m) if key == "candidateStyle" => Some(Value::Object(
+                    m.iter()
+                        .filter(|(_, v)| is_json_int(v))
+                        .map(|(k, v)| (k.clone(), v.clone()))
+                        .collect(),
+                )),
                 Value::Object(_) => Some(value.clone()),
                 _ => None,
             },
@@ -217,9 +240,15 @@ pub fn normalize_values(values: &Map<String, Value>, defaults: &Map<String, Valu
     let legacy = matches!(result.get("candidateMaxWidth"), Some(v) if is_python_eq_int(v, LEGACY_CANDIDATE_MAX_WIDTH));
     if legacy
         && defaults.contains_key("candidateMaxWidth")
-        && !result.get("candidateMaxWidthMigrated").map(py_truthy).unwrap_or(false)
+        && !result
+            .get("candidateMaxWidthMigrated")
+            .map(py_truthy)
+            .unwrap_or(false)
     {
-        result.insert("candidateMaxWidth".into(), defaults["candidateMaxWidth"].clone());
+        result.insert(
+            "candidateMaxWidth".into(),
+            defaults["candidateMaxWidth"].clone(),
+        );
     }
     result
 }
@@ -329,7 +358,9 @@ pub struct ChewingConfig {
 
 fn appdata_dir() -> PathBuf {
     // os.path.expandvars("%APPDATA%") keeps the literal when unset
-    std::env::var("APPDATA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from("%APPDATA%"))
+    std::env::var("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("%APPDATA%"))
 }
 
 fn home_dir() -> PathBuf {
@@ -351,7 +382,13 @@ impl ChewingConfig {
 
     /// ChewingConfig with %APPDATA% and the home directory given (tests)
     pub fn with_dirs(appdata: PathBuf, home: PathBuf, load: bool) -> ChewingConfig {
-        let mut cfg = ChewingConfig { values: default_values(), version: [0.0; 4], last_update_time: None, appdata, home };
+        let mut cfg = ChewingConfig {
+            values: default_values(),
+            version: [0.0; 4],
+            last_update_time: None,
+            appdata,
+            home,
+        };
         if load {
             cfg.load();
         }
@@ -437,8 +474,11 @@ impl ChewingConfig {
     /// CC:296 _applyValues
     fn apply_values(&mut self, values: &Map<String, Value>) {
         let defaults = default_values();
-        let known: Map<String, Value> =
-            values.iter().filter(|(k, _)| defaults.contains_key(*k)).map(|(k, v)| (k.clone(), v.clone())).collect();
+        let known: Map<String, Value> = values
+            .iter()
+            .filter(|(k, _)| defaults.contains_key(*k))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
         for (k, v) in normalize_values(&known, &defaults) {
             self.values.insert(k, v);
         }
@@ -471,7 +511,8 @@ impl ChewingConfig {
             if std::str::from_utf8(&raw).is_ok() {
                 continue;
             }
-            let text = decode_mbcs(&raw).unwrap_or_else(|| String::from_utf8_lossy(&raw).into_owned());
+            let text =
+                decode_mbcs(&raw).unwrap_or_else(|| String::from_utf8_lossy(&raw).into_owned());
             let backup = with_suffix(&path, ".ansi-backup");
             let tmp_path = with_suffix(&path, &format!(".{}.tmp", std::process::id()));
             let result = (|| -> std::io::Result<()> {
@@ -484,7 +525,11 @@ impl ChewingConfig {
             match result {
                 Ok(()) => changed = true,
                 Err(err) => {
-                    eprintln!("chewing: cannot convert {} to UTF-8: {}", path.display(), err);
+                    eprintln!(
+                        "chewing: cannot convert {} to UTF-8: {}",
+                        path.display(),
+                        err
+                    );
                     if tmp_path.exists() {
                         let _ = fs::remove_file(&tmp_path);
                     }
@@ -497,7 +542,9 @@ impl ChewingConfig {
     /// CC:376 removeBlankSymbolLines
     pub fn remove_blank_symbol_lines(&self) -> bool {
         let path = self.get_config_file("symbols.dat");
-        let Ok(raw) = fs::read(&path) else { return false };
+        let Ok(raw) = fs::read(&path) else {
+            return false;
+        };
         let mut lines: Vec<&[u8]> = raw.split(|&b| b == b'\n').collect();
         let rest = lines.pop().unwrap_or(&[]);
         let kept: Vec<&[u8]> = lines
@@ -524,7 +571,11 @@ impl ChewingConfig {
         match write_synced(&tmp_path, &data).and_then(|_| fs::rename(&tmp_path, &path)) {
             Ok(()) => true,
             Err(err) => {
-                eprintln!("chewing: cannot remove the blank lines of {}: {}", path.display(), err);
+                eprintln!(
+                    "chewing: cannot remove the blank lines of {}: {}",
+                    path.display(),
+                    err
+                );
                 if tmp_path.exists() {
                     let _ = fs::remove_file(&tmp_path);
                 }
@@ -537,8 +588,11 @@ impl ChewingConfig {
     pub fn save(&mut self) -> bool {
         let filename = self.get_config_file("config.json");
         let tmp_filename = super::userdict::temp_path_for(&filename);
-        let text = (json_dump_unsorted(&Value::Object(self.to_json())) + "\n").replace('\n', "\r\n");
-        match write_synced(&tmp_filename, text.as_bytes()).and_then(|_| super::userdict::replace_file(&tmp_filename, &filename)) {
+        let text =
+            (json_dump_unsorted(&Value::Object(self.to_json())) + "\n").replace('\n', "\r\n");
+        match write_synced(&tmp_filename, text.as_bytes())
+            .and_then(|_| super::userdict::replace_file(&tmp_filename, &filename))
+        {
             Ok(()) => true,
             Err(err) => {
                 eprintln!("chewing: cannot save {}: {}", filename.display(), err);
@@ -557,7 +611,8 @@ impl ChewingConfig {
         let find = |name: &str| datadirs.iter().map(|d| d.join(name)).find(|p| p.exists());
         let symbols_time = find("symbols.dat").and_then(|p| mtime(&p)).unwrap_or(0.0);
         let ez_symbols_time = find("swkb.dat").and_then(|p| mtime(&p)).unwrap_or(0.0);
-        let user_phrase_time = mtime(&self.get_config_dir().join(USER_PHRASE_STAMP_NAME)).unwrap_or(0.0);
+        let user_phrase_time =
+            mtime(&self.get_config_dir().join(USER_PHRASE_STAMP_NAME)).unwrap_or(0.0);
         [config_time, symbols_time, ez_symbols_time, user_phrase_time]
     }
 
@@ -613,7 +668,11 @@ fn write_synced(path: &Path, data: &[u8]) -> std::io::Result<()> {
 fn same_path(a: &Path, b: &Path) -> bool {
     let norm = |p: &Path| {
         let abs = std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
-        abs.to_string_lossy().replace('/', "\\").to_lowercase().trim_end_matches('\\').to_string()
+        abs.to_string_lossy()
+            .replace('/', "\\")
+            .to_lowercase()
+            .trim_end_matches('\\')
+            .to_string()
     };
     norm(a) == norm(b)
 }
