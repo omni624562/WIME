@@ -12,6 +12,7 @@
 //! code in the same process, so there is no such error to recover from.
 
 pub mod config;
+pub mod dictcheck;
 pub mod engine;
 pub mod layout;
 pub mod userdict;
@@ -421,8 +422,11 @@ impl ChewingService {
         let search_paths = search_path(&[&config_dir, &chewing_data_dir()]);
         let config_dir_str = config_dir.to_string_lossy().into_owned();
         self.user_phrase_fallback = false;
-        let first =
-            userdict::prepare_user_dictionary(&config_dir, &search_paths).and_then(|user_phrase| {
+        let first = userdict::prepare_user_dictionary(&config_dir, &search_paths)
+            .and_then(|user_phrase| {
+                dictcheck::check_dictionary(&user_phrase, &search_paths).map(|_| user_phrase)
+            })
+            .and_then(|user_phrase| {
                 ChewingContext::new(
                     &search_paths,
                     &user_phrase.to_string_lossy(),

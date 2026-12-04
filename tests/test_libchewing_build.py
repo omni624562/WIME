@@ -58,7 +58,9 @@ class BundledLibchewingTests(unittest.TestCase):
                                   "submodule.libchewing.url"], capture_output=True, text=True).stdout.strip()
         except OSError:
             self.skipTest("git not found")
-        self.assertEqual(url, "https://codeberg.org/chewing/libchewing.git")
+        # upstream v0.13.1 plus the fix for damaged user dictionaries
+        # (branch wime/v0.13.1-trie-fix; sent upstream)
+        self.assertEqual(url, "https://github.com/omni624562/libchewing.git")
 
 
 if __name__ == "__main__":

@@ -228,6 +228,9 @@ class SymbolFileTestCase(ConfigFileTestCase):
         super().setUp()
         self.symbols = os.path.join(self.dir, "symbols.dat")
         self.addCleanup(lambda: os.path.exists(self.symbols) and os.remove(self.symbols))
+        # a failed test must not leave its backup to the next one
+        backup = self.symbols + ".ansi-backup"
+        self.addCleanup(lambda: os.path.exists(backup) and os.remove(backup))
 
     def write_symbols(self, data):
         with open(self.symbols, "wb") as f:
@@ -283,8 +286,17 @@ class LegacyEncodingTests(SymbolFileTestCase):
         with open(self.symbols + ".ansi-backup", "rb") as f:
             self.assertEqual(f.read(), big5)
         os.remove(self.symbols + ".ansi-backup")
+        # the file was just converted: its time is now, and converting it again
+        # below can land on the same NTFS time tick (about 15.6 ms), so the
+        # version would look unchanged. Date the converted file back and let the
+        # settings take that version first
+        stamp = time.time() - 120
+        os.utime(self.symbols, (stamp, stamp))
+        cfg._lastUpdateTime = None
+        cfg.update()
         # a later ANSI file (e.g. saved again by an old editor) is converted on the reload
         version = cfg.getVersion()
+        self.assertEqual(version[1], os.path.getmtime(self.symbols))
         self.write_symbols(big5)
         cfg._lastUpdateTime = None
         cfg.update()

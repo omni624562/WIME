@@ -427,6 +427,7 @@ pub fn import_user_dictionary(
         } else {
             return Err("not a libchewing user phrase dictionary".into());
         };
+        super::dictcheck::check_dictionary(&converted, syspath)?; // a damaged file must not crash this process
         let count = count_phrases(&converted, syspath)?; // only what libchewing can read
         let dat = user_dict_path(config_dir);
         if dat.exists() {
