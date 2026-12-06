@@ -30,7 +30,7 @@ serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 indexmap = "2"
 # the settings tool reads only "cincount" of a multi-MB table JSON (serde::de::IgnoredAny)
 serde = "1"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
