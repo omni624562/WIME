@@ -356,7 +356,7 @@ void TextService::createCandidateWindow(Ime::EditSession* session) {
 
 void TextService::updateCandidates(Ime::EditSession* session) {
 	createCandidateWindow(session);
-	updateCandidateWindowDpi();
+	updateCandidateWindowDpi(session);
 	candidateWindow_->clear();
 	candidateWindow_->setTextRows(candidateMessage_, candidateHeader_, candidatePageInfo_);
 
@@ -694,11 +694,46 @@ int TextService::scaleForCandDpi(int value) const {
 	return ::MulDiv(value, candWindowDpi_, 96);
 }
 
-// 候選窗跨到不同 DPI 的螢幕時，重建字型並重套間距
-void TextService::updateCandidateWindowDpi() {
+// 候選窗「要移過去」的位置所在螢幕的 DPI。
+// 每螢幕 DPI 感知（per-monitor）的程式（Chrome、Teams、Windows Terminal、多數新程式）
+// 裡，視窗的 DPI 跟著所在螢幕走；候選窗新建時在 (0,0)（主螢幕），排版後才移到
+// 游標旁，所以要先用游標所在螢幕的 DPI 排版，不能用視窗現在的位置。其他程式
+// （系統 DPI 或不感知）座標一律是系統 DPI，換螢幕由 Windows 縮放，維持原本算法。
+static UINT dpiForCandidateTarget(const RECT* target, HWND hwnd) {
+	// Windows 10 1607+；型別自己定義，不受 WINVER 影響
+	typedef HANDLE(WINAPI* GetThreadDpiAwarenessContextFunc)();
+	typedef int(WINAPI* GetAwarenessFromDpiAwarenessContextFunc)(HANDLE);
+	const int perMonitorAware = 2; // DPI_AWARENESS_PER_MONITOR_AWARE（v1、v2 都是）
+	typedef HRESULT(WINAPI* GetDpiForMonitorFunc)(HMONITOR, int, UINT*, UINT*);
+	static GetThreadDpiAwarenessContextFunc pGetThreadContext = nullptr;
+	static GetAwarenessFromDpiAwarenessContextFunc pGetAwareness = nullptr;
+	static GetDpiForMonitorFunc pGetDpiForMonitor = []() {
+		HMODULE user32 = ::GetModuleHandleW(L"user32.dll");
+		if (user32) {
+			pGetThreadContext = (GetThreadDpiAwarenessContextFunc)::GetProcAddress(user32, "GetThreadDpiAwarenessContext");
+			pGetAwareness = (GetAwarenessFromDpiAwarenessContextFunc)::GetProcAddress(user32, "GetAwarenessFromDpiAwarenessContext");
+		}
+		// shcore.dll（Windows 8.1+）；系統 DLL，只從 System32 載入
+		HMODULE shcore = ::LoadLibraryExW(L"shcore.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+		return shcore ? (GetDpiForMonitorFunc)::GetProcAddress(shcore, "GetDpiForMonitor") : nullptr;
+	}();
+	if (target && pGetThreadContext && pGetAwareness && pGetDpiForMonitor &&
+		pGetAwareness(pGetThreadContext()) == perMonitorAware) {
+		HMONITOR monitor = ::MonitorFromRect(target, MONITOR_DEFAULTTONEAREST);
+		UINT dpiX = 0, dpiY = 0;
+		if (monitor && SUCCEEDED(pGetDpiForMonitor(monitor, 0 /* MDT_EFFECTIVE_DPI */, &dpiX, &dpiY)) && dpiY)
+			return dpiY;
+	}
+	return dpiForWindow(hwnd);
+}
+
+// 候選窗要顯示在不同 DPI 的螢幕時，重建字型並重套間距
+void TextService::updateCandidateWindowDpi(Ime::EditSession* session) {
 	if (!candidateWindow_)
 		return;
-	int dpi = (int)dpiForWindow(candidateWindow_->hwnd());
+	RECT target;
+	bool hasTarget = session && cachedSelectionRect(session, &target);
+	int dpi = (int)dpiForCandidateTarget(hasTarget ? &target : nullptr, candidateWindow_->hwnd());
 	if (dpi == candWindowDpi_)
 		return;
 	candWindowDpi_ = dpi;
