@@ -2086,7 +2086,8 @@ impl CbTs {
     ) -> Result<(), String> {
         // CB:2280
         let last = self.last_commit_string.clone();
-        let phrasecandidates = self.phrase_suggestions(&last);
+        // 個人聯想詞在前（learned_list.rs），再接內建聯想詞
+        let phrasecandidates = self.with_learned_suggestions(&last, self.phrase_suggestions(&last));
 
         if phrasecandidates.is_empty() {
             // CB:2450

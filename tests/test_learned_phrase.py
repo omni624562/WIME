@@ -1,0 +1,168 @@
+"""個人聯想詞：大易、酷倉從打過的字學「這個字後面接什麼」（cinbase-rs/src/learned.rs、
+cinbase/learned_list.rs）。只有 Rust 後端有，所以直接驅動 wime-cinbase.exe。
+
+測試模式下這個功能預設關著（差異測試要和 Python 參考後端一致），這裡設
+WIME_TEST_LEARNED_PHRASE=1 打開。每組情境用新的暫存 APPDATA，學到的東西留給同一組後面的情境。
+
+打過「今天好」之後再打「今」，候選窗列出「天好」「天」；清單不吃 Enter、字根等其他鍵。
+
+和真的 TSF 一樣，送字的按鍵在 onKeyDown 之後、放開之前會收到不是被迫的
+onCompositionTerminated（送字時結束組字），清單要等放開按鍵（onKeyUp）才顯示。
+"""
+
+import os
+import sys
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "diffharness"))
+
+import driver  # noqa: E402
+from suites import seq  # noqa: E402
+from test_diffharness import RUST_BACKEND  # noqa: E402
+
+# 大易：今 ab、天 ev、好 lbg（第一個候選字，空白送出）
+DAYI_TYPED = "a b SPACE e v SPACE l b g SPACE"
+# 酷倉：今 oin、天 mk、好 vnd
+CJ_TYPED = "o i n SPACE m k SPACE v n d SPACE"
+
+
+# 使用者的設定：內建聯想詞關著（出廠預設大易、酷倉是開的，另外測）
+OWN = {"showPhrase": False}
+
+
+def tsf_key(self, label, key, mods=""):
+    """driver.Session.key，加上 TSF 送字後結束組字的 onCompositionTerminated(false)"""
+    down, up = driver.keys.key_event(key, mods, down=True), driver.keys.key_event(key, mods, down=False)
+    if self.call(label, "filterKeyDown", **down).get("return"):
+        reply = self.call(label, "onKeyDown", **down)
+        if reply.get("commitString"):
+            self.call(label, "onCompositionTerminated", forced=False)
+    if self.call(label, "filterKeyUp", **up).get("return"):
+        self.call(label, "onKeyUp", **up)
+
+
+def run(ime, steps, config=OWN, learned=True):
+    old = os.environ.get("WIME_TEST_LEARNED_PHRASE")
+    original_key = driver.Session.key
+    driver.Session.key = tsf_key
+    if learned:
+        os.environ["WIME_TEST_LEARNED_PHRASE"] = "1"
+    else:
+        os.environ.pop("WIME_TEST_LEARNED_PHRASE", None)
+    try:
+        suite = {"ime": ime, "config": config, "scenarios": [{"name": "s", "steps": steps}]}
+        transcript = driver.run_suite(suite, [RUST_BACKEND])
+    finally:
+        driver.Session.key = original_key
+        if old is None:
+            os.environ.pop("WIME_TEST_LEARNED_PHRASE", None)
+        else:
+            os.environ["WIME_TEST_LEARNED_PHRASE"] = old
+    for record in transcript:
+        if record["step"] == "backend died":
+            raise AssertionError(record["reply"])
+    return transcript
+
+
+def replies(transcript, step_index, method):
+    return [r["reply"] for r in transcript
+            if r["step"].startswith("%d:" % step_index) and r["method"] == method]
+
+
+def shown(transcript, step_index):
+    """這一步最後顯示的清單（onKeyUp 的回覆）"""
+    ups = replies(transcript, step_index, "onKeyUp")
+    return ups[-1] if ups else {}
+
+
+def commits(transcript):
+    return "".join(r["reply"].get("commitString", "") for r in transcript)
+
+
+@unittest.skipUnless(os.path.exists(RUST_BACKEND), "cinbase-rs is not built (cargo build --release)")
+class LearnedPhraseTests(unittest.TestCase):
+    def test_dayi_suggests_what_followed_before(self):
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE")
+        t = run("chedayi", steps)
+        last_space = len(steps) - 1
+        down = replies(t, last_space, "onKeyDown")[0]
+        self.assertEqual(down.get("commitString"), "今")
+        up = shown(t, last_space)
+        self.assertEqual(up.get("candidateList"), ["天好", "天"])
+        self.assertTrue(up.get("showCandidates"))
+        self.assertEqual(up.get("candidateHeader"), "大易 聯想")
+
+    def test_dayi_selection_keys_pick_and_chain(self):
+        # ' 選第 2 個「天」，接著提示「好」，空白選它
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "'", "SPACE")
+        t = run("chedayi", steps)
+        pick = replies(t, len(steps) - 2, "onKeyDown")[0]
+        self.assertEqual(pick.get("commitString"), "天")
+        self.assertEqual(shown(t, len(steps) - 2).get("candidateList"), ["好"])
+        last = replies(t, len(steps) - 1, "onKeyDown")[0]
+        self.assertEqual(last.get("commitString"), "好")
+        self.assertFalse(last.get("showCandidates", False))
+        self.assertFalse(shown(t, len(steps) - 1).get("showCandidates", False))
+        self.assertTrue(commits(t).endswith("今天好"))
+
+    def test_enter_closes_the_list_and_reaches_the_application(self):
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "ENTER")
+        t = run("chedayi", steps)
+        enter = replies(t, len(steps) - 1, "filterKeyDown")[0]
+        self.assertFalse(enter.get("return"))
+        self.assertFalse(enter.get("showCandidates", True))
+        self.assertEqual(replies(t, len(steps) - 1, "onKeyDown"), [])
+
+    def test_a_root_closes_the_list_and_starts_composing(self):
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "e")
+        t = run("chedayi", steps)
+        down = replies(t, len(steps) - 1, "onKeyDown")[0]
+        self.assertNotIn("commitString", down)
+        self.assertTrue(down.get("compositionString") or down.get("candidateHeader"))
+        self.assertNotEqual(down.get("candidateList"), ["天好", "天"])
+
+    def test_backspaced_characters_are_not_learned(self):
+        # 今天「好」被 Backspace 刪掉，換成「今」：天 後面接的是 今
+        steps = seq("a b SPACE e v SPACE l b g SPACE BACK a b SPACE ENTER", "e v SPACE")
+        t = run("chedayi", steps)
+        self.assertEqual(shown(t, len(steps) - 1).get("candidateList"), ["今"])
+
+    def test_cangjie_picks_with_shift_digits(self):
+        steps = seq(CJ_TYPED, "ENTER", "o i n SPACE", "S+2")
+        t = run("checj", steps)
+        self.assertEqual(shown(t, len(steps) - 2).get("candidateList"), ["天好", "天"])
+        self.assertTrue(commits(t).endswith("今天"))
+
+    def test_cangjie_digits_are_still_typed(self):
+        steps = seq(CJ_TYPED, "ENTER", "o i n SPACE", "2")
+        t = run("checj", steps)
+        key = replies(t, len(steps) - 1, "filterKeyDown")[0]
+        self.assertFalse(key.get("showCandidates", True))
+        self.assertNotIn("天", commits(t)[-2:])
+
+    def test_off_in_the_settings(self):
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE")
+        t = run("chedayi", steps, config={"showPhrase": False, "learnedPhrase": False})
+        self.assertNotEqual(shown(t, len(steps) - 1).get("candidateList"), ["天好", "天"])
+
+    def test_off_in_test_mode_without_the_switch(self):
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE")
+        t = run("chedayi", steps, learned=False)
+        self.assertNotEqual(shown(t, len(steps) - 1).get("candidateList"), ["天好", "天"])
+
+    def test_comes_before_the_builtin_phrases(self):
+        # 出廠預設：內建聯想詞開著；個人的排在前面，接著內建的
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE")
+        t = run("chedayi", steps, config=None)
+        down = replies(t, len(steps) - 1, "onKeyDown")[0]
+        self.assertEqual(down.get("candidateList")[:3], ["天好", "天", "年"])
+
+    def test_clear_from_the_menu(self):
+        steps = seq(DAYI_TYPED, "ENTER", {"request": "onCommand", "id": 14, "type": 0}, "a b SPACE")
+        t = run("chedayi", steps)
+        self.assertNotEqual(shown(t, len(steps) - 1).get("candidateList"), ["天好", "天"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -222,6 +222,9 @@ function applyCandidateDefaults() {
     if (typeof checjConfig.intelligentSelectFrequency === "undefined") {
         checjConfig.intelligentSelectFrequency = false;
     }
+    if (typeof checjConfig.learnedPhrase === "undefined") {
+        checjConfig.learnedPhrase = true;
+    }
     // 舊的設定檔與後端都沒有這個鍵時，維持以前一律以 Shift+空白鍵切換全半形的行為
     if (typeof checjConfig.enableShiftSpace === "undefined") {
         checjConfig.enableShiftSpace = true;
@@ -1281,6 +1284,11 @@ function pageReady() {
         selWildcardType.append(item);
     }
     selWildcardType.children().eq(checjConfig.selWildcardType).prop("selected", true);
+
+    // 個人聯想詞只有大易、酷倉有
+    if (imeFolderName != "chedayi" && imeFolderName != "checj") {
+        $("#learnedPhrase_item").hide();
+    }
 
     var keyboard_ddmenu = $("#keyboard_ddmenu");
     if(imeFolderName == "chephonetic") {

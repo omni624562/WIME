@@ -32,6 +32,7 @@ pub mod env;
 pub mod fuzz;
 pub mod hcin;
 pub mod keycodes;
+pub mod learned;
 pub mod pager;
 pub mod paths;
 pub mod rcin;

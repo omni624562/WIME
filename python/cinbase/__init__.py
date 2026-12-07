@@ -75,6 +75,7 @@ ID_SIMPDICT = 10
 ID_LITTLEDICT = 11
 ID_PROVERBDICT = 12
 ID_OUTPUT_SIMP_CHINESE = 13
+ID_CLEAR_LEARNED = 14  # 清除個人聯想詞（只有 Rust 後端實作）
 
 # 系統匣模式圖示提示文字裡的輸入法名稱（與各 ime.json 的名稱相同，不含「輸入法 (WIME)」）
 IME_SHORT_NAMES = {
@@ -2735,6 +2736,8 @@ class CinBase:
         # 設定按鈕 (windows 8 mode icon 按鈕也使用同一個選單)
         if buttonId == "settings" or buttonId == "windows-mode-icon":
             # 用 json 語法表示選單結構
+            # 個人聯想詞（大易、酷倉）只有 Rust 後端實作；選單和它一樣，差異測試才對得上
+            learned = [{"text": "清除個人聯想詞(&L)", "id": ID_CLEAR_LEARNED}, {}]                 if cbTS.imeDirName in ("chedayi", "checj") else []
             return self.modeMenuItems(cbTS) + [
                 {"text": "參觀 WIME 官方網站(&W)", "id": ID_WEBSITE},
                 {},
@@ -2742,6 +2745,7 @@ class CinBase:
                 {},
                 {"text": "設定輸入法模組(&C)", "id": ID_SETTINGS},
                 {},
+            ] + learned + [
                 {"text": "網路辭典 (&D)", "submenu": [
                     {"text": "萌典 (moedict)", "id": ID_MOEDICT},
                     {},
