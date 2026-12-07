@@ -69,6 +69,7 @@ TextService::TextService(ImeModule* module):
 	candidateMinWidth_(0),
 	candidateStableWidthPx_(0),
 	candidateWrapToMaxWidth_(false),
+	candidateMinCellChars_(0),
 	candidateMaxWidth_(0),
 	candWindowDpi_(0),
 	candTextScale_(100),
@@ -490,6 +491,7 @@ void TextService::applyCandidateWindowStyle() {
 	candidateWindow_->setHeaderLabelStyle(candidateHeaderStyle_);
 	candidateWindow_->setStableWidth(candidateStableWidth_, scaleForCandDpi(candidateMinWidth_));
 	candidateWindow_->setMaxWidth(candidateWrapToMaxWidth_, scaleForCandDpi(candidateMaxWidth_));
+	candidateWindow_->setMinCellChars(candidateMinCellChars_);
 	candidateWindow_->seedStableWidth(candidateStableWidthPx_);
 	applyCandidateWindowOpacity();
 }

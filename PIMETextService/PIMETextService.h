@@ -215,6 +215,15 @@ public:
 		applyCandidateWindowStyle();
 	}
 
+	// see Ime::CandidateWindow::setMinCellChars()
+	void setCandidateMinCellChars(int chars) {
+		if (candidateMinCellChars_ == chars)
+			return;
+		candidateMinCellChars_ = chars;
+		candidateStableWidthPx_ = 0;
+		applyCandidateWindowStyle();
+	}
+
 	void setCandidateMaxWidth(bool wrapToMaxWidth, int maxWidth) {
 		if (candidateWrapToMaxWidth_ == wrapToMaxWidth && candidateMaxWidth_ == maxWidth)
 			return;
@@ -326,6 +335,7 @@ private:
 	int candidateMinWidth_;
 	int candidateStableWidthPx_; // grown width carried across candidate window recreation
 	bool candidateWrapToMaxWidth_;
+	int candidateMinCellChars_;
 	int candidateMaxWidth_;
 	int candWindowDpi_; // DPI of the monitor hosting the candidate window (96 = 100%)
 	int candTextScale_; // Windows「文字大小」設定（100 = 100%），候選字型跟著放大
