@@ -121,6 +121,11 @@ private:
 	void hideCandidateMessage(Ime::EditSession* session);
 	void updateUI(nlohmann::json& data);
 	void updateStatus(nlohmann::json& msg, Ime::EditSession* session = nullptr);
+	// the composition range, written only through these, so ownComposition_
+	// knows what in it is ours
+	void startOwnComposition(ITfContext* context);
+	void setOwnCompositionString(Ime::EditSession* session, const wchar_t* str, int len);
+	void dropForeignComposition(Ime::EditSession* session);
 
 private:
 	TextService* textService_;
@@ -148,6 +153,12 @@ private:
 	ULONGLONG lastSuccessfulRpcTick_;
 	ULONGLONG lastFocusPingTick_;
 	bool discardingOrphanedUi_; // set while discardOrphanedUi() ends the composition
+	// what this client last wrote into the composition range ("" for a composition
+	// opened only to place the candidate window: 大易／酷倉 roots)
+	std::wstring ownComposition_;
+	// set while dropForeignComposition() ends the composition: the backend still
+	// composes, it is not told
+	bool droppingForeignComposition_ = false;
 	// a request lost the connection since discardOrphanedUi() last ran: the UI on
 	// screen may belong to a backend client that no longer exists
 	bool connectionLost_;
