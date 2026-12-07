@@ -656,15 +656,22 @@ impl CbTs {
                 json!({}),
                 json!({"text": "設定輸入法模組(&C)", "id": ID_SETTINGS}),
                 json!({}),
-                json!({"text": "網路辭典 (&D)", "submenu": [
-                    {"text": "萌典 (moedict)", "id": ID_MOEDICT},
-                    {},
-                    {"text": "教育部國語辭典", "id": ID_DICT},
-                    {"text": "教育部國語辭典簡編本", "id": ID_SIMPDICT},
-                    {"text": "教育部國語小字典", "id": ID_LITTLEDICT},
-                    {"text": "教育部成語典", "id": ID_PROVERBDICT},
-                ]}),
             ]);
+            // 個人聯想詞（大易、酷倉）
+            if matches!(self.ime_dir_name.as_str(), "chedayi" | "checj") {
+                items.extend([
+                    json!({"text": "清除個人聯想詞(&L)", "id": ID_CLEAR_LEARNED}),
+                    json!({}),
+                ]);
+            }
+            items.extend([json!({"text": "網路辭典 (&D)", "submenu": [
+                {"text": "萌典 (moedict)", "id": ID_MOEDICT},
+                {},
+                {"text": "教育部國語辭典", "id": ID_DICT},
+                {"text": "教育部國語辭典簡編本", "id": ID_SIMPDICT},
+                {"text": "教育部國語小字典", "id": ID_LITTLEDICT},
+                {"text": "教育部成語典", "id": ID_PROVERBDICT},
+            ]})]);
             return Ok(Some(Value::Array(items)));
         }
         Ok(None)

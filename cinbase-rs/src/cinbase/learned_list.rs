@@ -1,0 +1,227 @@
+//! 個人聯想詞的清單（只有 Rust 後端有；資料與學習見 crate::learned）。
+//!
+//! 大易、酷倉送出一個中文字後，如果學過這個字後面接什麼，候選窗就列出來：
+//! - 大易：空白選第 1 個，' [ ] - \ 選第 2～6 個（和平常選字一樣）
+//! - 酷倉：Shift+1～0（數字本身照常打出數字）
+//!
+//! 其他鍵（字根、Enter、方向鍵、Backspace、Esc…）一律先關掉清單，再照平常處理，
+//! 所以清單不會吃掉任何鍵；選了之後接著提示選到的字後面常接的字。
+//!
+//! 在 WIME_TEST_MODE 下預設不開（Python 參考後端沒有這個功能，差異測試要一致），
+//! 設 WIME_TEST_LEARNED_PHRASE=1 才開。
+
+use super::selkeys::DAYI_DISPLAY_SELKEYS;
+use super::{CbTs, CHINESE_MODE};
+use crate::env;
+use crate::keycodes::*;
+use crate::learned::{self, is_han};
+use crate::textservice::KeyEvent;
+use serde_json::{json, Value};
+
+/// 只有修飾鍵：不關清單、不結束這一串
+pub fn is_modifier(key_code: u32) -> bool {
+    matches!(
+        key_code,
+        VK_SHIFT
+            | VK_CONTROL
+            | VK_MENU
+            | VK_LSHIFT
+            | VK_RSHIFT
+            | VK_LCONTROL
+            | VK_RCONTROL
+            | VK_LMENU
+            | VK_RMENU
+            | VK_LWIN
+            | VK_RWIN
+            | VK_CAPITAL
+    )
+}
+
+/// 這個輸入法要不要學（大易、酷倉）；設定 learnedPhrase，測試模式另外要環境變數
+pub fn learned_phrase_enabled(ime_dir_name: &str, configured: bool) -> bool {
+    if !configured || !matches!(ime_dir_name, "chedayi" | "checj") {
+        return false;
+    }
+    !env::test_mode() || std::env::var("WIME_TEST_LEARNED_PHRASE").as_deref() == Ok("1")
+}
+
+impl CbTs {
+    pub fn learned_list_open(&self) -> bool {
+        !self.learned_list.is_empty()
+    }
+
+    /// 關掉聯想清單（在這次回覆裡收起候選窗）
+    pub fn close_learned_list(&mut self) {
+        if self.learned_list.is_empty() {
+            return;
+        }
+        self.learned_list.clear();
+        self.ts.set_candidate_list(Vec::new());
+        self.ts.set_show_candidates(false);
+    }
+
+    /// 內建聯想詞清單開著時（設定「輸出字串後顯示聯想字詞」），個人聯想詞排在前面
+    pub fn with_learned_suggestions(&self, last_commit: &str, builtin: Vec<String>) -> Vec<String> {
+        if !self.learned_phrase {
+            return builtin;
+        }
+        let Some(last) = last_commit.chars().last().filter(|c| is_han(*c)) else {
+            return builtin;
+        };
+        let mut out = learned::shared()
+            .borrow_mut()
+            .suggestions(&last.to_string(), 10);
+        for p in builtin {
+            if !out.contains(&p) {
+                out.push(p);
+            }
+        }
+        out
+    }
+
+    /// 自動送字後緊接的空白鍵（照平常被忽略，不算選字）
+    pub fn is_grace_space(&self, ev: &KeyEvent) -> bool {
+        ev.key_code == VK_SPACE
+            && self.skip_space_deadline != 0.0
+            && env::monotonic() <= self.skip_space_deadline
+    }
+
+    /// 這個鍵選聯想清單的第幾個；不是選字鍵時 None
+    pub fn learned_pick_index(&self, ev: &KeyEvent) -> Option<usize> {
+        if !self.learned_list_open()
+            || self.is_grace_space(ev)
+            || ev.is_key_down(VK_CONTROL)
+            || ev.is_key_down(VK_MENU)
+        {
+            return None;
+        }
+        let shift = ev.is_key_down(VK_SHIFT);
+        let index = if self.ime_dir_name == "chedayi" {
+            if shift {
+                return None;
+            }
+            if ev.key_code == VK_SPACE {
+                0
+            } else {
+                let c = char::from_u32(ev.char_code)?;
+                DAYI_DISPLAY_SELKEYS.chars().position(|k| k == c)? + 1
+            }
+        } else {
+            if !shift {
+                return None;
+            }
+            match ev.key_code {
+                0x31..=0x39 => (ev.key_code - 0x31) as usize,
+                0x30 => 9,
+                _ => return None,
+            }
+        };
+        (index < self.learned_list.len()).then_some(index)
+    }
+
+    /// 選了聯想清單的第 index 個：送出
+    pub fn pick_learned(&mut self, index: usize) {
+        let Some(text) = self.learned_list.get(index).cloned() else {
+            return;
+        };
+        // 先收起；learn_after_request 有下一組聯想時再打開
+        self.close_learned_list();
+        self.ts.set_commit_string(&text);
+        self.last_commit_string = text;
+    }
+
+    /// 每個請求處理完：學這次送出的字；按鍵沒被輸入法處理時結束這一串
+    /// （Backspace 刪掉最後一個字）；open 時在送出中文字後備好聯想清單，
+    /// 放開按鍵時（open_learned_pending）才顯示。
+    pub fn learn_after_request(&mut self, passed_key: Option<&KeyEvent>, open: bool) {
+        if !self.learned_phrase {
+            return;
+        }
+        let shared = learned::shared();
+        let mut store = shared.borrow_mut();
+        let commit = match self.ts.current_reply.get("commitString") {
+            Some(Value::String(s)) if !s.is_empty() => Some(s.clone()),
+            _ => None,
+        };
+        if let Some(text) = &commit {
+            self.learn_run.feed(text, &mut store);
+        }
+        if let Some(ev) = passed_key {
+            if ev.key_code == VK_BACK {
+                self.learn_run.backspace();
+            } else if !is_modifier(ev.key_code) {
+                self.learn_run.finish(&mut store);
+            }
+        }
+        store.save(false);
+
+        let Some(text) = commit else { return };
+        if !open
+            || self.composition_buffer_mode
+            || self.lang_mode != CHINESE_MODE
+            || self.ts.is_composing()
+        {
+            return;
+        }
+        let Some(last) = text.chars().last().filter(|c| is_han(*c)) else {
+            return;
+        };
+        let limit = if self.ime_dir_name == "chedayi" {
+            DAYI_DISPLAY_SELKEYS.chars().count() + 1
+        } else {
+            10
+        };
+        let limit = limit.min(self.cand_per_page.max(1) as usize);
+        self.learned_pending = store.suggestions(&last.to_string(), limit);
+    }
+
+    /// 放開按鍵時才打開清單：送字後 TSF 會先結束組字（onCompositionTerminated，
+    /// 不是被迫的），那個回覆會收起候選窗；內建聯想詞也是放開按鍵時才顯示
+    pub fn open_learned_pending(&mut self) {
+        let suggestions = std::mem::take(&mut self.learned_pending);
+        if suggestions.is_empty() || !self.learned_phrase || self.ts.show_candidates {
+            return;
+        }
+        self.learned_list = suggestions.clone();
+        self.ts.set_candidate_list(suggestions);
+        self.ts.set_candidate_cursor(0);
+        self.ts.set_show_candidates(true);
+        let label = if !self.ime_display_name.is_empty() {
+            self.ime_display_name.clone()
+        } else if self.ime_dir_name == "chedayi" {
+            "大易".to_string()
+        } else {
+            "酷倉".to_string()
+        };
+        self.ts
+            .current_reply
+            .insert("candidateHeader".into(), json!(format!("{} 聯想", label)));
+        self.ts
+            .current_reply
+            .insert("candidatePageInfo".into(), json!(""));
+        self.customize_candidate_ui(false);
+    }
+
+    /// 切換視窗、結束組字、切換模式：這一串結束，清單關掉
+    pub fn end_learning_run(&mut self) {
+        if !self.learned_phrase {
+            return;
+        }
+        let shared = learned::shared();
+        let mut store = shared.borrow_mut();
+        self.learn_run.finish(&mut store);
+        store.save(false);
+        drop(store);
+        self.learned_pending.clear();
+        self.close_learned_list();
+    }
+
+    /// 右鍵選單「清除個人聯想詞」：資料檔改名成 .bak
+    pub fn clear_learned(&mut self) {
+        let shared = learned::shared();
+        shared.borrow_mut().clear();
+        self.learn_run = learned::Run::default();
+        self.learned_pending.clear();
+        self.close_learned_list();
+    }
+}
