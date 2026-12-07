@@ -559,6 +559,39 @@ void Client::routeMessageToCandidateWindow(json& msg, Ime::EditSession* session)
 	}
 }
 
+void Client::startOwnComposition(ITfContext* context) {
+	textService_->startComposition(context);
+	ownComposition_.clear(); // a new range is empty
+}
+
+void Client::setOwnCompositionString(Ime::EditSession* session, const wchar_t* str, int len) {
+	textService_->setCompositionString(session, str, len);
+	ownComposition_.assign(str, len);
+}
+
+// 大易／酷倉 show their roots in the candidate header and open the composition
+// empty, only to place the candidate window at the caret. Text the app puts at
+// an empty composition can end up inside its range: Chromium (browsers, LINE,
+// Teams, Claude Desktop) grows it over what is inserted there. Committing or
+// clearing the composition (Ctrl+V while a root was typed) then replaced that
+// range and deleted the user's text before the caret. Text in the range this
+// client did not write is not ours: the composition ends and the text stays.
+// The backend still composes the roots, so it is not told; a composition opened
+// again for the reply starts at the caret.
+void Client::dropForeignComposition(Ime::EditSession* session) {
+	if (!textService_->isComposing() || !ownComposition_.empty())
+		return;
+	std::wstring text = textService_->compositionString(session);
+	if (text.empty())
+		return;
+	diagnosticLog("composition range holds %zu characters this IME did not write: ended, text left as is",
+		text.size());
+	droppingForeignComposition_ = true;
+	textService_->endComposition(session->context());
+	droppingForeignComposition_ = false;
+	ownComposition_.clear();
+}
+
 void Client::updateCommitString(json& msg, Ime::EditSession* session) {
 	// handle comosition and commit strings
 	auto& commitStringVal = msg["commitString"];
@@ -566,9 +599,9 @@ void Client::updateCommitString(json& msg, Ime::EditSession* session) {
 		std::wstring commitString = utf8ToUtf16(commitStringVal.get<string>().c_str());
 		if (!commitString.empty()) {
 			if (!textService_->isComposing()) {
-				textService_->startComposition(session->context());
+				startOwnComposition(session->context());
 			}
-			textService_->setCompositionString(session, commitString.c_str(), static_cast<int>(commitString.length()));
+			setOwnCompositionString(session, commitString.c_str(), static_cast<int>(commitString.length()));
 			// FIXME: update the position of the candidate window when the composition string is changed.
 			if (textService_->candidateWindowInUse()) {
 				textService_->updateCandidatesWindow(session);
@@ -590,7 +623,7 @@ void Client::updateComposition(json& msg, Ime::EditSession* session, bool& endCo
 		if (compositionString.empty()) {
 			emptyComposition = true;
 			if (textService_->isComposing()) {
-				textService_->setCompositionString(session, L"", 0);
+				setOwnCompositionString(session, L"", 0);
 			}
 			if (textService_->isComposing() && !textService_->showingCandidates()) {
 				// when the composition buffer is empty and we are not showing the candidate list, end composition.
@@ -599,9 +632,9 @@ void Client::updateComposition(json& msg, Ime::EditSession* session, bool& endCo
 		}
 		else {
 			if (!textService_->isComposing()) {
-				textService_->startComposition(session->context());
+				startOwnComposition(session->context());
 			}
-			textService_->setCompositionString(session, compositionString.c_str(), static_cast<int>(compositionString.length()));
+			setOwnCompositionString(session, compositionString.c_str(), static_cast<int>(compositionString.length()));
 		}
 		// FIXME: update the position of the candidate window when the composition string is changed.
 		if (textService_->candidateWindowInUse()) {
@@ -615,7 +648,7 @@ void Client::updateComposition(json& msg, Ime::EditSession* session, bool& endCo
 		if (!emptyComposition) {
 			int compositionCursor = compositionCursorVal.get<int>();
 			if (!textService_->isComposing()) {
-				textService_->startComposition(session->context());
+				startOwnComposition(session->context());
 			}
 			// Clamp against-trust backend value to prevent out-of-bounds indexing below.
 			if (!hasCompositionString)
@@ -758,6 +791,8 @@ void Client::updateStatus(json& msg, Ime::EditSession* session) {
 	bool endComposition = false;
 
 	if (session != nullptr) { // if an edit session is available
+		// before anything replaces or clears the composition range
+		dropForeignComposition(session);
 		const bool wasComposing = textService_->isComposing();
 
 		updateCandidateList(msg, session);
@@ -844,7 +879,7 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
 			// start composition if we are not composing.
 			// this is required to get correctly position the candidate window
 			if (!textService_->isComposing()) {
-				textService_->startComposition(session->context());
+				startOwnComposition(session->context());
 			}
 			textService_->showCandidates(session);
 		}
@@ -855,7 +890,7 @@ void Client::updateCandidateList(json& msg, Ime::EditSession* session) {
 	}
 	else if (hasCandidateMessage) {
 		if (!textService_->isComposing()) {
-			textService_->startComposition(session->context());
+			startOwnComposition(session->context());
 		}
 		textService_->showCandidates(session);
 	}
@@ -1386,7 +1421,8 @@ void Client::onCompositionTerminated(bool forced) {
 	// discardOrphanedUi() ends a composition the lost backend left behind. The
 	// new backend client never saw it, and telling it would only make this RPC
 	// reconnect first, stalling again if the backend is still unreachable.
-	if (discardingOrphanedUi_)
+	ownComposition_.clear();
+	if (discardingOrphanedUi_ || droppingForeignComposition_)
 		return;
 	json req = createRpcRequest("onCompositionTerminated");
 	req["forced"] = forced;
