@@ -361,6 +361,10 @@ Client::Client(TextService* service, REFIID langProfileGuid):
 		// key (306 px with keycap keys: 6 x 44 + 5 x 6 + 2 x 6); 300 wrapped the
 		// sixth one onto a row of its own
 		textService_->setCandidateMaxWidth(true, 320);
+		// 每欄只跟自己的候選字一樣寬（至少一個字），視窗永遠是一整排 6 格的
+		// 寬度：3 個和 6 個候選字時大小一樣，長詞只撐寬自己那一格。兩個字一格
+		// 在 100% 時要 408 px，超過最大寬度會換行，所以用一個字
+		textService_->setCandidateMinCellChars(1);
 		// the styles the settings pages preview and save (選字符 word-first,
 		// 名稱標籤 accent), so the window matches them before the backend's
 		// customizeUI arrives and keeps them for a style it leaves out
