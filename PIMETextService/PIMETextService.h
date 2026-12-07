@@ -274,7 +274,7 @@ private:
 	void moveCandidateWindow(Ime::EditSession* session);
 	int candFontHeight();
 	int scaleForCandDpi(int value) const;
-	void updateCandidateWindowDpi();
+	void updateCandidateWindowDpi(Ime::EditSession* session);
 	void updateCandidateTextScale();
 	// 候選窗改變後通知 TSF UIElement（UI-less 程式）與 UI Automation（螢幕報讀軟體）
 	void notifyCandidateListChanged();
