@@ -244,6 +244,7 @@ settings! {
     intelligent_select_recent: bool = "intelligentSelectRecent" => true;
     intelligent_select_context: bool = "intelligentSelectContext" => true;
     intelligent_select_frequency: bool = "intelligentSelectFrequency" => false;
+    learned_phrase: bool = "learnedPhrase" => true;
     hide_composition: bool = "hideComposition" => false;
     hide_composition_label: String = "hideCompositionLabel" => String::new();
     ime_display_name: String = "imeDisplayName" => String::new();

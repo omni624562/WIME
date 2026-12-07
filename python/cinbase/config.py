@@ -158,6 +158,7 @@ class CinBaseConfig:
         self.intelligentSelectRecent = True
         self.intelligentSelectContext = True
         self.intelligentSelectFrequency = False
+        self.learnedPhrase = True  # 個人聯想詞（只有 Rust 後端實作，見 cinbase-rs/src/learned.rs）
         self.hideComposition = False
         self.hideCompositionLabel = ""
         self.imeDisplayName = ""

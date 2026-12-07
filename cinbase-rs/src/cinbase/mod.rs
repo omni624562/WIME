@@ -31,6 +31,7 @@ pub mod helpers;
 pub mod keydown;
 pub mod keydown_core;
 pub mod keydown_modes;
+pub mod learned_list;
 pub mod menu;
 pub mod pyutil;
 pub mod selkeys;
@@ -80,6 +81,8 @@ pub const ID_SIMPDICT: i64 = 10;
 pub const ID_LITTLEDICT: i64 = 11;
 pub const ID_PROVERBDICT: i64 = 12;
 pub const ID_OUTPUT_SIMP_CHINESE: i64 = 13;
+/// 右鍵選單「清除個人聯想詞」（大易、酷倉）
+pub const ID_CLEAR_LEARNED: i64 = 14;
 
 /// IME_SHORT_NAMES: the name in the mode icon tooltip
 pub fn ime_short_name(ime_dir_name: &str) -> &'static str {
@@ -276,6 +279,15 @@ pub struct CbTs {
     pub intelligent_select_recent: bool,
     pub intelligent_select_context: bool,
     pub intelligent_select_frequency: bool,
+    /// 個人聯想詞（learned_list.rs）
+    pub learned_phrase: bool,
+    pub learn_run: crate::learned::Run,
+    /// 目前顯示的聯想清單；空的表示沒開
+    pub learned_list: Vec<String>,
+    /// 按下時備好、放開時才顯示的聯想詞
+    pub learned_pending: Vec<String>,
+    /// filterKeyDown 用來選聯想清單的鍵，onKeyDown / 放開時也吃掉
+    pub learned_key_eaten: Option<usize>,
     pub hide_composition: bool,
     pub hide_composition_label: String,
     pub ime_display_name: String,
@@ -450,6 +462,11 @@ impl CbTs {
             intelligent_select_recent: false,
             intelligent_select_context: false,
             intelligent_select_frequency: false,
+            learned_phrase: false,
+            learn_run: crate::learned::Run::default(),
+            learned_list: Vec::new(),
+            learned_pending: Vec::new(),
+            learned_key_eaten: None,
             hide_composition: false,
             hide_composition_label: String::new(),
             ime_display_name: String::new(),
@@ -1004,27 +1021,66 @@ impl Service for CinBaseService {
     }
 
     fn on_deactivate(&mut self) -> Result<(), String> {
+        self.st.end_learning_run();
+        crate::learned::shared().borrow_mut().save(true);
         self.st.on_deactivate()
     }
 
     fn filter_key_down(&mut self, ev: &KeyEvent) -> Result<Value, String> {
-        Ok(json!(self.st.filter_key_down(ev)?))
+        // 個人聯想清單開著：選字鍵選聯想詞，其他鍵先關清單再照平常處理
+        self.st.learned_key_eaten = None;
+        self.st.learned_pending.clear();
+        if self.st.learned_list_open() {
+            if let Some(index) = self.st.learned_pick_index(ev) {
+                self.st.learned_key_eaten = Some(index);
+                self.st.last_key_down_code = ev.key_code;
+                return Ok(json!(true));
+            }
+            if !learned_list::is_modifier(ev.key_code) && !self.st.is_grace_space(ev) {
+                self.st.close_learned_list();
+            }
+        }
+        let handled = self.st.filter_key_down(ev)?;
+        self.st
+            .learn_after_request(if handled { None } else { Some(ev) }, false);
+        Ok(json!(handled))
     }
 
     fn on_key_down(&mut self, ev: &KeyEvent) -> Result<Value, String> {
-        if self.dayi {
-            Ok(json!(self.st.chedayi_on_key_down(ev)?))
-        } else {
-            Ok(json!(self.st.on_key_down(ev)?))
+        if let Some(index) = self.st.learned_key_eaten {
+            self.st.pick_learned(index);
+            self.st.learn_after_request(None, true);
+            return Ok(json!(true));
         }
+        let handled = if self.dayi {
+            self.st.chedayi_on_key_down(ev)?
+        } else {
+            self.st.on_key_down(ev)?
+        };
+        self.st
+            .learn_after_request(if handled { None } else { Some(ev) }, true);
+        Ok(json!(handled))
     }
 
     fn filter_key_up(&mut self, ev: &KeyEvent) -> Result<Value, String> {
-        Ok(json!(self.st.filter_key_up(ev)?))
+        if self.st.learned_key_eaten.is_some() && ev.key_code == self.st.last_key_down_code {
+            return Ok(json!(true));
+        }
+        let handled = self.st.filter_key_up(ev)?;
+        // 有備好的聯想詞：要收到 onKeyUp 才能顯示
+        Ok(json!(handled || !self.st.learned_pending.is_empty()))
     }
 
     fn on_key_up(&mut self, ev: &KeyEvent) -> Result<Option<Value>, String> {
+        if self.st.learned_key_eaten.is_some() && ev.key_code == self.st.last_key_down_code {
+            self.st.learned_key_eaten = None;
+            self.st.last_key_down_code = 0;
+            self.st.open_learned_pending();
+            return Ok(None);
+        }
         self.st.on_key_up(ev)?;
+        self.st.learn_after_request(None, false);
+        self.st.open_learned_pending();
         Ok(None)
     }
 
@@ -1033,6 +1089,11 @@ impl Service for CinBaseService {
     }
 
     fn on_command(&mut self, id: &Value, kind: &Value) -> Result<(), String> {
+        if pyutil::py_eq_int(id, ID_CLEAR_LEARNED) {
+            self.st.clear_learned();
+            return Ok(());
+        }
+        self.st.end_learning_run();
         self.st.on_command(id, kind)
     }
 
@@ -1041,16 +1102,27 @@ impl Service for CinBaseService {
     }
 
     fn on_keyboard_status_changed(&mut self, opened: bool) -> Result<(), String> {
+        self.st.end_learning_run();
         self.st.ts.keyboard_open = opened;
         self.st.on_keyboard_status_changed(opened)
     }
 
     fn on_composition_terminated(&mut self, forced: bool) -> Result<(), String> {
+        // 每次正常送字後都會收到不是被迫的結束組字，這一串照樣接下去
+        if forced {
+            self.st.end_learning_run();
+        }
         self.st.ts.base_on_composition_terminated();
-        self.st.on_composition_terminated(forced)
+        self.st.on_composition_terminated(forced)?;
+        // 候選窗被收起來了，清單就不能再選
+        if !self.st.ts.show_candidates {
+            self.st.learned_list.clear();
+        }
+        Ok(())
     }
 
     fn on_kill_focus(&mut self) -> Result<(), String> {
+        self.st.end_learning_run();
         self.st.ts.base_on_kill_focus();
         self.st.on_composition_terminated(true)
     }

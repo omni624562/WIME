@@ -210,6 +210,10 @@ impl CbTs {
         self.intelligent_select_recent = self.cfg.intelligent_select_recent;
         self.intelligent_select_context = self.cfg.intelligent_select_context;
         self.intelligent_select_frequency = self.cfg.intelligent_select_frequency;
+        self.learned_phrase = super::learned_list::learned_phrase_enabled(
+            &self.ime_dir_name,
+            self.cfg.learned_phrase,
+        );
 
         self.hide_composition = self.cfg.hide_composition;
         self.hide_composition_label = self.cfg.hide_composition_label.clone();
