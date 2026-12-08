@@ -112,7 +112,19 @@ class LearnedPhraseTests(unittest.TestCase):
         enter = replies(t, len(steps) - 1, "filterKeyDown")[0]
         self.assertFalse(enter.get("return"))
         self.assertFalse(enter.get("showCandidates", True))
+        self.assertEqual(enter.get("compositionString"), "")
         self.assertEqual(replies(t, len(steps) - 1, "onKeyDown"), [])
+
+    def test_paste_ends_the_empty_composition_first(self):
+        # 清單開著時 TSF 有空的組字範圍；Ctrl+V 交給程式前要先結束它（回覆帶空的
+        # compositionString，DLL 結束組字後再把鍵送回），不然 Chromium 把貼上的字
+        # 包進範圍，下一個鍵就刪掉
+        steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "C+v")
+        t = run("chedayi", steps)
+        paste = replies(t, len(steps) - 1, "filterKeyDown")[-1]
+        self.assertFalse(paste.get("return"))
+        self.assertFalse(paste.get("showCandidates", True))
+        self.assertEqual(paste.get("compositionString"), "")
 
     def test_a_root_closes_the_list_and_starts_composing(self):
         steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "e")

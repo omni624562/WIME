@@ -1030,6 +1030,7 @@ impl Service for CinBaseService {
         // 個人聯想清單開著：選字鍵選聯想詞，其他鍵先關清單再照平常處理
         self.st.learned_key_eaten = None;
         self.st.learned_pending.clear();
+        let mut closed_list = false;
         if self.st.learned_list_open() {
             if let Some(index) = self.st.learned_pick_index(ev) {
                 self.st.learned_key_eaten = Some(index);
@@ -1038,9 +1039,18 @@ impl Service for CinBaseService {
             }
             if !learned_list::is_modifier(ev.key_code) && !self.st.is_grace_space(ev) {
                 self.st.close_learned_list();
+                closed_list = true;
             }
         }
         let handled = self.st.filter_key_down(ev)?;
+        if closed_list && !handled && !self.st.ts.is_composing() {
+            // 清單開著時 TSF 有一個空的組字範圍（只為了定位候選窗）。鍵交給程式前
+            // 要先結束它：filterKeyDown 的回覆沒有 edit session，只收起候選窗的話
+            // 範圍還在，Chromium 會把貼上（Ctrl+V）的字包進範圍，下一個鍵就把它刪掉。
+            // 回覆帶空的組字字串，DLL 會吃下這個鍵、結束組字後再把鍵送回程式
+            // （和組字中按 Ctrl+V 一樣）。
+            self.st.ts.set_composition_string("");
+        }
         self.st
             .learn_after_request(if handled { None } else { Some(ev) }, false);
         Ok(json!(handled))
