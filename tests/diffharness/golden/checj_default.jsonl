@@ -271,11 +271,11 @@
 {"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "酷倉 日＊", "candidateList": ["昌", "昍", "明", "冐", "杲", "炅"], "candidatePageInfo": "1/7", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 7, "showCandidates": true, "success": true}, "scenario": "wildcard", "step": "1:*"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 8, "success": true}, "scenario": "wildcard", "step": "1:*"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 9, "success": true}, "scenario": "wildcard", "step": "2:SPACE"}
-{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "酷倉", "candidateList": ["明", "盛", "隆", "都", "吉"], "candidatePageInfo": "1/1", "commitString": "昌", "compositionString": "", "return": true, "seqNum": 10, "showCandidates": true, "success": true}, "scenario": "wildcard", "step": "2:SPACE"}
+{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "酷倉", "candidateList": ["明", "盛", "隆"], "candidatePageInfo": "1/1", "commitString": "昌", "compositionString": "", "return": true, "seqNum": 10, "showCandidates": true, "success": true}, "scenario": "wildcard", "step": "2:SPACE"}
 {"method": "filterKeyUp", "reply": {"return": true, "seqNum": 11, "success": true}, "scenario": "wildcard", "step": "2:SPACE"}
 {"method": "onKeyUp", "reply": {"candidateHeader": "酷倉", "candidatePageInfo": "", "seqNum": 12, "showCandidates": true, "showMessage": {"duration": 3, "message": "昌:　①日日"}, "success": true}, "scenario": "wildcard", "step": "2:SPACE"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 13, "success": true}, "scenario": "wildcard", "step": "3:*"}
-{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "酷倉", "candidateList": ["明", "盛", "隆", "都", "吉"], "candidatePageInfo": "1/1", "hideMessage": true, "return": true, "seqNum": 14, "showCandidates": true, "success": true}, "scenario": "wildcard", "step": "3:*"}
+{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "酷倉", "candidateList": ["明", "盛", "隆"], "candidatePageInfo": "1/1", "hideMessage": true, "return": true, "seqNum": 14, "showCandidates": true, "success": true}, "scenario": "wildcard", "step": "3:*"}
 {"method": "filterKeyUp", "reply": {"return": true, "seqNum": 15, "success": true}, "scenario": "wildcard", "step": "3:*"}
 {"method": "onKeyUp", "reply": {"candidateHeader": "酷倉", "candidatePageInfo": "", "seqNum": 16, "showCandidates": true, "success": true}, "scenario": "wildcard", "step": "3:*"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 17, "success": true}, "scenario": "wildcard", "step": "4:b"}
