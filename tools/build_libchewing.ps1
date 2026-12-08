@@ -14,7 +14,8 @@
        設定工具匯入舊詞庫都要用到）。匯出的函式與上游 capi\src\symbols-msvc.def 相同。
     2. 詞庫：用同一份原始碼建出的 chewing-cli，把 data\dict\chewing\{tsi,word}.csv
        轉成 tsi.dat / word.dat；symbols.dat / swkb.dat 直接複製。結果是可重現的
-       （同一份 CSV 每次建出的 .dat 位元組相同）。
+       （同一份 CSV 每次建出的 .dat 位元組相同）。tsi.csv 先去掉
+       tools\dictionary_exclusions.txt 列的詞（人名與中國相關的詞，使用者要求刪除）。
     3. 用內嵌的 32 位元 Python 載入新的 DLL，確認 chewing_version() 是預期的版本。
 
     建出的檔案仍然提交到 repo（安裝程式直接打包 python\libchewing）；
@@ -55,8 +56,9 @@ function Invoke-Checked([string]$what, [scriptblock]$block) {
 if (-not (Test-Path (Join-Path $Source "Cargo.toml"))) {
     throw "libchewing submodule is missing: git submodule update --init libchewing"
 }
-$described = (& git -C $Source describe --tags --exact-match 2>$null)
-if ($described -ne "v$ExpectedVersion") {
+# wime/v0.13.1-trie-fix 分支在 v0.13.1 之後多一個修正，describe 是 v0.13.1-1-g…
+$described = (& git -C $Source describe --tags 2>$null)
+if ($described -ne "v$ExpectedVersion" -and $described -notlike "v$ExpectedVersion-*") {
     throw "libchewing submodule is at '$described', expected v$ExpectedVersion (git -C libchewing checkout v$ExpectedVersion)"
 }
 if (-not (Test-Path (Join-Path $DataSource "dict\chewing\tsi.csv"))) {
@@ -88,8 +90,21 @@ try {
         Invoke-Checked "cargo build chewing-cli" { cargo build --release -p chewing-cli }
         $cli = Join-Path $TargetDir "release\chewing-cli.exe"
         New-Item -ItemType Directory -Force $OutData | Out-Null
+        # 排除清單裡的詞不進 tsi.dat：過濾後的 CSV 放在建置目錄
+        $excluded = [System.Collections.Generic.HashSet[string]]::new()
+        foreach ($line in [IO.File]::ReadAllLines((Join-Path $PSScriptRoot "dictionary_exclusions.txt"))) {
+            $word = $line.Trim()
+            if ($word -and -not $word.StartsWith("#")) { [void]$excluded.Add($word) }
+        }
+        $tsiLines = [IO.File]::ReadAllText((Join-Path $DataSource "dict\chewing\tsi.csv")) -split "`r`n"
+        $keptLines = $tsiLines | Where-Object { $_.StartsWith("#") -or -not $excluded.Contains($_.Split(",")[0]) }
+        $filteredTsi = Join-Path $TargetDir "tsi.csv"
+        New-Item -ItemType Directory -Force $TargetDir | Out-Null
+        [IO.File]::WriteAllText($filteredTsi, ($keptLines -join "`r`n"), [Text.UTF8Encoding]::new($false))
+        "tsi.csv: {0:N0} lines, {1:N0} excluded" -f $tsiLines.Count, ($tsiLines.Count - @($keptLines).Count)
+
         foreach ($name in "tsi", "word") {
-            $csv = Join-Path $DataSource "dict\chewing\$name.csv"
+            $csv = if ($name -eq "tsi") { $filteredTsi } else { Join-Path $DataSource "dict\chewing\$name.csv" }
             $dat = Join-Path $OutData "$name.dat"
             Invoke-Checked "chewing-cli init $name" { & $cli init --csv $csv $dat }
         }

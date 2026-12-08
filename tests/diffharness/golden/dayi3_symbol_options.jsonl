@@ -12,7 +12,7 @@
 {"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "大易 點", "candidateList": ["方", "舟"], "candidatePageInfo": "1/1", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 12, "showCandidates": true, "success": true}, "scenario": "full_shape_symbols", "step": "2:S+."}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 13, "success": true}, "scenario": "full_shape_symbols", "step": "2:S+."}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 14, "success": true}, "scenario": "full_shape_symbols", "step": "3:'"}
-{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "大易", "candidateList": ["山", "山群島", "車"], "candidatePageInfo": "1/1", "commitString": "舟", "compositionString": "", "return": true, "seqNum": 15, "showCandidates": true, "success": true}, "scenario": "full_shape_symbols", "step": "3:'"}
+{"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "大易", "candidateList": ["車"], "candidatePageInfo": "1/1", "commitString": "舟", "compositionString": "", "return": true, "seqNum": 15, "showCandidates": true, "success": true}, "scenario": "full_shape_symbols", "step": "3:'"}
 {"method": "filterKeyUp", "reply": {"return": true, "seqNum": 16, "success": true}, "scenario": "full_shape_symbols", "step": "3:'"}
 {"method": "onKeyUp", "reply": {"candidateHeader": "大易", "candidatePageInfo": "", "seqNum": 17, "showCandidates": true, "success": true}, "scenario": "full_shape_symbols", "step": "3:'"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 18, "success": true}, "scenario": "full_shape_symbols", "step": "4:S+1"}
