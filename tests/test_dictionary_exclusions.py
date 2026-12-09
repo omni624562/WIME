@@ -1,7 +1,8 @@
-"""人名、中國相關、國民黨相關、粗話與性相關的詞從內建詞庫刪除（使用者要求，2026-12-08）。
+"""人名、中國相關、國民黨相關、粗話、性相關與貶低人的詞從內建詞庫刪除（使用者要求，
+2026-12-08、2026-12-09）。
 
-清單在 tools/dictionary_exclusions.txt（4,504 個詞，分人名、中國地名、大陸用語、
-中共政治、中國歷史、國民黨相關、粗話、性相關、台聯台獨綠營九類）。新酷音的 tsi.dat 由 tools/build_libchewing.ps1 建置時排除，
+清單在 tools/dictionary_exclusions.txt（4,561 個詞，分人名、中國地名、大陸用語、
+中共政治、中國歷史、國民黨相關、粗話、性相關、台聯台獨綠營、貶低人的詞十類）。新酷音的 tsi.dat 由 tools/build_libchewing.ps1 建置時排除，
 大易、酷倉的聯想詞 phrase.json 直接刪掉。這裡檢查兩份詞庫都不含這些詞，
 免得重新產生詞庫時又帶回來。
 """
@@ -28,12 +29,14 @@ class DictionaryExclusionTests(unittest.TestCase):
         cls.words = excluded_words()
 
     def test_list(self):
-        self.assertEqual(len(self.words), 4504)
+        self.assertEqual(len(self.words), 4561)
         self.assertEqual(len(self.words), len(set(self.words)))
         self.assertTrue(all(len(w) >= 2 for w in self.words))  # 單字不刪
         # 一般詞、台灣地名與台灣的路名、學校、機構、醫學用詞照留
         for kept in ("王子", "陳列", "林園", "台北", "高雄", "北平西路", "東吳大學", "中國時報",
-                     "陰道", "睪丸", "勃起", "懷孕"):  # 醫學用詞全部保留
+                     "陰道", "睪丸", "勃起", "懷孕",  # 醫學用詞全部保留
+                     # 也有中性用法（歷史、民間故事、醫學、日常）的詞保留
+                     "啞巴", "瞎子", "聾子", "侏儒", "生番", "熟番", "暴發戶", "書呆子"):
             self.assertNotIn(kept, self.words)
 
     def test_phrase_json_has_none_of_them(self):
