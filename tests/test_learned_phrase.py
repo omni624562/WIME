@@ -170,16 +170,27 @@ class LearnedPhraseTests(unittest.TestCase):
         down = replies(t, len(steps) - 1, "onKeyDown")[0]
         self.assertEqual(down.get("candidateList")[:3], ["天好", "天", "年"])
 
-    def test_builtin_phrases_leave_no_empty_window_after_the_commit(self):
-        # 出廠預設、沒學過東西：送字時 TSF 結束組字就清掉了內建聯想詞，放開按鍵時不能
-        # 再要一個沒有候選字的候選窗（DLL 會為它開空組字，Windows Terminal 在組字中
-        # 不把鍵交給程式），之後的 Backspace 直接交給程式
-        steps = seq("a SPACE", "BACK")
+    def test_builtin_phrases_space_picks_after_the_commit(self):
+        # 出廠預設、沒學過東西：送字時 TSF 結束組字（onCompositionTerminated(false)）後，
+        # 內建聯想詞清單照樣能用，空白選第一個
+        steps = seq("a SPACE", "SPACE")
         t = run("chedayi", steps, config=None, learned=False)
-        self.assertEqual(commits(t), "人")
-        self.assertFalse(shown(t, len(steps) - 2).get("showCandidates", False))
-        back = replies(t, len(steps) - 1, "filterKeyDown")[0]
-        self.assertFalse(back.get("return"))
+        self.assertTrue(shown(t, len(steps) - 2).get("showCandidates"))
+        self.assertEqual(commits(t), "人員")
+
+    def test_builtin_phrases_backspace_ends_the_empty_composition_first(self):
+        # 清單開著時 TSF 有空的組字範圍；Windows Terminal 在組字中不把鍵交給程式。
+        # Backspace、Enter、Delete、Tab 關清單交給程式時，回覆帶空的 compositionString，
+        # DLL 結束組字後再把鍵送回
+        for key in ("BACK", "ENTER", "DEL", "TAB"):
+            with self.subTest(key=key):
+                steps = seq("a SPACE", key)
+                t = run("chedayi", steps, config=None)
+                down = replies(t, len(steps) - 1, "filterKeyDown")[0]
+                self.assertFalse(down.get("return"))
+                self.assertFalse(down.get("showCandidates", True))
+                self.assertEqual(down.get("compositionString"), "")
+                self.assertEqual(replies(t, len(steps) - 1, "onKeyDown"), [])
 
     def test_clear_from_the_menu(self):
         steps = seq(DAYI_TYPED, "ENTER", {"request": "onCommand", "id": 14, "type": 0}, "a b SPACE")
