@@ -42,6 +42,12 @@ pub fn learned_phrase_enabled(ime_dir_name: &str, configured: bool) -> bool {
     if !configured || !matches!(ime_dir_name, "chedayi" | "checj") {
         return false;
     }
+    rust_only_behavior()
+}
+
+/// Python 參考後端沒有的行為（個人聯想詞、聯想清單關閉時先結束空組字）：差異測試
+/// （WIME_TEST_MODE）預設關掉以便和 Python 比對，設 WIME_TEST_LEARNED_PHRASE=1 才開
+pub fn rust_only_behavior() -> bool {
     !env::test_mode() || std::env::var("WIME_TEST_LEARNED_PHRASE").as_deref() == Ok("1")
 }
 

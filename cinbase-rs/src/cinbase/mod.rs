@@ -45,7 +45,7 @@ use crate::data::{
 };
 use crate::env;
 use crate::hcin::HCin;
-use crate::keycodes::VK_CAPITAL;
+use crate::keycodes::{VK_BACK, VK_CAPITAL, VK_DELETE, VK_RETURN, VK_TAB};
 use crate::rcin::RCin;
 use crate::textservice::{KeyEvent, Service, TextService};
 use crate::ClientInfo;
@@ -1042,6 +1042,16 @@ impl Service for CinBaseService {
                 closed_list = true;
             }
         }
+        // 內建聯想詞清單開著：Backspace、Enter、Delete、Tab 關清單、交給程式。清單開著時
+        // TSF 有一個空的組字範圍（只為了定位候選窗），Windows Terminal 在組字中不把按鍵
+        // 交給程式，所以和個人聯想清單一樣，回覆帶空的組字字串，DLL 先結束組字再把鍵送回。
+        if learned_list::rust_only_behavior()
+            && self.st.is_phrase_list_open()
+            && matches!(ev.key_code, VK_BACK | VK_RETURN | VK_DELETE | VK_TAB)
+        {
+            self.st.close_phrase_list();
+            closed_list = true;
+        }
         let handled = self.st.filter_key_down(ev)?;
         if closed_list && !handled && !self.st.ts.is_composing() {
             // 清單開著時 TSF 有一個空的組字範圍（只為了定位候選窗）。鍵交給程式前
@@ -1127,12 +1137,6 @@ impl Service for CinBaseService {
         // 候選窗被收起來了，清單就不能再選
         if !self.st.ts.show_candidates {
             self.st.learned_list.clear();
-            // 內建聯想詞也一樣：送字後 TSF 結束組字時清單已經清空，還留在聯想模式的話，
-            // 放開按鍵時 onKeyUp 會要一個沒有候選字的候選窗，DLL 就開一個看不見的空組字
-            // 範圍。Windows Terminal 在組字中不把按鍵交給程式，送字後空白、方向鍵、
-            // Backspace 全都沒反應，要切換輸入法才恢復；之後的鍵也被當成在選聯想詞。
-            self.st.phrasemode = false;
-            self.st.is_show_phrase_candidates = false;
         }
         Ok(())
     }
