@@ -65,6 +65,7 @@ class ShippedTableTests(unittest.TestCase):
         # added after the characters the code already had
         self.assertEqual(chardefs["7sj"], ["冑", "囿", "胄"])
         self.assertEqual(chardefs["ubo"], ["苟", "茍"])
+        self.assertEqual(chardefs["wxf"], ["峰", "峯"])
         self.assertLessEqual(max(map(len, chardefs)), 3)
 
     def test_thdayi3_is_generated_from_the_other_tables(self):
