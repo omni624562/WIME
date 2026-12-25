@@ -120,6 +120,11 @@ body {
     box-sizing: border-box;
 }
 
+#add_status {
+    color: #1a7f37;
+    min-height: 1.5em;
+}
+
 #loading_overlay {
     align-items: center;
     background: rgba(80, 80, 80, 0.8);

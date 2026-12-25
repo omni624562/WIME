@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>使用者辭庫編輯 - 新酷音輸入法</title>
+    <title>使用者詞庫編輯 - 新酷音輸入法</title>
     <link rel="icon" type="image/x-icon" href="images/phrase_editor.ico">
     <link rel="stylesheet" href="css/dialogs.css">
     <link rel="stylesheet" href="css/user_phrase.css">
@@ -20,15 +20,13 @@
         <button type="button" id="export">⬇️ 下載詞庫</button>
         <strong id="phrase_count"></strong>
     </div>
-    <form action="/user_phrase_file" enctype="multipart/form-data" method="post" id="import_user_phrase_form">
-        <input type="file" name="import_user_phrase" id="import_user_phrase" accept=".dat,.sqlite3" style="display:none;">
-    </form>
+    <input type="file" name="import_user_phrase" id="import_user_phrase" accept=".dat,.sqlite3" style="display:none;">
     <div id="top_box">
         <table id="phrase_table">
             <thead>
                 <tr>
                     <th id="phrase">
-                        <input type="checkbox" name="select_all" id="select_all">詞彙
+                        <input type="checkbox" name="select_all" id="select_all" aria-label="全選詞彙">詞彙
                     </th>
                     <th id="bopomofo">注音</th>
                 </tr>
@@ -44,13 +42,14 @@
         <div class="wime-dialog-body">
             <label for="phrase_input">請輸入字詞：</label><br>
             <input name="phrase_input" type="text" id="phrase_input" size="50" /><br>
-            <label for="bopomofo_input">對應的注音：</label><br>（每個字的注音之間要以空格區別，例如<span class="bopomofo_display">ㄈㄢˋ_ㄌㄧˋ</span>）
+            <label for="bopomofo_input">對應的注音：</label><br>（每個字的注音之間要用空白隔開，空白會顯示成「_」，例如<span class="bopomofo_display">ㄈㄢˋ_ㄌㄧˋ</span>）
             <br>
             <input name="bopomofo_input" class="bopomofo_display" type="text" id="bopomofo_input" size="22" placeholder="切換到英數模式可輸入注音" />
         </div>
+        <div id="add_status" role="status"></div>
         <div class="wime-dialog-buttons">
-            <button type="button" class="wime-dialog-button" id="add_ok">確定</button>
-            <button type="button" class="wime-dialog-button" id="add_cancel">取消</button>
+            <button type="button" class="wime-dialog-button" id="add_ok">新增</button>
+            <button type="button" class="wime-dialog-button" id="add_cancel">關閉</button>
         </div>
     </dialog>
 

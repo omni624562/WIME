@@ -216,6 +216,60 @@ class ConfigPageTests(unittest.TestCase):
             self.assertEqual(script_lines(os.path.join(CHEWING_DIR, "js", script),
                                           r"\bswal\b|selectpicker|LoadingOverlay|\.dialog\(|\.effect\("), [])
 
+    def test_controls_have_names(self):
+        # 螢幕閱讀器要唸得出每個欄位是什麼：<label for>、aria-label 二選一
+        for path in (os.path.join(CHEWING_DIR, "config_tool.html"),
+                     os.path.join(CHEWING_DIR, "user_phrase_editor.html"),
+                     os.path.join(CINBASE_CONFIG_DIR, "config.htm")):
+            with open(path, encoding="utf-8-sig") as f:
+                page = f.read()
+            page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
+            labelled = set(re.findall(r'<label[^>]*\sfor="([^"]+)"', page))
+            for tag in re.findall(r"<(?:input|select|textarea)\b[^>]*>", page):
+                name = re.search(r'\sid="([^"]+)"', tag).group(1)
+                if 'type="hidden"' in tag or 'type="file"' in tag or "display:none" in tag \
+                        or name in ("reLoadTable", "candidateTheme"):  # 不顯示
+                    continue
+                with self.subTest(page=os.path.basename(path), control=name):
+                    self.assertTrue(name in labelled or "aria-label=" in tag)
+
+    def test_help_icons_open_from_the_keyboard(self):
+        with open(os.path.join(CINBASE_CONFIG_DIR, "config.htm"), encoding="utf-8-sig") as f:
+            icons = re.findall(r"<(\w+)([^>]*hint-icon[^>]*?)data-bs-content", f.read())
+        self.assertTrue(icons)
+        for tag, attrs in icons:
+            self.assertEqual(tag, "button")
+            self.assertIn('data-bs-trigger="hover focus"', attrs)
+
+    def test_pages_use_no_fixed_font_colors(self):
+        # 寫死的藍、紅字在深色模式看不清楚
+        for name in ("config.htm", "help.htm"):
+            with open(os.path.join(CINBASE_CONFIG_DIR, name), encoding="utf-8-sig") as f:
+                self.assertNotIn("<font", f.read().lower())
+
+    def test_unsaved_hint_covers_cards_and_typing(self):
+        for script, cards in ((os.path.join(CINBASE_CONFIG_DIR, "js", "config.js"), 5),
+                              (os.path.join(CHEWING_DIR, "js", "config.js"), 3)):
+            with self.subTest(script=script):
+                with open(script, encoding="utf-8-sig") as f:
+                    text = f.read()
+                self.assertEqual(len(re.findall(r'selectCard\("\w+", \$\(this\)\.data\(', text)), cards)
+                self.assertIn('.trigger("change")', function_body(script, "selectCard"))
+                self.assertRegex(text, r'\$\("body"\)\.on\("change input", ')
+
+    def test_chewing_checks_only_the_changed_symbol_tables(self):
+        body = function_body(os.path.join(CHEWING_DIR, "js", "config.js"), "checkSymbolTables")
+        self.assertLess(body.index("if (swkbChanged)"), body.index('$("#ez_symbols")'))
+        self.assertLess(body.index("if (symbolsChanged)"), body.index('$("#symbols")'))
+
+    def test_pages_use_one_wording(self):
+        for path in glob.glob(os.path.join(CHEWING_DIR, "*.html")) + glob.glob(os.path.join(CINBASE_CONFIG_DIR, "*.htm")):
+            with open(path, encoding="utf-8-sig") as f:
+                text = f.read()
+            for word in ("辭庫", "押住", "空格", "用戶", "TextService"):
+                with self.subTest(page=os.path.basename(path), word=word):
+                    self.assertNotIn(word, text)
+
     def test_destructive_prompts_start_on_cancel(self):
         # 刪除詞彙、匯入取代詞庫：隨手按 Enter 不能執行，按鈕要寫出會做什麼
         with open(os.path.join(CHEWING_DIR, "js", "user_phrase.js"), encoding="utf-8-sig") as f:
@@ -818,7 +872,7 @@ class HelpPageTests(unittest.TestCase):
             self.assertIn("空白鍵", text)
         self.assertIn("數字鍵是字根", candidates)
         self.assertIn("「" + selkeys.DAYI_CAND_SELKEYS[0] + "」", candidates)
-        self.assertIn("不需押住 SHIFT 鍵", phrases)
+        self.assertIn("不需按住 SHIFT 鍵", phrases)
         for text, classes in self.page.pieces:
             self.assertFalse({"ime-dayi", "ime-not-dayi"} <= classes, text)
 

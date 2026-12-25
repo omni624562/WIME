@@ -13,6 +13,14 @@ $(function () {
         return new TextEncoder().encode(text).length;
     }
 
+    // 使用者看到的符號個數：一個表情符號可能由好幾個字碼組成
+    function countSymbols(text) {
+        if (typeof Intl !== "undefined" && Intl.Segmenter) {
+            return Array.from(new Intl.Segmenter().segment(text)).length;
+        }
+        return Array.from(text).length;
+    }
+
     if (DEBUG) {
         // load data from text file for testing or developing
         CONFIG_URL = "debug" + CONFIG_URL;
@@ -443,68 +451,64 @@ $(function () {
         updateCandidateMessageStyleGallery();
     }
 
-    function saveConfig(callbackFunc) {
-        // Check easy symbols format
-        var ez_symbols_array = $("#ez_symbols").val().split("\n");
-        for (var i = 0; i < ez_symbols_array.length; i++) {
-            // 空行 (例如檔案結尾的換行) 新酷音會略過，不算錯誤
-            if (ez_symbols_array[i] === "") {
-                continue;
-            }
-            if (!/^[A-Z][ ].{1,10}$/.test(ez_symbols_array[i])) {
-                // Select error range
-                $("#ez_symbols").select();
-                var selectionStart = 0;
-                for (var j = 0; j < i; j++) {
-                    selectionStart += ez_symbols_array[j].length + 1;
+    // 說明哪一行有錯：切到那個文字框所在的分頁並選取那一行
+    function showLineError(id, lines, index, message) {
+        var tabLink = $('a[href="#' + $("#" + id).closest(".tab-pane").attr("id") + '"]')[0];
+        if (tabLink) {
+            tabLink.click();
+        }
+        var start = 0;
+        for (var i = 0; i < index; i++) {
+            start += lines[i].length + 1;
+        }
+        var selectLine = function () {
+            var textarea = $("#" + id)[0];
+            textarea.focus();
+            textarea.setSelectionRange(start, start + lines[index].length);
+        };
+        selectLine();
+        // 對話框打開時會拿走焦點；關掉後再選一次，那一行才看得到
+        WimeDialog.alert({ title: "輸入錯誤", message: message, icon: "error", close: selectLine });
+        return false;
+    }
+
+    // 只檢查這次改過的文字框（沒改的不會送出）：手動編輯過的檔案有一行不合格式時，
+    // 以前連只改配色都存不了
+    function checkSymbolTables() {
+        var lines, i;
+        if (swkbChanged) {
+            lines = $("#ez_symbols").val().split("\n");
+            for (i = 0; i < lines.length; i++) {
+                // 空行 (例如檔案結尾的換行) 新酷音會略過，不算錯誤
+                if (lines[i] !== "" && !/^[A-Z][ ].{1,10}$/u.test(lines[i])) {
+                    return showLineError("ez_symbols", lines, i,
+                        "快速符號設定第 " + (i + 1) + " 行格式錯誤：<br><b>" + $("<div>").text(lines[i]).html() +
+                        "</b><br>請使用「英文大寫 + 半形空白 + 字串」的格式，字串最多 10 個字元");
                 }
-                $("#ez_symbols").prop("selectionStart", selectionStart);
-                $("#ez_symbols").prop("selectionEnd", selectionStart + ez_symbols_array[i].length + 1);
-                WimeDialog.alert({
-                    title: "輸入錯誤",
-                    message: "快速符號設定第 " + (i + 1) + " 行格式錯誤：<br><b>" + $("<div>").text(ez_symbols_array[i]).html() + "</b><br>請使用「英文大寫 + 空格 + 字串」的格式，字串最多10個字元",
-                    icon: "error"
-                });
-                return false;
             }
         }
+        if (symbolsChanged) {
+            lines = $("#symbols").val().split("\n");
+            for (i = 0; i < lines.length; i++) {
+                if (countSymbols(lines[i]) > 1 && lines[i].indexOf("=") === -1) {
+                    return showLineError("symbols", lines, i,
+                        "特殊符號設定第 " + (i + 1) + " 行格式錯誤：<br><b>" + $("<div>").text(lines[i]).html() +
+                        "</b><br>一行只能放一個符號，或用「分類名稱=符號」的格式");
+                }
+                // 舊的 C 版新酷音每行最多讀 511 bytes；0.13 版沒有限制，只擋明顯異常的長度
+                if (utf8ByteLength(lines[i]) > SYMBOLS_MAX_LINE_BYTES) {
+                    return showLineError("symbols", lines, i,
+                        "特殊符號設定第 " + (i + 1) + " 行太長：每行最多 " + SYMBOLS_MAX_LINE_BYTES +
+                        " bytes，請分成兩個類別");
+                }
+            }
+        }
+        return true;
+    }
 
-        // Check symbols format
-        var symbols_array = $("#symbols").val().split("\n");
-        for (var i = 0; i < symbols_array.length; i++) {
-            if (symbols_array[i].length > 1 && symbols_array[i].search("=") === -1) {
-                // Select error range
-                $("#symbols").select();
-                var selectionStart = 1;
-                for (var j = 0; j < i; j++) {
-                    selectionStart += symbols_array[j].length;
-                }
-                $("#symbols").prop("selectionStart", selectionStart);
-                $("#symbols").prop("selectionEnd", selectionStart + symbols_array[i].length);
-                WimeDialog.alert({
-                    title: "輸入錯誤",
-                    message: "特殊符號設定第 " + (i + 1) + " 行格式錯誤：<br><b>" + $("<div>").text(symbols_array[i]).html() + "</b><br>單行不能超過一個字元，或是沒有 = 符號區隔",
-                    icon: "error"
-                });
-                return false;
-            }
-            // 舊的 C 版新酷音每行最多讀 511 bytes；0.13 版沒有限制，只擋明顯異常的長度
-            if (utf8ByteLength(symbols_array[i]) > SYMBOLS_MAX_LINE_BYTES) {
-                $("#symbols").select();
-                var lineStart = 0;
-                for (var k = 0; k < i; k++) {
-                    lineStart += symbols_array[k].length + 1;
-                }
-                $("#symbols").prop("selectionStart", lineStart);
-                $("#symbols").prop("selectionEnd", lineStart + symbols_array[i].length);
-                WimeDialog.alert({
-                    title: "輸入錯誤",
-                    message: "特殊符號設定第 " + (i + 1) + " 行太長：每行最多 " + SYMBOLS_MAX_LINE_BYTES +
-                    " bytes，請分成兩個類別",
-                    icon: "error"
-                });
-                return false;
-            }
+    function saveConfig(callbackFunc) {
+        if (!checkSymbolTables()) {
+            return false;
         }
 
         // 候選窗最大寬度 300 是舊的預設值，後端只把沒有這個標記的設定檔裡的 300 換成
@@ -534,6 +538,12 @@ $(function () {
             error: function (xhr) {
                 // 儲存失敗一定要讓使用者知道，否則會以為已經存好了
                 var message = serverErrorMessage(xhr, "儲存設定") + "\n這次的變更尚未儲存。";
+                if (!xhr || !xhr.status || xhr.status === 403) {
+                    // 變更只剩這一頁還有，不能直接叫使用者關掉頁面
+                    message = "儲存設定失敗：" + (xhr && xhr.status ? "設定工具的工作階段已失效。" : "無法連線到設定工具（可能已關閉）。") +
+                        "\n這次的變更還沒有儲存，關掉這一頁就會不見。\n" +
+                        "請先把改過的文字複製起來，再從輸入法的「設定」重新開啟。";
+                }
                 if (xhr && xhr.status === 500) {
                     // 設定工具寫不進設定檔（例如 config.json 正被其他程式開著）。工作階段還有效，
                     // 關掉頁面反而會丟掉這次的變更，請使用者稍後再按一次即可。
@@ -610,6 +620,15 @@ $(function () {
         }
     }
 
+    // 點配色、訊息樣式的卡片：.val() 不會觸發 change，以前改了也不算「尚未儲存」，
+    // 關掉頁面就沒了
+    function selectCard(fieldId, value) {
+        var field = $("#" + fieldId);
+        if (field.val() !== String(value)) {
+            field.val(value).trigger("change");
+        }
+    }
+
     // Initialize UI
     function initializeUI() {
         // Setup checkbox and text values
@@ -632,7 +651,7 @@ $(function () {
             leftRightAction: ["移動游標選字（循環）", "在選字時翻頁"],
             spaceKeyAction: {
                 1: "叫出候選窗",
-                0: "輸出空格"
+                0: "輸出空白"
             },
             spaceKeyCandidatesAction: {
                 1: "移動游標（循環）",
@@ -693,16 +712,13 @@ $(function () {
         $(".candidate-window-settings input, .candidate-window-settings select").on("change keyup", updateCandidateAppearanceGalleries);
         $("#selKeyType").on("change", updateCandidateAppearanceGalleries);
         $("#candidateThemeGrid").on("click", ".candidate-theme-card", function () {
-            $("#candidateTheme").val($(this).data("theme"));
-            updateCandidateAppearanceGalleries();
+            selectCard("candidateTheme", $(this).data("theme"));
         });
         $("#candidateKeyStyleGrid").on("click", ".candidate-style-card", function () {
-            $("#candidateKeyStyle").val($(this).data("style"));
-            updateCandidateAppearanceGalleries();
+            selectCard("candidateKeyStyle", $(this).data("style"));
         });
         $("#candidateMessageStyleGrid").on("click", ".candidate-message-style-card", function () {
-            $("#candidateMessageStyle").val($(this).data("style"));
-            updateCandidateAppearanceGalleries();
+            selectCard("candidateMessageStyle", $(this).data("style"));
         });
 
         // Setup keybord page
@@ -833,14 +849,15 @@ $(function () {
             $("#unsavedHint").show();
         }
     }
-    $("body").on("change", "input:not(#test_input_text), select, textarea", chewingMarkUnsaved);
+    // input：文字框打字當下就算，不用等離開文字框
+    $("body").on("change input", "input:not(#test_input_text), select, textarea", chewingMarkUnsaved);
 
     // OK button
     $("#ok").on("click", function () {
         updateConfig(); // update the config based on the state of UI elements
         saveConfig(function () {
             $("#unsavedHint").hide();
-            WimeDialog.alert({ title: "好耶！", message: "設定成功儲存！", icon: "success" });
+            WimeDialog.alert({ title: "已儲存", message: "設定已套用。", icon: "success" });
         });
         return false;
     });

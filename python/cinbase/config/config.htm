@@ -13,7 +13,7 @@
                     <img src="icon.ico" alt="" />
                     <span>輸入法設定</span>
                 </div>
-                <input type="text" id="settingsSearch" class="sidebar-search" placeholder="搜尋設定分區…" autocomplete="off" />
+                <input type="text" id="settingsSearch" aria-label="搜尋設定分區" class="sidebar-search" placeholder="搜尋設定分區…" autocomplete="off" />
                 <ul class="nav flex-column sidebar-nav">
                     <li class="sidebar-heading">一般</li>
                     <li><a class="active" data-bs-toggle="tab" href="#typing_page">打字行為</a></li>
@@ -51,15 +51,15 @@
                         <div class="card-body">
                             <input type="checkbox" id="defaultFullSpace" name="defaultFullSpace" />
                             <label for="defaultFullSpace">預設以全形模式啟動</label>
-                            <div class="setting-hint">啟動後一進入即為全形,輸入的英數與符號會佔兩個中文字寬。</div>
+                            <div class="setting-hint">啟動後一進入即為全形，輸入的英數與符號會佔兩個中文字寬。</div>
 
                             <input type="checkbox" id="defaultEnglish" name="defaultEnglish" />
                             <label for="defaultEnglish">預設以英文模式啟動</label>
-                            <div class="setting-hint">啟動後一進入即為英文模式,不需先按 Shift 切換。</div>
+                            <div class="setting-hint">啟動後一進入即為英文模式，不需先按 Shift 切換。</div>
 
                             <input type="checkbox" id="disableOnStartup" name="disableOnStartup" />
                             <label for="disableOnStartup">預設以停用輸入法模式啟動</label>
-                            <div class="setting-hint">啟動時先不啟用中文輸入,需要時再手動開啟。</div>
+                            <div class="setting-hint">啟動時先不啟用中文輸入，需要時再手動開啟。</div>
                         </div>
                     </div>
                     <div class="card">
@@ -73,15 +73,15 @@
 
                             <label for="switchLangWithWhichShift">使用哪一邊的 Shift 來切換中英文模式: </label>
                             <select name="switchLangWithWhichShift" id="switchLangWithWhichShift"></select>
-                            <div class="setting-hint">選擇用左、右或任一邊的 Shift 切換;關閉上方選項時此項無作用。</div>
+                            <div class="setting-hint">選擇用左、右或任一邊的 Shift 切換；關閉上方選項時此項無作用。</div>
 
                             <input type="checkbox" id="enableShiftSpace" name="enableShiftSpace" />
                             <label for="enableShiftSpace">使用 Shift+空白鍵切換全形/半形</label>
-                            <div class="setting-hint">按 Shift+空白鍵即可在全形與半形間切換;常不小心按到,或要在 Excel 等程式使用 Shift+空白鍵時可關閉。</div>
+                            <div class="setting-hint">按 Shift+空白鍵即可在全形與半形間切換；常不小心按到，或要在 Excel 等程式使用 Shift+空白鍵時可關閉。</div>
 
                             <input type="checkbox" id="playSoundWhenNonCand" name="playSoundWhenNonCand" />
                             <label for="playSoundWhenNonCand">拆錯字碼時發出警告嗶聲提示</label>
-                            <div class="setting-hint">輸入的字根查無組字時,發出提示音提醒。</div>
+                            <div class="setting-hint">輸入的字根查無組字時，發出提示音提醒。</div>
                          </div>
                     </div>
                     <div class="card">
@@ -91,15 +91,15 @@
                         <div class="card-body">
                             <input type="checkbox" id="directShowCand" name="directShowCand" />
                             <label for="directShowCand">直接顯示候選字清單 (不須按空白鍵)</label>
-                            <div class="setting-hint">輸入字根後立即列出候選字,不必先按空白鍵。</div>
+                            <div class="setting-hint">輸入字根後立即列出候選字，不必先按空白鍵。</div>
 
                             <input type="checkbox" id="switchPageWithSpace" name="switchPageWithSpace" />
                             <label for="switchPageWithSpace">使用空白鍵作為候選清單換頁鍵</label>
-                            <div class="setting-hint">候選字超過一頁時,用空白鍵翻到下一頁。</div>
+                            <div class="setting-hint">候選字超過一頁時，用空白鍵翻到下一頁。</div>
 
                             <input type="checkbox" id="autoCommitSingleCandidate" name="autoCommitSingleCandidate" />
                             <label for="autoCommitSingleCandidate">只有一個候選字時自動送出</label>
-                            <div class="setting-hint">當候選字只剩一個時直接輸出,不需再按鍵選字;送出後 1 秒內、中間沒按別的鍵時,緊接著多按的那一下空白鍵會被忽略,不會打出空白。</div>
+                            <div class="setting-hint">當候選字只剩一個時直接輸出，不需再按鍵選字；送出後 1 秒內、中間沒按別的鍵時，緊接著多按的那一下空白鍵會被忽略，不會打出空白。</div>
 
                             <input type="checkbox" id="sortByPhrase" name="sortByPhrase" />
                             <label for="sortByPhrase">優先以聯想字詞排序候選清單</label>
@@ -142,28 +142,28 @@
                         </div>
                         <div class="card-body">
                             <input type="checkbox" id="outputSmallLetterWithShift" name="outputSmallLetterWithShift" />
-                            <label for="outputSmallLetterWithShift">押住 Shift 輸出英文時依 Caps 燈號切換大小寫</label>
-                            <span class="hint-icon pointerCursor"
-                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover" data-bs-placement="bottom" title="押住 Shift 輸出英文時依 Caps 燈號切換大小寫"
-                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以讓押住 Shift 輸出英文時依 Caps 燈號切換大小寫。<br /><br />例如：<br />Caps 燈號點亮時輸出英文大寫。<br />Caps 燈號關閉時輸出英文小寫。"
-                            ></span>
-                            <div class="setting-hint">按住 Shift 打英文時,依鍵盤 Caps Lock 燈號決定輸出大寫或小寫。</div>
+                            <label for="outputSmallLetterWithShift">按住 Shift 輸出英文時依 Caps 燈號切換大小寫</label>
+                            <button type="button" class="hint-icon pointerCursor" aria-label="說明：按住 Shift 輸出英文時依 Caps 燈號切換大小寫"
+                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover focus" data-bs-placement="bottom" title="按住 Shift 輸出英文時依 Caps 燈號切換大小寫"
+                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以讓按住 Shift 輸出英文時依 Caps 燈號切換大小寫。<br /><br />例如：<br />Caps 燈號點亮時輸出英文大寫。<br />Caps 燈號關閉時輸出英文小寫。"
+                            ></button>
+                            <div class="setting-hint">按住 Shift 打英文時，依鍵盤 Caps Lock 燈號決定輸出大寫或小寫。</div>
 
                             <input type="checkbox" id="directCommitSymbol" name="directCommitSymbol" />
                             <label for="directCommitSymbol">標點符號自動確認輸入</label>
-                            <span class="hint-icon pointerCursor"
-                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover" data-bs-placement="bottom" title="標點符號自動確認輸入"
-                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以便利符號輸入。<br /><br />啟用後只要您以內建的符號輸入方式鍵入標點符號，如果下一個輸入的字元為輸入法的字根鍵，即會自動輸出符號。<br /><br />本輸入法有以下兩種內建的符號方式：<br /><br />1.「Ctrl」鍵須押住，且僅可以搭配『 <font color='red'>[ ] ; ' \ , . /</font> 』按鍵輸入符號：<br />您也可以押住「Ctrl」鍵及「SHIFT」鍵搭配以上符號鍵使用。<br /><br />2. 先輸入前導字元「`」鍵後，再按下符號鍵或數字鍵，即可輸入全形標點符號。<br />您也可以在輸入前導字元「`」鍵後，押住「SHIFT」鍵，再按下符號鍵來輸入符號。<br /><br />若使用輸入法碼表中所定義的符號編碼輸出全形符號，則只支援「，」、「。」、「、」、「；」、「？」、「！」這幾個全形符號。"
-                            ></span>
-                            <div class="setting-hint">以內建方式輸入標點後,接著打字根會自動送出該標點。</div>
+                            <button type="button" class="hint-icon pointerCursor" aria-label="說明：標點符號自動確認輸入"
+                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover focus" data-bs-placement="bottom" title="標點符號自動確認輸入"
+                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以便利符號輸入。<br /><br />啟用後只要您以內建的符號輸入方式鍵入標點符號，如果下一個輸入的字元為輸入法的字根鍵，即會自動輸出符號。<br /><br />本輸入法有以下兩種內建的符號方式：<br /><br />1.「Ctrl」鍵須按住，且僅可以搭配『 <span class='help-note'>[ ] ; ' \ , . /</span> 』按鍵輸入符號：<br />您也可以按住「Ctrl」鍵及「SHIFT」鍵搭配以上符號鍵使用。<br /><br />2. 先輸入前導字元「`」鍵後，再按下符號鍵或數字鍵，即可輸入全形標點符號。<br />您也可以在輸入前導字元「`」鍵後，按住「SHIFT」鍵，再按下符號鍵來輸入符號。<br /><br />若使用輸入法碼表中所定義的符號編碼輸出全形符號，則只支援「，」、「。」、「、」、「；」、「？」、「！」這幾個全形符號。"
+                            ></button>
+                            <div class="setting-hint">以內建方式輸入標點後，接著打字根會自動送出該標點。</div>
 
                             <input type="checkbox" id="directOutMSymbols" name="directOutMSymbols" />
                             <label for="directOutMSymbols">允許內建符號輸入方式連續輸入</label>
-                            <span class="hint-icon pointerCursor"
-                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover" data-bs-placement="bottom" title="允許內建符號輸入方式連續輸入"
-                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以連續輸入符號。<br /><br />啟用後只要您以內建的符號輸入方式鍵入標點符號，如果下一個輸入的字元一樣是標點符號，即會自動輸出之前所輸入的符號。<br /><br />本輸入法有以下兩種內建的符號方式：<br /><br />1.「Ctrl」鍵須押住，且僅可以搭配『 <font color='red'>[ ] ; ' \ , . /</font> 』按鍵輸入符號：<br />您也可以押住「Ctrl」鍵及「SHIFT」鍵搭配以上符號鍵使用。<br /><br />2. 先輸入前導字元「`」鍵後，再按下符號鍵或數字鍵，即可輸入全形標點符號。<br />您也可以在輸入前導字元「`」鍵後，押住「SHIFT」鍵，再按下符號鍵來輸入符號。"
-                            ></span>
-                            <div class="setting-hint">連續以內建方式輸入多個標點時,自動送出前一個標點。</div>
+                            <button type="button" class="hint-icon pointerCursor" aria-label="說明：允許內建符號輸入方式連續輸入"
+                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover focus" data-bs-placement="bottom" title="允許內建符號輸入方式連續輸入"
+                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以連續輸入符號。<br /><br />啟用後只要您以內建的符號輸入方式鍵入標點符號，如果下一個輸入的字元一樣是標點符號，即會自動輸出之前所輸入的符號。<br /><br />本輸入法有以下兩種內建的符號方式：<br /><br />1.「Ctrl」鍵須按住，且僅可以搭配『 <span class='help-note'>[ ] ; ' \ , . /</span> 』按鍵輸入符號：<br />您也可以按住「Ctrl」鍵及「SHIFT」鍵搭配以上符號鍵使用。<br /><br />2. 先輸入前導字元「`」鍵後，再按下符號鍵或數字鍵，即可輸入全形標點符號。<br />您也可以在輸入前導字元「`」鍵後，按住「SHIFT」鍵，再按下符號鍵來輸入符號。"
+                            ></button>
+                            <div class="setting-hint">連續以內建方式輸入多個標點時，自動送出前一個標點。</div>
                         </div>
                     </div>
                     <div class="card">
@@ -172,31 +172,31 @@
                         </div>
                         <div class="card-body">
                             <input type="checkbox" id="supportWildcard" name="supportWildcard" />
-                            <label for="supportWildcard">萬用字元查詢, 按鍵: </label>
-                            <select name="selWildcardType" id="selWildcardType"></select>
-                            <span class="hint-icon pointerCursor"
-                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover" data-bs-placement="bottom" title="萬用字元查詢"
-                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以所設定的萬用字元鍵來查詢不會拼的字。<br /><br />啟用後您可以在輸入時以萬用字元鍵取代不確定的字根；一般情況下每一個萬用字元僅能取代單一字根。大易使用 * 且輸入格式為「前字根*後字根」時，* 可代表中間 0 到多個字根，用來查詢忘記中間字根的字。<br /><br />並且在萬用字元查詢清單選擇所要的字並輸出後，會提示該字的字根，以方便用戶記憶字根。"
-                            ></span>
-                            <div class="setting-hint">忘記字根時,用萬用鍵代替不確定的字根來查字;關閉時右側按鍵無作用。</div>
+                            <label for="supportWildcard">萬用字元查詢，按鍵: </label>
+                            <select name="selWildcardType" id="selWildcardType" aria-label="萬用字元按鍵"></select>
+                            <button type="button" class="hint-icon pointerCursor" aria-label="說明：萬用字元查詢"
+                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover focus" data-bs-placement="bottom" title="萬用字元查詢"
+                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以所設定的萬用字元鍵來查詢不會拼的字。<br /><br />啟用後您可以在輸入時以萬用字元鍵取代不確定的字根；一般情況下每一個萬用字元僅能取代單一字根。大易使用 * 且輸入格式為「前字根*後字根」時，* 可代表中間 0 到多個字根，用來查詢忘記中間字根的字。<br /><br />並且在萬用字元查詢清單選擇所要的字並輸出後，會提示該字的字根，以方便記憶字根。"
+                            ></button>
+                            <div class="setting-hint">忘記字根時，用萬用鍵代替不確定的字根來查字；關閉時右側按鍵無作用。</div>
 
                             <input type="checkbox" id="imeReverseLookup" name="imeReverseLookup" />
                             <label for="imeReverseLookup">反查輸入字根: </label>
-                            <select name="selRCinType" id="selRCinType"></select>
-                            <span class="hint-icon pointerCursor"
-                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover" data-bs-placement="bottom" title="反查輸入字根"
-                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以查詢其它輸入法碼表的字根。<br /><br />啟用後您可以利用此輸入法的輸入方式，來輸入其它輸入法所不會拼的字。<br /><br />並且在候選清單選擇所要的字並輸出後，會提示該字在其它輸入法碼表的字根，以方便用戶記憶字根。"
-                            ></span>
-                            <div class="setting-hint">用本輸入法查出某個字在其他輸入法的字根;關閉時右側碼表無作用。</div>
+                            <select name="selRCinType" id="selRCinType" aria-label="反查用的碼表"></select>
+                            <button type="button" class="hint-icon pointerCursor" aria-label="說明：反查輸入字根"
+                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover focus" data-bs-placement="bottom" title="反查輸入字根"
+                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以查詢其它輸入法碼表的字根。<br /><br />啟用後您可以利用此輸入法的輸入方式，來輸入其它輸入法所不會拼的字。<br /><br />並且在候選清單選擇所要的字並輸出後，會提示該字在其它輸入法碼表的字根，以方便記憶字根。"
+                            ></button>
+                            <div class="setting-hint">用本輸入法查出某個字在其他輸入法的字根；關閉時右側碼表無作用。</div>
 
                             <input type="checkbox" id="homophoneQuery" name="homophoneQuery" />
                             <label for="homophoneQuery">同音字查詢: </label>
-                            <select name="selHCinType" id="selHCinType"></select>
-                            <span class="hint-icon pointerCursor"
-                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover" data-bs-placement="bottom" title="同音字查詢"
-                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以讀音相同的字來查詢不會拼的字。<br /><br />啟用後您可以在輸入讀音相同的字後，於候選清單顯示時按下「`」鍵，候選清單即會列出所有的同音字。<br /><br />並且在同音字查詢清單選擇所要的字並輸出後，會提示該同音字的字根，以方便用戶記憶字根。"
-                            ></span>
-                            <div class="setting-hint">候選清單顯示時按「`」鍵,列出讀音相同的字;關閉時右側碼表無作用。</div>
+                            <select name="selHCinType" id="selHCinType" aria-label="同音字查詢用的碼表"></select>
+                            <button type="button" class="hint-icon pointerCursor" aria-label="說明：同音字查詢"
+                                data-bs-toggle="popover" data-bs-html="true" data-bs-trigger="hover focus" data-bs-placement="bottom" title="同音字查詢"
+                                data-bs-content="在打字行為功能頁面裡，您可以啟用這個選項以讀音相同的字來查詢不會拼的字。<br /><br />啟用後您可以在輸入讀音相同的字後，於候選清單顯示時按下「`」鍵，候選清單即會列出所有的同音字。<br /><br />並且在同音字查詢清單選擇所要的字並輸出後，會提示該同音字的字根，以方便記憶字根。"
+                            ></button>
+                            <div class="setting-hint">候選清單顯示時按「`」鍵，列出讀音相同的字；關閉時右側碼表無作用。</div>
                         </div>
                     </div>
                 </div>
@@ -345,84 +345,66 @@
         <div id="cin_count">
             <div class="row">
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="totalchardefs">總計: </label><font color="Blue">
-                    <label id="totalchardefs" name="totalchardefs" /></font>
+                    <label for="totalchardefs">總計: </label><output id="totalchardefs" class="cin-count-value"></output>
                 </div>
             </div>
             <div class="row">
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="big5F">Big5 常用字: </label><font color="Blue">
-                    <label id="big5F" name="big5F" /></font>
+                    <label for="big5F">Big5 常用字: </label><output id="big5F" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="big5LF">Big5 次常用字: </label><font color="Blue">
-                    <label id="big5LF" name="big5LF" /></font>
+                    <label for="big5LF">Big5 次常用字: </label><output id="big5LF" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="big5S">Big5 符號: </label><font color="Blue">
-                    <label id="big5S" name="big5S" /></font>
+                    <label for="big5S">Big5 符號: </label><output id="big5S" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="big5Other">Big5 其它漢字: </label><font color="Blue">
-                    <label id="big5Other" name="big5Other" /></font>
+                    <label for="big5Other">Big5 其它漢字: </label><output id="big5Other" class="cin-count-value"></output>
                 </div>
             </div>
             <div class="row">
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjk">CJK 統一漢字: </label><font color="Blue">
-                    <label id="cjk" name="cjk" /></font>
+                    <label for="cjk">CJK 統一漢字: </label><output id="cjk" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkExtA">CJK 擴展 A 區: </label><font color="Blue">
-                    <label id="cjkExtA" name="cjkExtA" /></font>
+                    <label for="cjkExtA">CJK 擴展 A 區: </label><output id="cjkExtA" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkExtB">CJK 擴展 B 區: </label><font color="Blue">
-                    <label id="cjkExtB" name="cjkExtB" /></font>
+                    <label for="cjkExtB">CJK 擴展 B 區: </label><output id="cjkExtB" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkExtC">CJK 擴展 C 區: </label><font color="Blue">
-                    <label id="cjkExtC" name="cjkExtC" /></font>
+                    <label for="cjkExtC">CJK 擴展 C 區: </label><output id="cjkExtC" class="cin-count-value"></output>
                 </div>
             </div>
             <div class="row">
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkExtD">CJK 擴展 D 區: </label><font color="Blue">
-                    <label id="cjkExtD" name="cjkExtD" /></font>
+                    <label for="cjkExtD">CJK 擴展 D 區: </label><output id="cjkExtD" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkExtE">CJK 擴展 E 區: </label><font color="Blue">
-                    <label id="cjkExtE" name="cjkExtE" /></font>
+                    <label for="cjkExtE">CJK 擴展 E 區: </label><output id="cjkExtE" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkExtF">CJK 擴展 F 區: </label><font color="Blue">
-                    <label id="cjkExtF" name="cjkExtF" /></font>
+                    <label for="cjkExtF">CJK 擴展 F 區: </label><output id="cjkExtF" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="bopomofo">注音符號: </label><font color="Blue">
-                    <label id="bopomofo" name="bopomofo" /></font>
+                    <label for="bopomofo">注音符號: </label><output id="bopomofo" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkOther">其它字集: </label><font color="Blue">
-                    <label id="cjkOther" name="cjkOther" /></font>
+                    <label for="cjkOther">其它字集: </label><output id="cjkOther" class="cin-count-value"></output>
                 </div>
             </div>
             <div class="row">
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="phrases">詞彙: </label><font color="Blue">
-                    <label id="phrases" name="phrases" /></font>
+                    <label for="phrases">詞彙: </label><output id="phrases" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkCI">CJK 相容區: </label><font color="Blue">
-                    <label id="cjkCI" name="cjkCI" /></font>
+                    <label for="cjkCI">CJK 相容區: </label><output id="cjkCI" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="cjkCIS">CJK 相容補充區: </label><font color="Blue">
-                    <label id="cjkCIS" name="cjkCIS" /></font>
+                    <label for="cjkCIS">CJK 相容補充區: </label><output id="cjkCIS" class="cin-count-value"></output>
                 </div>
                 <div class="col-12 col-sm-6 col-md-3 col-lg-3">
-                    <label for="privateuse">Unicode 私用區: </label><font color="Blue">
-                    <label id="privateuse" name="privateuse" /></font>
+                    <label for="privateuse">Unicode 私用區: </label><output id="privateuse" class="cin-count-value"></output>
                 </div>
             </div>
         </div>
@@ -451,7 +433,7 @@
                     每一行的格式必須符合：「Ta Tb」。其中 Ta 與 Tb 間必須有一個半形空白字元；<br />
                     Ta 請符合該模組碼表的格式及最大編碼字元數；Tb 可以是單個中文字串、符號或詞彙。
                     </p>
-                    <textarea id="extendtable" class="form-control" rows="20"></textarea>
+                    <textarea id="extendtable" aria-label="擴展碼表內容" class="form-control" rows="20"></textarea>
                 </div>
             </div>
         </div>
@@ -469,7 +451,7 @@
                     每一行的內容都是： 「分類名稱」=「此分類下的所有符號」。<br />
                     您也可以一行只放一個符號，則該符號會被放在最上層選單。
                     </p>
-                    <textarea id="symbols" class="form-control" rows="20"></textarea>
+                    <textarea id="symbols" aria-label="特殊符號內容" class="form-control" rows="20"></textarea>
                 </div>
             </div>
         </div>
@@ -489,9 +471,9 @@
                     <p>
                     以下是使用 Shift 輸入全形標點符號的設定，每一行表示一個 Shift+符號/數字鍵所對應的字串。<br />
                     每一行的格式必須符合：「Ta=Tb」。其中 Ta 與 Tb 間必須有一個半形「=」字元；<br />
-                    Ta 可以是 Shift+符號/數字鍵所輸出的符號；Tb 可以是任意中英文字串,每個字元都會成為一個候選符號。
+                    Ta 可以是 Shift+符號/數字鍵所輸出的符號；Tb 可以是任意中英文字串，每個字元都會成為一個候選符號。
                     </p>
-                    <textarea id="fs_symbols" class="form-control" rows="20"></textarea>
+                    <textarea id="fs_symbols" aria-label="全形標點內容" class="form-control" rows="20"></textarea>
                 </div>
             </div>
         </div>
@@ -510,7 +492,7 @@
                     每一行的格式必須符合：「Ta Tb」。其中 Ta 與 Tb 間必須有一個半形空白字元；<br />
                     Ta 可以是 a-z 等字母；Tb 可以是長度 1 到 10 的任意中英文字串。
                     </p>
-                    <textarea id="ez_symbols" class="form-control" rows="20"></textarea>
+                    <textarea id="ez_symbols" aria-label="簡易符號內容" class="form-control" rows="20"></textarea>
                 </div>
             </div>
         </div>
@@ -529,7 +511,7 @@
                     每一行的內容都是： 「中字」=「此中字相關的聯想字詞」。
                     若想要設定的聯想字詞不只一個，請以「,」號區隔。
                     </p>
-                    <textarea id="phrase" class="form-control" rows="20"></textarea>
+                    <textarea id="phrase" aria-label="聯想字詞內容" class="form-control" rows="20"></textarea>
                 </div>
             </div>
             <div class="card">
@@ -537,18 +519,17 @@
                     <h3 class="card-title">排除聯想字詞</h3>
                 </div>
                 <div class="card-body">
-                    <p>輸入一個字，系統會列出它所有的聯想詞。<strong>打勾</strong>表示排除（不顯示），取消勾選則恢復顯示。</p>
+                    <p>輸入一個字，系統會列出它所有的聯想詞。<strong>打勾</strong>表示排除（不顯示），取消勾選則恢復顯示。改完後按下方的「套用設定」才會生效。</p>
                     <textarea id="excludePhrase" class="form-control" rows="8" style="display:none;"></textarea>
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <input type="text" id="epSearchChar" class="form-control" style="width:3.5em; font-size:1.2em; text-align:center;" maxlength="1" placeholder="字" />
+                        <input type="text" id="epSearchChar" aria-label="要查詢聯想詞的字" class="form-control" style="width:3.5em; font-size:1.2em; text-align:center;" maxlength="1" placeholder="字" />
                         <button type="button" id="epSearchBtn" class="btn btn-primary">查詢聯想詞</button>
                         <span id="epSearchStatus" class="text-muted small"></span>
                     </div>
                     <div id="epResults" style="display:none;">
                         <div id="epResultsInfo" class="small text-muted mb-2"></div>
                         <div id="epCheckboxes" class="d-flex flex-wrap gap-2 mb-3"></div>
-                        <button type="button" id="epApplyBtn" class="btn btn-sm btn-success">套用排除設定</button>
-                        <span id="epApplyMsg" class="small ms-2" style="display:none;"></span>
+                        <span id="epApplyMsg" class="small" role="status"></span>
                     </div>
                     <div id="epExistingOther" class="mt-3" style="display:none;">
                         <div class="small text-muted mb-1">其他已排除的字（非此次查詢）：</div>
@@ -570,7 +551,7 @@
                     每一行的內容都是： 「分類名稱」=「此分類下的所有符號」。<br />
                     您也可以一行只放一個文字，則該文字會被放在最上層選單。
                     </p>
-                    <textarea id="flangs" class="form-control" rows="20"></textarea>
+                    <textarea id="flangs" aria-label="外語文字內容" class="form-control" rows="20"></textarea>
                 </div>
             </div>
         </div>
