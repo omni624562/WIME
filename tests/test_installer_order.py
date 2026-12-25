@@ -152,8 +152,8 @@ class OnInitTests(unittest.TestCase):
         prompts = [line for line in self.on_init if "$(UNINSTALL_OLD)" in line]
         self.assertEqual(len(prompts), 1)
         self.assertTrue(prompts[0].startswith("MessageBox"))
-        # silent installs (/S) go on as if OK was clicked
-        self.assertIn("/SD IDOK", prompts[0])
+        # silent installs (/S) go on as if Yes was clicked
+        self.assertIn("/SD IDYES", prompts[0])
         # declining still quits the installer
         follow = self.on_init[self.on_init.index(prompts[0]) + 1]
         self.assertTrue(follow.startswith("Abort"), follow)
@@ -208,10 +208,10 @@ class AnswerTests(unittest.TestCase):
         cls.prompt = next(i for i, line in enumerate(cls.asker) if "$(UNINSTALL_OLD)" in line)
 
     def answer(self):
-        """(variable, value) recorded when the user clicks OK: the instruction the
-        prompt's IDOK jumps to."""
-        jump = re.search(r"\bIDOK\s+(\S+)", self.asker[self.prompt].replace("/SD IDOK", ""))
-        self.assertIsNotNone(jump, "OK must jump past the Abort")
+        """(variable, value) recorded when the user clicks Yes: the instruction the
+        prompt's IDYES jumps to."""
+        jump = re.search(r"\bIDYES\s+(\S+)", self.asker[self.prompt].replace("/SD IDYES", ""))
+        self.assertIsNotNone(jump, "Yes must jump past the Abort")
         target = jump.group(1)
         if target.startswith("+"):
             target = self.prompt + int(target)
@@ -221,7 +221,7 @@ class AnswerTests(unittest.TestCase):
         else:
             target = self.asker.index(target + ":") + 1
         recorded = assignment(self.asker[target])
-        self.assertIsNotNone(recorded, "OK must record the answer: " + self.asker[target])
+        self.assertIsNotNone(recorded, "Yes must record the answer: " + self.asker[target])
         return recorded
 
     def test_ok_records_the_answer(self):
@@ -233,7 +233,7 @@ class AnswerTests(unittest.TestCase):
         self.assertNotEqual(earlier[-1], agreed)
 
     def test_nothing_else_records_agreement(self):
-        # the removal runs only because the user clicked OK: the assignment the OK
+        # the removal runs only because the user clicked Yes: the assignment the Yes
         # jumps to is the only one in the script
         variable, agreed = self.answer()
         found = [line for line in script_lines() if assignment(line) == (variable, agreed)]

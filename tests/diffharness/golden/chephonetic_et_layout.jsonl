@@ -19,10 +19,10 @@
 {"method": "onKeyDown", "reply": {"compositionCursor": 3, "compositionString": "ㄙㄧˇ", "return": true, "seqNum": 19, "showCandidates": false, "success": true}, "scenario": "commit", "step": "5:s"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 20, "success": true}, "scenario": "commit", "step": "5:s"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 21, "success": true}, "scenario": "commit", "step": "6:3"}
-{"method": "onKeyDown", "reply": {"compositionCursor": 3, "compositionString": "ㄙㄧˇ", "return": true, "seqNum": 22, "showCandidates": false, "showMessage": {"duration": 3, "message": "查無組字..."}, "success": true}, "scenario": "commit", "step": "6:3"}
+{"method": "onKeyDown", "reply": {"compositionCursor": 3, "compositionString": "ㄙㄧˇ", "return": true, "seqNum": 22, "showCandidates": false, "showMessage": {"duration": 3, "message": "查無此字"}, "success": true}, "scenario": "commit", "step": "6:3"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 23, "success": true}, "scenario": "commit", "step": "6:3"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 24, "success": true}, "scenario": "commit", "step": "7:SPACE"}
-{"method": "onKeyDown", "reply": {"hideMessage": true, "return": true, "seqNum": 25, "showCandidates": false, "showMessage": {"duration": 3, "message": "查無組字..."}, "success": true}, "scenario": "commit", "step": "7:SPACE"}
+{"method": "onKeyDown", "reply": {"hideMessage": true, "return": true, "seqNum": 25, "showCandidates": false, "showMessage": {"duration": 3, "message": "查無此字"}, "success": true}, "scenario": "commit", "step": "7:SPACE"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 26, "success": true}, "scenario": "commit", "step": "7:SPACE"}
 {"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "removePreservedKey": ["{f1dae0fb-8091-44a7-8a0c-3082a1515447}"], "seqNum": 27, "success": true}, "scenario": "commit", "step": "deactivate"}
 {"method": "init", "reply": {"seqNum": 1, "success": true}, "scenario": "tone1_space", "step": "init"}
@@ -52,7 +52,7 @@
 {"method": "onKeyDown", "reply": {"compositionCursor": 2, "compositionString": "ㄙㄩ", "return": true, "seqNum": 10, "showCandidates": false, "success": true}, "scenario": "standard_keys_ignored", "step": "2:u"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 11, "success": true}, "scenario": "standard_keys_ignored", "step": "2:u"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 12, "success": true}, "scenario": "standard_keys_ignored", "step": "3:3"}
-{"method": "onKeyDown", "reply": {"compositionCursor": 3, "compositionString": "ㄙㄩˇ", "return": true, "seqNum": 13, "showCandidates": false, "showMessage": {"duration": 3, "message": "查無組字..."}, "success": true}, "scenario": "standard_keys_ignored", "step": "3:3"}
+{"method": "onKeyDown", "reply": {"compositionCursor": 3, "compositionString": "ㄙㄩˇ", "return": true, "seqNum": 13, "showCandidates": false, "showMessage": {"duration": 3, "message": "查無此字"}, "success": true}, "scenario": "standard_keys_ignored", "step": "3:3"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 14, "success": true}, "scenario": "standard_keys_ignored", "step": "3:3"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 15, "success": true}, "scenario": "standard_keys_ignored", "step": "4:1"}
 {"method": "onKeyDown", "reply": {"compositionCursor": 3, "compositionString": "ㄙㄩ˙", "hideMessage": true, "return": true, "seqNum": 16, "showCandidates": false, "success": true}, "scenario": "standard_keys_ignored", "step": "4:1"}

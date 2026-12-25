@@ -18,10 +18,10 @@
 {"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "大易 人人人", "candidateList": ["众", "㐺"], "candidatePageInfo": "1/1", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 18, "showCandidates": true, "success": true}, "scenario": "roots", "step": "4:a"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 19, "success": true}, "scenario": "roots", "step": "4:a"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 20, "success": true}, "scenario": "roots", "step": "5:a"}
-{"method": "onKeyDown", "reply": {"candidateHeader": "大易 人人人人", "candidateList": [], "candidateMessage": "查無組字", "candidateMessageStyle": "dot", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 21, "showCandidates": true, "success": true}, "scenario": "roots", "step": "5:a"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "大易 人人人人", "candidateList": [], "candidateMessage": "查無此字", "candidateMessageStyle": "dot", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 21, "showCandidates": true, "success": true}, "scenario": "roots", "step": "5:a"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 22, "success": true}, "scenario": "roots", "step": "5:a"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 23, "success": true}, "scenario": "roots", "step": "6:SPACE"}
-{"method": "onKeyDown", "reply": {"candidateHeader": "大易 人人人人", "candidateList": [], "candidateMessage": "查無組字", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 24, "showCandidates": true, "success": true}, "scenario": "roots", "step": "6:SPACE"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "大易 人人人人", "candidateList": [], "candidateMessage": "查無此字", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 24, "showCandidates": true, "success": true}, "scenario": "roots", "step": "6:SPACE"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 25, "success": true}, "scenario": "roots", "step": "6:SPACE"}
 {"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "removePreservedKey": ["{f1dae0fb-8091-44a7-8a0c-3082a1515447}"], "seqNum": 26, "success": true}, "scenario": "roots", "step": "deactivate"}
 {"method": "init", "reply": {"seqNum": 1, "success": true}, "scenario": "dayi_symbols", "step": "init"}
@@ -40,6 +40,6 @@
 {"method": "onKeyDown", "reply": {"candidateHeader": "大易 ＝", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 14, "showCandidates": true, "success": true}, "scenario": "dayi_symbols", "step": "3:="}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 15, "success": true}, "scenario": "dayi_symbols", "step": "3:="}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 16, "success": true}, "scenario": "dayi_symbols", "step": "4:SPACE"}
-{"method": "onKeyDown", "reply": {"candidateHeader": "大易 ＝", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 17, "showCandidates": true, "showMessage": {"duration": 3, "message": "查無組字..."}, "success": true}, "scenario": "dayi_symbols", "step": "4:SPACE"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "大易 ＝", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 17, "showCandidates": true, "showMessage": {"duration": 3, "message": "查無此字"}, "success": true}, "scenario": "dayi_symbols", "step": "4:SPACE"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 18, "success": true}, "scenario": "dayi_symbols", "step": "4:SPACE"}
 {"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "removePreservedKey": ["{f1dae0fb-8091-44a7-8a0c-3082a1515447}"], "seqNum": 19, "success": true}, "scenario": "dayi_symbols", "step": "deactivate"}

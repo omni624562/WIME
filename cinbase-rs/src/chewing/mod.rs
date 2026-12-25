@@ -1537,23 +1537,22 @@ impl Service for ChewingService {
             {"text": lang_text, "id": ID_SWITCH_LANG, "checked": self.lang_mode == CHINESE_MODE, "enabled": can_switch},
             {"text": shape_text, "id": ID_SWITCH_SHAPE, "checked": self.shape_mode == FULLSHAPE_MODE, "enabled": can_switch},
             {},
-            {"text": "新酷音官方網站 (&W)", "id": ID_WEBSITE},
-            {"text": "新酷音線上討論區 (&G)", "id": ID_GROUP},
+            {"text": "設定新酷音輸入法(&C)", "id": ID_SETTINGS},
+            {"text": "編輯新酷音使用者詞庫(&E)", "id": ID_USER_PHRASE_EDITOR},
             {},
-            {"text": "軟體本身的建議及錯誤回報 (&B)", "id": ID_BUGREPORT},
-            {"text": "注音及選字選詞錯誤回報 (&P)", "id": ID_DICT_BUGREPORT},
-            {},
-            {"text": "編輯使用者詞庫 (&E)", "id": ID_USER_PHRASE_EDITOR},
-            {"text": "設定新酷音輸入法 (&C)", "id": ID_SETTINGS},
-            {},
-            {"text": "網路辭典 (&D)", "submenu": [
+            {"text": "網路辭典(&D)", "submenu": [
                 {"text": "萌典 (moedict)", "id": ID_MOEDICT},
                 {},
                 {"text": "教育部國語辭典", "id": ID_DICT},
                 {"text": "教育部國語辭典簡編本", "id": ID_SIMPDICT},
                 {"text": "教育部國語小字典", "id": ID_LITTLEDICT},
                 {"text": "教育部成語典", "id": ID_PROVERBDICT},
-            ]}
+            ]},
+            {"text": "新酷音官方網站(&W)", "id": ID_WEBSITE},
+            {"text": "新酷音線上討論區(&G)", "id": ID_GROUP},
+            {},
+            {"text": "回報問題(&B)", "id": ID_BUGREPORT},
+            {"text": "回報注音或選字錯誤(&P)", "id": ID_DICT_BUGREPORT},
         ])))
     }
 
