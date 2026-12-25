@@ -2737,7 +2737,7 @@ class CinBase:
         if buttonId == "settings" or buttonId == "windows-mode-icon":
             # 用 json 語法表示選單結構
             # 個人聯想詞（大易、酷倉）只有 Rust 後端實作；選單和它一樣，差異測試才對得上
-            learned = [{"text": "清除個人聯想詞(&L)", "id": ID_CLEAR_LEARNED}, {}]                 if cbTS.imeDirName in ("chedayi", "checj") else []
+            learned = [{"text": "清除個人聯想詞（目前沒有）", "id": ID_CLEAR_LEARNED, "enabled": False}, {}]                 if cbTS.imeDirName in ("chedayi", "checj") else []
             return self.modeMenuItems(cbTS) + [
                 {"text": "參觀 WIME 官方網站(&W)", "id": ID_WEBSITE},
                 {},

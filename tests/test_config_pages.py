@@ -216,6 +216,16 @@ class ConfigPageTests(unittest.TestCase):
             self.assertEqual(script_lines(os.path.join(CHEWING_DIR, "js", script),
                                           r"\bswal\b|selectpicker|LoadingOverlay|\.dialog\(|\.effect\("), [])
 
+    def test_destructive_prompts_start_on_cancel(self):
+        # 刪除詞彙、匯入取代詞庫：隨手按 Enter 不能執行，按鈕要寫出會做什麼
+        with open(os.path.join(CHEWING_DIR, "js", "user_phrase.js"), encoding="utf-8-sig") as f:
+            script = f.read()
+        prompts = re.findall(r'icon: "warning",\s*focus: "取消",\s*buttons: \{\s*"([^"]+)"', script)
+        self.assertEqual(prompts, ["刪除", "選擇檔案並取代"])
+        self.assertEqual(script.count("buttons: {"), len(prompts))
+        with open(os.path.join(CHEWING_DIR, "js", "dialogs.js"), encoding="utf-8-sig") as f:
+            self.assertIn("options.focus", f.read())
+
     def test_chewing_about_dialog_links(self):
         # the 龔律全 page answers 403, the 陳康本 Google+ profile redirects to a Google
         # blog post, and the ICOS 2004 slides are a Flash file no browser plays

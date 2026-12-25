@@ -204,6 +204,51 @@ class LearnedPhraseTests(unittest.TestCase):
         t = run("chedayi", steps)
         self.assertNotEqual(shown(t, len(steps) - 1).get("candidateList"), ["天好", "天"])
 
+    def test_clearing_from_the_menu_takes_a_second_click(self):
+        # 主選單的項目只打開子選單，子選單的「確定全部清除」才帶命令；沒東西可清時停用
+        def clear_item(t, index):
+            menu = replies(t, index, "onMenu")[0]["return"]
+            return next(i for i in menu if "清除個人聯想詞" in i.get("text", ""))
+
+        open_menu = {"request": "onMenu", "id": "settings"}
+        steps = [open_menu] + seq(DAYI_TYPED, "ENTER") + [
+            open_menu, {"request": "onCommand", "id": 14, "type": 0}, open_menu]
+        t = run("chedayi", steps)
+        self.assertFalse(clear_item(t, 0)["enabled"])
+        item = clear_item(t, len(steps) - 3)
+        self.assertNotIn("id", item)
+        self.assertEqual([i["id"] for i in item["submenu"]], [14])
+        self.assertRegex(item["submenu"][0]["text"], r"確定全部清除（[1-9]\d* 個）")
+        self.assertFalse(clear_item(t, len(steps) - 1)["enabled"])
+
+
+class ChewingDeleteTests(unittest.TestCase):
+    """新酷音 Ctrl+Del 刪除使用者詞：同一個詞按兩次才刪"""
+
+    TYPE = "h k 4 g 4 ENTER h k 4 g 4 HOME DOWN"  # 打過「測試」，候選清單第一個就是它
+    DEL = ["DEL", "C"]
+
+    def messages(self, tail):
+        steps = seq(self.TYPE) + tail
+        t = run("chewing", steps, config=None)
+        return [r["reply"]["showMessage"]["message"] for r in t if "showMessage" in r["reply"]]
+
+    def test_the_second_press_deletes(self):
+        self.assertEqual(self.messages([self.DEL]), ["再按 Ctrl+Del 刪除「測試」"])
+        self.assertEqual(self.messages([self.DEL, self.DEL]),
+                         ["再按 Ctrl+Del 刪除「測試」", "刪除「測試」成功"])
+
+    def test_another_key_in_between_starts_over(self):
+        self.assertEqual(self.messages([self.DEL, "RIGHT", "LEFT", self.DEL]),
+                         ["再按 Ctrl+Del 刪除「測試」"] * 2)
+
+    def test_holding_the_key_does_not_delete(self):
+        # 按住不放：只有重複的按下，沒有放開
+        down = driver.keys.key_event("DEL", "C", down=True)
+        hold = [dict(down, request=m) for m in ("filterKeyDown", "onKeyDown")] * 3
+        shown_messages = self.messages(hold)
+        self.assertEqual(set(shown_messages), {"再按 Ctrl+Del 刪除「測試」"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -230,6 +230,8 @@ pub struct ChewingService {
     /// 使用者詞庫打不開的警告還沒顯示
     user_phrase_warning_pending: bool,
     composition_sync_pending: bool,
+    /// 按過一次 Ctrl+Del、等再按一次才刪除的詞；bool：第一次的 Del 已經放開（按住不放的重複鍵不算）
+    delete_confirm: Option<(String, bool)>,
     last_candidate_ui_args: Option<Map<String, Value>>,
     sel_keys: String,
 }
@@ -257,6 +259,7 @@ impl ChewingService {
             user_phrase_fallback: false,
             user_phrase_warning_pending: false,
             composition_sync_pending: false,
+            delete_confirm: None,
             last_candidate_ui_args: None,
             sel_keys: String::new(),
         }
@@ -745,6 +748,18 @@ impl ChewingService {
             return;
         }
         if key_code == VK_DELETE {
+            // 刪除沒辦法復原：第一次只提示，放開後對同一個詞再按一次才刪
+            if crate::cinbase::learned_list::rust_only_behavior() {
+                match self.delete_confirm.take() {
+                    Some((phrase, true)) if phrase == target_phrase => {}
+                    _ => {
+                        self.delete_confirm = Some((target_phrase.to_string(), false));
+                        self.ts
+                            .show_message(&format!("再按 Ctrl+Del 刪除「{}」", target_phrase), 3);
+                        return;
+                    }
+                }
+            }
             for b in &readings {
                 self.ctx().userphrase_remove(target_phrase, b);
             }
@@ -958,6 +973,12 @@ impl Service for ChewingService {
     /// CI:521 filterKeyDown
     fn filter_key_down(&mut self, ev: &KeyEvent) -> Result<Value, String> {
         self.last_key_event = Some(ev.clone());
+        // 按了別的鍵就不再等第二次 Ctrl+Del
+        if !(ev.key_code == VK_DELETE && ev.is_key_down(VK_CONTROL))
+            && !crate::cinbase::learned_list::is_modifier(ev.key_code)
+        {
+            self.delete_confirm = None;
+        }
         if self.last_key_down_time == 0.0 {
             self.last_key_down_time = env::time();
         }
@@ -1345,6 +1366,11 @@ impl Service for ChewingService {
 
     /// CI:977 filterKeyUp
     fn filter_key_up(&mut self, ev: &KeyEvent) -> Result<Value, String> {
+        if ev.key_code == VK_DELETE {
+            if let Some((_, released)) = &mut self.delete_confirm {
+                *released = true;
+            }
+        }
         let last_is_shift = self
             .last_key_event
             .as_ref()

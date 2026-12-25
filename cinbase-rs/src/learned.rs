@@ -146,6 +146,12 @@ impl Learned {
         self.entries.is_empty()
     }
 
+    /// 學到的聯想詞總數
+    pub fn count(&mut self) -> usize {
+        self.ensure_loaded();
+        self.entries.values().map(Vec::len).sum()
+    }
+
     /// 清除：檔案改名成 .bak（還救得回來），記憶體清空
     pub fn clear(&mut self) {
         self.ensure_loaded();
