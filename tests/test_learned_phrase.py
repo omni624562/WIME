@@ -42,10 +42,18 @@ def tsf_key(self, label, key, mods=""):
         self.call(label, "onKeyUp", **up)
 
 
-def run(ime, steps, config=OWN, learned=True):
+def run(ime, steps, config=OWN, learned=True, metro=False):
     old = os.environ.get("WIME_TEST_LEARNED_PHRASE")
     original_key = driver.Session.key
+    original_call = driver.Session.call
     driver.Session.key = tsf_key
+
+    def call(self, label, method, **fields):
+        if method == "init":
+            fields["isMetroApp"] = metro
+        return original_call(self, label, method, **fields)
+
+    driver.Session.call = call
     if learned:
         os.environ["WIME_TEST_LEARNED_PHRASE"] = "1"
     else:
@@ -55,6 +63,7 @@ def run(ime, steps, config=OWN, learned=True):
         transcript = driver.run_suite(suite, [RUST_BACKEND])
     finally:
         driver.Session.key = original_key
+        driver.Session.call = original_call
         if old is None:
             os.environ.pop("WIME_TEST_LEARNED_PHRASE", None)
         else:
@@ -105,6 +114,23 @@ class LearnedPhraseTests(unittest.TestCase):
         self.assertFalse(last.get("showCandidates", False))
         self.assertFalse(shown(t, len(steps) - 1).get("showCandidates", False))
         self.assertTrue(commits(t).endswith("今天好"))
+
+    def test_hint_sent_with_the_commit_drops_the_old_list(self):
+        # In Windows Terminal and store apps (isMetroApp) the hint comes with the commit
+        # reply. The DLL shows a message by keeping its window open, so a list in the same
+        # reply stayed behind the hint and came back when the hint was hidden.
+        cases = (("chephonetic", {}, "r u p SPACE 1", 4, "今"),
+                 ("chedayi", {"showPhrase": False, "imeReverseLookup": True, "selRCinType": 0}, "a b SPACE", 2, "今"),
+                 ("checj", {"showPhrase": False, "imeReverseLookup": True, "selRCinType": 19}, "o n f SPACE", 3, "你"))
+        for ime, config, keys, step, char in cases:
+            with self.subTest(ime=ime):
+                reply = replies(run(ime, seq(keys), config=config, metro=True), step, "onKeyDown")[0]
+                self.assertEqual(reply.get("commitString"), char)
+                self.assertIn(char, reply["showMessage"]["message"])
+                self.assertFalse(reply["showCandidates"])
+                self.assertEqual(reply.get("candidateList"), [])
+                self.assertEqual(reply.get("candidateHeader"), "")
+                self.assertEqual(reply.get("candidatePageInfo"), "")
 
     def test_enter_closes_the_list_and_reaches_the_application(self):
         steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "ENTER")
