@@ -266,6 +266,8 @@ pub trait Service {
     fn on_key_down(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
         Ok(json!(false))
     }
+    /// onKeyDown 之後（回覆有 edit session，DLL 會顯示訊息）：補上之前沒地方顯示的訊息
+    fn after_key_down(&mut self) {}
     fn filter_key_up(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
         Ok(json!(false))
     }
@@ -333,7 +335,10 @@ pub fn handle_request(
     };
     match method.as_str() {
         "filterKeyDown" => ret = Some(service.filter_key_down(&KeyEvent::from_msg(msg)?)?),
-        "onKeyDown" => ret = Some(service.on_key_down(&KeyEvent::from_msg(msg)?)?),
+        "onKeyDown" => {
+            ret = Some(service.on_key_down(&KeyEvent::from_msg(msg)?)?);
+            service.after_key_down();
+        }
         "filterKeyUp" => ret = Some(service.filter_key_up(&KeyEvent::from_msg(msg)?)?),
         "onKeyUp" => ret = service.on_key_up(&KeyEvent::from_msg(msg)?)?,
         "onPreservedKey" => {

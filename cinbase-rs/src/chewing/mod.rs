@@ -227,6 +227,8 @@ pub struct ChewingService {
     has_lang_buttons: bool,
     update_switch_lang_icon: bool,
     user_phrase_fallback: bool,
+    /// 使用者詞庫打不開的警告還沒顯示
+    user_phrase_warning_pending: bool,
     composition_sync_pending: bool,
     last_candidate_ui_args: Option<Map<String, Value>>,
     sel_keys: String,
@@ -253,6 +255,7 @@ impl ChewingService {
             has_lang_buttons: false,
             update_switch_lang_icon: false,
             user_phrase_fallback: false,
+            user_phrase_warning_pending: false,
             composition_sync_pending: false,
             last_candidate_ui_args: None,
             sel_keys: String::new(),
@@ -458,9 +461,16 @@ impl ChewingService {
         };
         self.user_phrase_fallback = true;
         if !USER_PHRASE_WARNING_SHOWN.get() {
-            USER_PHRASE_WARNING_SHOWN.set(true);
-            self.ts
-                .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+            if crate::cinbase::learned_list::rust_only_behavior() {
+                // 這裡常在 onActivate 裡，回覆沒有 edit session，DLL 不會顯示訊息；
+                // 留到下一個按鍵的 onKeyDown 再顯示（after_key_down），顯示了才算數
+                self.user_phrase_warning_pending = true;
+            } else {
+                // 差異測試：和 Python 參考後端一樣當場送出
+                USER_PHRASE_WARNING_SHOWN.set(true);
+                self.ts
+                    .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+            }
         }
         Some(ctx)
     }
@@ -1010,6 +1020,18 @@ impl Service for ChewingService {
     }
 
     /// CI:675 onKeyDown
+    fn after_key_down(&mut self) {
+        if self.user_phrase_warning_pending
+            && !USER_PHRASE_WARNING_SHOWN.get()
+            && !self.ts.current_reply.contains_key("showMessage")
+        {
+            self.user_phrase_warning_pending = false;
+            USER_PHRASE_WARNING_SHOWN.set(true);
+            self.ts
+                .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+        }
+    }
+
     fn on_key_down(&mut self, ev: &KeyEvent) -> Result<Value, String> {
         if self.ctx.is_none() {
             return Ok(json!(false));

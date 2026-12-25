@@ -35,7 +35,7 @@ NAMED = {
     "BACK": (0x08, VK_BACK), "TAB": (0x09, VK_TAB),
     "LEFT": (0, VK_LEFT), "RIGHT": (0, VK_RIGHT), "UP": (0, VK_UP), "DOWN": (0, VK_DOWN),
     "HOME": (0, VK_HOME), "END": (0, VK_END), "PGUP": (0, VK_PRIOR), "PGDN": (0, VK_NEXT),
-    "DEL": (0, VK_DELETE), "SHIFT": (0, VK_SHIFT), "CTRL": (0, VK_CONTROL), "CAPS": (0, VK_CAPITAL),
+    "DEL": (0, VK_DELETE), "INS": (0, 0x2D), "F2": (0, 0x71), "F5": (0, 0x74), "SHIFT": (0, VK_SHIFT), "CTRL": (0, VK_CONTROL), "CAPS": (0, VK_CAPITAL),
     "NUM*": (ord("*"), VK_MULTIPLY), "NUM+": (ord("+"), VK_ADD), "NUM-": (ord("-"), VK_SUBTRACT),
     "NUM.": (ord("."), VK_DECIMAL), "NUM/": (ord("/"), VK_DIVIDE),
 }
