@@ -1083,6 +1083,7 @@ impl Service for CinBaseService {
         self.st
             .learn_after_request(if handled { None } else { Some(ev) }, true);
         self.st.hint_shift_for_phrase_list();
+        self.st.drop_hidden_list_behind_message();
         Ok(json!(handled))
     }
 

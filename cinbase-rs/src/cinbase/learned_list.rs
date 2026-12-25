@@ -53,6 +53,25 @@ pub fn rust_only_behavior() -> bool {
 }
 
 impl CbTs {
+    /// Windows Terminal 和市集應用程式（is_metro_app）的字根提示和送字放在同一個回覆，不等
+    /// 放開按鍵。回覆裡還有剛才的候選清單和 showCandidates:false，但 DLL 要開著候選窗才能
+    /// 顯示提示，會把清單一起留下：提示上面是舊標題，提示收起後舊清單又出現。所以清單已經
+    /// 收起時，回覆不帶舊清單；沒有在組字時標題也清掉（「查無此字」的標題是正在打的字根）。
+    pub fn drop_hidden_list_behind_message(&mut self) {
+        let reply = &mut self.ts.current_reply;
+        if !rust_only_behavior()
+            || !reply.contains_key("showMessage")
+            || reply.get("showCandidates") != Some(&json!(false))
+        {
+            return;
+        }
+        reply.insert("candidateList".into(), json!([]));
+        reply.insert("candidatePageInfo".into(), json!(""));
+        if reply.contains_key("commitString") || self.composition_char.is_empty() {
+            reply.insert("candidateHeader".into(), json!(""));
+        }
+    }
+
     pub fn learned_list_open(&self) -> bool {
         !self.learned_list.is_empty()
     }
