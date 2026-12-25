@@ -297,8 +297,9 @@ function onRemovePhrase() {
             title: "確認刪除詞彙",
             message: `<div style="text-align: left;">${confirm_text}</div>`,
             icon: "warning",
+            focus: "取消",
             buttons: {
-                "繼續": function(close) {
+                "刪除": function(close) {
                     close();
                     $.ajax({
                         url: "/user_phrases",
@@ -345,10 +346,11 @@ function onExportPhrase() {
 function onImportPhrase() {
     dialogAlert({
         title: "確認匯入詞彙",
-        message: "警告！匯入詞庫會<b>清除現有詞庫</b>，以匯入的詞庫取代，要繼續嗎？",
+        message: "匯入會<b>清除現有詞庫</b>，換成匯入的詞庫，無法復原。<br>建議先按「下載詞庫」備份。",
         icon: "warning",
+        focus: "取消",
         buttons: {
-            "繼續": function(close) {
+            "選擇檔案並取代": function(close) {
                 close();
                 $("#import_user_phrase").off("change").on("change", function() {
                     // chewing.dat (新版)，或舊版匯出的 chewing.sqlite3 (匯入時轉換)

@@ -11,7 +11,7 @@
 //! 設 WIME_TEST_LEARNED_PHRASE=1 才開。
 
 use super::selkeys::DAYI_DISPLAY_SELKEYS;
-use super::{CbTs, CHINESE_MODE};
+use super::{CbTs, CHINESE_MODE, ID_CLEAR_LEARNED};
 use crate::env;
 use crate::keycodes::*;
 use crate::learned::{self, is_han};
@@ -221,6 +221,17 @@ impl CbTs {
         drop(store);
         self.learned_pending.clear();
         self.close_learned_list();
+    }
+
+    /// 右鍵選單「清除個人聯想詞」：要再點一層子選單才清除，避免按錯就全部消失；
+    /// 沒有東西可清時停用（清除後再打開選單就看得到結果）
+    pub fn clear_learned_menu_item(&self) -> Value {
+        match learned::shared().borrow_mut().count() {
+            0 => json!({"text": "清除個人聯想詞（目前沒有）", "id": ID_CLEAR_LEARNED, "enabled": false}),
+            n => json!({"text": "清除個人聯想詞(&L)", "submenu": [
+                {"text": format!("確定全部清除（{} 個）", n), "id": ID_CLEAR_LEARNED},
+            ]}),
+        }
     }
 
     /// 右鍵選單「清除個人聯想詞」：資料檔改名成 .bak

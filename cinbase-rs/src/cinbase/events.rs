@@ -660,7 +660,7 @@ impl CbTs {
             // 個人聯想詞（大易、酷倉）
             if matches!(self.ime_dir_name.as_str(), "chedayi" | "checj") {
                 items.extend([
-                    json!({"text": "清除個人聯想詞(&L)", "id": ID_CLEAR_LEARNED}),
+                    self.clear_learned_menu_item(),
                     json!({}),
                 ]);
             }
