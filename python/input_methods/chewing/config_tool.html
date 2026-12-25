@@ -121,7 +121,7 @@
                                 </button>
                             </div>
                             <div class="modal-body">
-                                <input type="text" name="test_input_text" id="test_input_text" size="30">
+                                <input type="text" name="test_input_text" id="test_input_text" aria-label="測試輸入" size="30">
                             </div>
                         </div>
                     </div>
@@ -181,7 +181,7 @@
                             </div>
                             <div class="custom-control position-static">
                                 使用哪一邊的<kbd>Shift</kbd>來切換中英文模式：
-                                <select name="switchLangWithWhichShift" id="switchLangWithWhichShift" class="custom-select"></select>
+                                <select name="switchLangWithWhichShift" id="switchLangWithWhichShift" aria-label="用哪一邊的 Shift 切換中英文模式" class="custom-select"></select>
                             </div>
                             <div class="custom-control custom-checkbox">
                                 <input type="checkbox" class="custom-control-input" id="enableCapsLock" name="enableCapsLock">
@@ -228,7 +228,7 @@
                                 <div class="setting-hint">不建議與上方「使用 Shift 切換中英文模式」同時勾選。</div>
                             </div>
                             使用<kbd>Ctrl</kbd>+<kbd>數字鍵 2 ~ 9</kbd>加入游標
-                            <select name="addPhraseForward" id="addPhraseForward" class="custom-select"></select>
+                            <select name="addPhraseForward" id="addPhraseForward" aria-label="Ctrl+數字鍵加入游標前方或後方的詞" class="custom-select"></select>
                         </div>
                         <div class="config_section">
                             <h1>叫出候選窗時設定</h1>
@@ -237,12 +237,12 @@
                                 <label class="custom-control-label" for="advanceAfterSelection">選字完畢自動跳到下一個字</label>
                             </div>
                             使用<kbd>↑</kbd><kbd>↓</kbd>鍵：
-                            <select name="upDownAction" id="upDownAction" class="custom-select"></select><br>
+                            <select name="upDownAction" id="upDownAction" aria-label="上下鍵的作用" class="custom-select"></select><br>
                             使用<kbd>←</kbd><kbd>→</kbd>鍵：
-                            <select name="leftRightAction" id="leftRightAction" class="custom-select"></select><br>
+                            <select name="leftRightAction" id="leftRightAction" aria-label="左右鍵的作用" class="custom-select"></select><br>
                             使用<kbd>空白鍵</kbd>在打字時：
-                            <select name="spaceKeyAction" id="spaceKeyAction" class="custom-select"></select>，在選字時：<select name="spaceKeyCandidatesAction"
-                                id="spaceKeyCandidatesAction" class="custom-select"></select><br>
+                            <select name="spaceKeyAction" id="spaceKeyAction" aria-label="打字時空白鍵的作用" class="custom-select"></select>，在選字時：<select name="spaceKeyCandidatesAction"
+                                id="spaceKeyCandidatesAction" aria-label="選字時空白鍵的作用" class="custom-select"></select><br>
                             <div class="info">
                                 <ul>
                                     <li>使用<kbd>Ctrl</kbd>+<kbd>Del</kbd>刪除詞彙</li>
@@ -269,7 +269,7 @@
                             <div class="custom-control custom-checkbox">
                                 <input type="checkbox" class="custom-control-input" id="autoLearn" name="autoLearn">
                                 <label class="custom-control-label" for="autoLearn">啟用自動學習功能</label>
-                                <div class="setting-hint">會自動將所有輸入過的字詞新增至使用者辭庫中。</div>
+                                <div class="setting-hint">會自動將所有輸入過的字詞新增至使用者詞庫中。</div>
                             </div>
                         </div>
                     </div>
@@ -357,7 +357,7 @@
                             新酷音輸入法提供的符號表可以自訂，中文模式按下<kbd>`</kbd>可以呼叫出符號表。<br> 每一行的內容都是：
                             <strong>「分類名稱」=「此分類下的所有符號」</strong>。您也可以一行只放一個符號，則該符號會被放在最上層選單。
                         </p>
-                        <textarea id="symbols" class="form-control" rows="13"></textarea>
+                        <textarea id="symbols" aria-label="特殊符號內容" class="form-control" rows="13"></textarea>
                     </div>
                     <div role="tabpanel" class="tab-pane fade" id="ez_symbols_tab">
                         <div class="custom-control custom-checkbox">
@@ -369,20 +369,20 @@
                         <div class="custom-control custom-checkbox">
                             <input type="checkbox" class="custom-control-input" id="easySymbolsWithCtrl" name="easySymbolsWithCtrl">
                             <label class="custom-control-label" for="easySymbolsWithCtrl">中文模式下按住<kbd>Ctrl</kbd> 快速輸入符號</label>
-                            <div class="setting-hint setting-hint-warn">容易與複製貼上等熱鍵(Ctrl+C、Ctrl+V)衝突,不建議使用,需切回英文模式才能用這些熱鍵。</div>
+                            <div class="setting-hint setting-hint-warn">容易與複製貼上等快速鍵（Ctrl+C、Ctrl+V）衝突，不建議使用，需切回英文模式才能用這些快速鍵。</div>
                         </div>
                         <p class="well">
                             以下是使用<kbd>Ctrl</kbd>或<kbd>Shift</kbd>快速輸入符號的設定，每一行表示一個鍵所對應的字串，格式為<strong>「英文大寫」+「半形空白」+「字串」</strong><br>例如「M
                             新酷音」或是「L orz」，字串的長度為 1-10 個字元。
                         </p>
-                        <textarea id="ez_symbols" class="form-control"></textarea>
+                        <textarea id="ez_symbols" aria-label="簡易符號內容" class="form-control"></textarea>
                     </div>
                 </div>
             </div>
         </div>
         <div class="row justify-content-center align-items-center">
             <button class="col-md-4 btn btn-primary" id="ok">套用設定</button>
-            <span id="unsavedHint" class="ml-3" style="display:none; color:#d39e00; font-weight:600;">● 尚未儲存變更</span>
+            <span id="unsavedHint" class="ml-3 unsaved-hint" style="display:none;">● 尚未儲存變更</span>
         </div>
     </div>
 
