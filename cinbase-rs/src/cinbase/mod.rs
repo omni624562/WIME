@@ -45,7 +45,7 @@ use crate::data::{
 };
 use crate::env;
 use crate::hcin::HCin;
-use crate::keycodes::VK_CAPITAL;
+use crate::keycodes::{VK_CAPITAL, VK_RETURN, VK_SPACE};
 use crate::rcin::RCin;
 use crate::textservice::{KeyEvent, Service, TextService};
 use crate::ClientInfo;
@@ -1082,7 +1082,43 @@ impl Service for CinBaseService {
         };
         self.st
             .learn_after_request(if handled { None } else { Some(ev) }, true);
+        self.st.hint_shift_for_phrase_list();
         Ok(json!(handled))
+    }
+
+    fn select_candidate(&mut self, index: usize) -> Result<bool, String> {
+        if self.st.learned_list_open() {
+            if index >= self.st.learned_list.len() {
+                return Ok(false);
+            }
+            self.st.pick_learned(index);
+            self.st.learn_after_request(None, true);
+            return Ok(true);
+        }
+        // 送字後結束組字（onCompositionTerminated）會清掉 candidate_list，但候選窗還顯示著
+        // 聯想清單，按鍵處理時會重新算；所以聯想清單有幾個也要重新算
+        let phrase_list = self.st.is_phrase_list_open();
+        let count = if phrase_list {
+            self.st.phrase_page_len()
+        } else {
+            self.st.ts.candidate_list.len()
+        };
+        if !self.st.ts.show_candidates || index >= count {
+            return Ok(false);
+        }
+        self.st.learned_key_eaten = None;
+        self.st.skip_space_deadline = 0.0;
+        self.st.set_candidate_cursor(index as i64);
+        if !phrase_list {
+            // Enter 送出反白的那個
+            let handled = self.on_key_down(&KeyEvent::plain(VK_RETURN, 0x0D))?;
+            return Ok(pyutil::py_truthy(&handled));
+        }
+        // 聯想清單用空白送出反白的那個；設定成「空白翻頁」時也要能選
+        let pages = std::mem::replace(&mut self.st.switch_page_with_space, false);
+        let handled = self.on_key_down(&KeyEvent::plain(VK_SPACE, 0x20));
+        self.st.switch_page_with_space = pages;
+        Ok(pyutil::py_truthy(&handled?))
     }
 
     fn filter_key_up(&mut self, ev: &KeyEvent) -> Result<Value, String> {
@@ -1104,6 +1140,7 @@ impl Service for CinBaseService {
         self.st.on_key_up(ev)?;
         self.st.learn_after_request(None, false);
         self.st.open_learned_pending();
+        self.st.hint_shift_for_phrase_list();
         Ok(None)
     }
 

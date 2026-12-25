@@ -182,6 +182,44 @@ impl CbTs {
         self.learned_pending = store.suggestions(&last.to_string(), limit);
     }
 
+    /// 聯想清單的標頭。酷倉要按 Shift+數字才能選（直接按數字是打數字），清單上標的
+    /// 卻是 1、2、3，所以寫出來
+    fn phrase_list_header(&self) -> String {
+        let dayi = self.ime_dir_name == "chedayi";
+        let label = match self.ime_display_name.as_str() {
+            "" if dayi => "大易",
+            "" => "酷倉",
+            name => name,
+        };
+        let hint = if dayi { "" } else { "（Shift+數字）" };
+        format!("{} 聯想{}", label, hint)
+    }
+
+    /// 內建聯想詞清單目前這一頁有幾個
+    pub fn phrase_page_len(&self) -> usize {
+        let last = &self.last_commit_string;
+        let total = self
+            .with_learned_suggestions(last, self.phrase_suggestions(last))
+            .len();
+        let per_page = self.cand_per_page.max(1) as usize;
+        let skipped = self.current_cand_page.max(0) as usize * per_page;
+        total.saturating_sub(skipped).min(per_page)
+    }
+
+    /// 內建聯想詞清單：酷倉的標頭也寫出要按 Shift
+    pub fn hint_shift_for_phrase_list(&mut self) {
+        if self.ime_dir_name == "checj"
+            && rust_only_behavior()
+            && self.is_phrase_list_open()
+            && self.ts.current_reply.get("showCandidates") == Some(&json!(true))
+        {
+            let header = self.phrase_list_header();
+            self.ts
+                .current_reply
+                .insert("candidateHeader".into(), json!(header));
+        }
+    }
+
     /// 放開按鍵時才打開清單：送字後 TSF 會先結束組字（onCompositionTerminated，
     /// 不是被迫的），那個回覆會收起候選窗；內建聯想詞也是放開按鍵時才顯示
     pub fn open_learned_pending(&mut self) {
@@ -193,16 +231,10 @@ impl CbTs {
         self.ts.set_candidate_list(suggestions);
         self.ts.set_candidate_cursor(0);
         self.ts.set_show_candidates(true);
-        let label = if !self.ime_display_name.is_empty() {
-            self.ime_display_name.clone()
-        } else if self.ime_dir_name == "chedayi" {
-            "大易".to_string()
-        } else {
-            "酷倉".to_string()
-        };
+        let header = self.phrase_list_header();
         self.ts
             .current_reply
-            .insert("candidateHeader".into(), json!(format!("{} 聯想", label)));
+            .insert("candidateHeader".into(), json!(header));
         self.ts
             .current_reply
             .insert("candidatePageInfo".into(), json!(""));
