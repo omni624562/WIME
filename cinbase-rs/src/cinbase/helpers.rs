@@ -350,6 +350,22 @@ impl CbTs {
         self.set_show_candidates(false);
     }
 
+    /// 內建聯想清單開著時，不歸清單處理、也不會開始組字、要直接交給程式的鍵：
+    /// 不是 Ctrl／Alt 組合、不是修飾鍵、不是清單的鍵，而且不是可列印字元
+    /// （NumLock 開著的數字鍵盤例外：打出數字，不組字）
+    pub fn phrase_list_passes_key(&self, key_event: &KeyEvent) -> bool {
+        if key_event.is_key_down(VK_CONTROL)
+            || key_event.is_key_down(VK_MENU)
+            || crate::cinbase::learned_list::is_modifier(key_event.key_code)
+            || self.is_phrase_list_key(key_event, key_event.char_code, key_event.key_code)
+        {
+            return false;
+        }
+        let numpad = key_event.is_key_toggled(VK_NUMLOCK)
+            && (VK_NUMPAD0..=VK_DIVIDE).contains(&key_event.key_code);
+        numpad || !key_event.is_printable_char()
+    }
+
     // CB:3135 closePhraseListForKey: while the phrase list is open, a printable
     // key, Enter, Backspace or Delete that the list does not handle closes it
     // first, so the key then takes the normal path (CB:1097). 大易's onKeyDown

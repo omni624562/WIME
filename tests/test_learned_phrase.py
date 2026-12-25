@@ -182,15 +182,22 @@ class LearnedPhraseTests(unittest.TestCase):
         # 清單開著時 TSF 有空的組字範圍；Windows Terminal 在組字中不把鍵交給程式。
         # Backspace、Enter、Delete、Tab 關清單交給程式時，回覆帶空的 compositionString，
         # DLL 結束組字後再把鍵送回
-        for key in ("BACK", "ENTER", "DEL", "TAB"):
+        # Ctrl／Alt 快捷鍵、功能鍵、Insert、NumLock 開著的數字鍵盤也一樣
+        for key in ("BACK", "ENTER", "DEL", "TAB", ["v", "C"], ["c", "C"], ["f", "A"], "F5", "INS", "NUM1"):
             with self.subTest(key=key):
-                steps = seq("a SPACE", key)
+                steps = seq("a SPACE") + [key]
                 t = run("chedayi", steps, config=None)
                 down = replies(t, len(steps) - 1, "filterKeyDown")[0]
                 self.assertFalse(down.get("return"))
                 self.assertFalse(down.get("showCandidates", True))
                 self.assertEqual(down.get("compositionString"), "")
                 self.assertEqual(replies(t, len(steps) - 1, "onKeyDown"), [])
+
+    def test_builtin_phrases_ctrl_symbol_keys_still_type_symbols(self):
+        # 清單開著時 Ctrl+逗號仍是符號輸入（不關清單交給程式）
+        steps = seq("a SPACE") + [[",", "C"]]
+        t = run("chedayi", steps, config=None)
+        self.assertTrue(replies(t, len(steps) - 1, "filterKeyDown")[0].get("return"))
 
     def test_clear_from_the_menu(self):
         steps = seq(DAYI_TYPED, "ENTER", {"request": "onCommand", "id": 14, "type": 0}, "a b SPACE")
