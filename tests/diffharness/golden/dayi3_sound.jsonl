@@ -5,10 +5,10 @@
 {"method": "filterKeyUp", "reply": {"return": true, "seqNum": 5, "success": true}, "scenario": "beeps", "step": "0:b"}
 {"method": "onKeyUp", "reply": {"seqNum": 6, "success": true}, "scenario": "beeps", "step": "0:b"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 7, "success": true}, "scenario": "beeps", "step": "1:l"}
-{"method": "onKeyDown", "reply": {"candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無組字", "candidateMessageStyle": "dot", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 8, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "1:l"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無此字", "candidateMessageStyle": "dot", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 8, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "1:l"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 9, "success": true}, "scenario": "beeps", "step": "1:l"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 10, "success": true}, "scenario": "beeps", "step": "2:SPACE"}
-{"method": "onKeyDown", "reply": {"_testSounds": ["alert"], "candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無組字", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 11, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "2:SPACE"}
+{"method": "onKeyDown", "reply": {"_testSounds": ["alert"], "candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無此字", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 11, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "2:SPACE"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 12, "success": true}, "scenario": "beeps", "step": "2:SPACE"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 13, "success": true}, "scenario": "beeps", "step": "3:ESC"}
 {"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateList": [], "compositionString": "", "return": true, "seqNum": 14, "showCandidates": false, "success": true}, "scenario": "beeps", "step": "3:ESC"}
@@ -17,9 +17,9 @@
 {"method": "onKeyDown", "reply": {"candidateCursor": 0, "candidateHeader": "大易 馬", "candidateList": ["馬", "乛", "习", "勹", "马"], "candidatePageInfo": "1/1", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 17, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "4:b"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 18, "success": true}, "scenario": "beeps", "step": "4:b"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 19, "success": true}, "scenario": "beeps", "step": "5:l"}
-{"method": "onKeyDown", "reply": {"candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無組字", "candidateMessageStyle": "dot", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 20, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "5:l"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無此字", "candidateMessageStyle": "dot", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 20, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "5:l"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 21, "success": true}, "scenario": "beeps", "step": "5:l"}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 22, "success": true}, "scenario": "beeps", "step": "6:ENTER"}
-{"method": "onKeyDown", "reply": {"_testSounds": ["alert"], "candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無組字", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 23, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "6:ENTER"}
+{"method": "onKeyDown", "reply": {"_testSounds": ["alert"], "candidateHeader": "大易 馬女", "candidateList": [], "candidateMessage": "查無此字", "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 23, "showCandidates": true, "success": true}, "scenario": "beeps", "step": "6:ENTER"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 24, "success": true}, "scenario": "beeps", "step": "6:ENTER"}
 {"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "removePreservedKey": ["{f1dae0fb-8091-44a7-8a0c-3082a1515447}"], "seqNum": 25, "success": true}, "scenario": "beeps", "step": "deactivate"}

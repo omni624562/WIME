@@ -162,6 +162,37 @@ def start_menu_uses(lines):
 
 
 class LocaleTests(unittest.TestCase):
+    def test_every_component_has_a_description(self):
+        # 注音 had none: hovering over it showed an empty description box
+        script = "\n".join(script_lines())
+        sections = re.findall(r"^Section \$\(\w+\) (\w+)", script, re.M)
+        self.assertIn("chephonetic", sections)
+        for section in sections:
+            with self.subTest(section=section):
+                self.assertIn("MUI_DESCRIPTION_TEXT ${%s} " % section, script)
+
+    def test_phonetic_alone_installs_the_shared_data(self):
+        # its tables and settings page come with the data 大易/酷倉 use
+        script = "\n".join(script_lines())
+        condition = script[:script.index('SetOutPath "$INSTDIR\\data\\cinbase"')].rsplit("${If}", 1)[1]
+        for ime in ("chedayi", "checj", "chephonetic"):
+            self.assertIn("${SectionIsSelected} ${%s}" % ime, condition)
+        # the keyboard layouts its settings page shows
+        self.assertNotIn("kblayout.htm", script)
+
+    def test_upgrade_prompt_names_both_versions_and_keeps_data(self):
+        for locale in LOCALES:
+            with self.subTest(locale=locale):
+                text = locale_strings(locale)["UNINSTALL_OLD"]
+                self.assertIn("$R1", text)
+                self.assertIn("${PRODUCT_VERSION}", text)
+
+    def test_traditional_chinese_wording(self):
+        for name, text in locale_strings("TradChinese").items():
+            for word in ("您", "裏", "辭庫", "模組", "平台", "中文繁體"):
+                with self.subTest(name=name, word=word):
+                    self.assertNotIn(word, text)
+
     def test_every_string_the_script_uses_is_in_every_locale(self):
         # a string missing from one language shows up empty in that language
         used = {name for line in script_lines() for name in re.findall(r"\$\((\w+)\)", line)}

@@ -20,6 +20,6 @@
 {"method": "onKeyDown", "reply": {"candidateHeader": "大易 　", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 20, "showCandidates": true, "success": true}, "scenario": "quote_lead", "step": "5:="}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 21, "success": true}, "scenario": "quote_lead", "step": "5:="}
 {"method": "filterKeyDown", "reply": {"return": true, "seqNum": 22, "success": true}, "scenario": "quote_lead", "step": "6:SPACE"}
-{"method": "onKeyDown", "reply": {"candidateHeader": "大易 　", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 23, "showCandidates": true, "showMessage": {"duration": 3, "message": "查無組字..."}, "success": true}, "scenario": "quote_lead", "step": "6:SPACE"}
+{"method": "onKeyDown", "reply": {"candidateHeader": "大易 　", "candidateList": [], "candidatePageInfo": "", "compositionCursor": 0, "compositionString": "", "return": true, "seqNum": 23, "showCandidates": true, "showMessage": {"duration": 3, "message": "查無此字"}, "success": true}, "scenario": "quote_lead", "step": "6:SPACE"}
 {"method": "filterKeyUp", "reply": {"return": false, "seqNum": 24, "success": true}, "scenario": "quote_lead", "step": "6:SPACE"}
 {"method": "onDeactivate", "reply": {"removeButton": ["switch-lang", "switch-shape", "settings", "windows-mode-icon"], "removePreservedKey": ["{f1dae0fb-8091-44a7-8a0c-3082a1515447}"], "seqNum": 25, "success": true}, "scenario": "quote_lead", "step": "deactivate"}

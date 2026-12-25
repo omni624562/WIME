@@ -79,6 +79,18 @@ class CinBaseMenuTests(MenuPageTestCase):
                     self.assertTrue(url.startswith("https://"), (text, url))
 
 
+    def test_settings_come_right_after_the_modes(self):
+        # 和開始功能表的捷徑同名，排在網站與回報問題前面
+        for ime, name in (("chedayi", "大易"), ("checj", "酷倉"), ("chephonetic", "注音")):
+            with self.subTest(ime=ime):
+                service = h.make_service(ime)
+                h.request(service, "onActivate", isKeyboardOpen=True)
+                menu = h.request(service, "onMenu", id="windows-mode-icon")["return"]
+                texts = [item.get("text", "") for item in menu]
+                self.assertEqual(texts[3], "設定%s輸入法(&C)" % name)
+                self.assertFalse([t for t in texts if " (&" in t])
+
+
 class ChewingMenuTests(MenuPageTestCase):
     @classmethod
     def setUpClass(cls):
@@ -99,9 +111,9 @@ class ChewingMenuTests(MenuPageTestCase):
         # to the users group), and libchewing moved its issues from GitHub to Codeberg
         service = self.ch.make_service()
         pages = opened_pages(service, self.ch.request)
-        self.assertEqual(pages["新酷音官方網站 (&W)"], "https://chewing.im/")
-        self.assertEqual(pages["新酷音線上討論區 (&G)"], "https://groups.google.com/g/chewing")
-        self.assertEqual(pages["注音及選字選詞錯誤回報 (&P)"], "https://codeberg.org/chewing/libchewing/issues")
+        self.assertEqual(pages["新酷音官方網站(&W)"], "https://chewing.im/")
+        self.assertEqual(pages["新酷音線上討論區(&G)"], "https://groups.google.com/g/chewing")
+        self.assertEqual(pages["回報注音或選字錯誤(&P)"], "https://codeberg.org/chewing/libchewing/issues")
         for text, url in pages.items():
             self.assertTrue(url.startswith("https://"), (text, url))
 

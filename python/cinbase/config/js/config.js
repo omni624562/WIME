@@ -542,7 +542,7 @@ function createCandidateMessagePreview(sample, messageStyle) {
     else if (messageStyle == "dot") {
         row.append($("<span>").addClass("candidate-preview-message-dot"));
     }
-    row.append($("<span>").addClass("candidate-preview-message-text").text("查無組字"));
+    row.append($("<span>").addClass("candidate-preview-message-text").text("查無此字"));
     body.append(row);
     preview.append(body);
     return preview;

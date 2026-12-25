@@ -1151,7 +1151,7 @@ impl CbTs {
                             self.selcandmode = false;
                             if !self.client.is_ui_less {
                                 self.is_show_message = true;
-                                self.show_message("沒有候選字...");
+                                self.show_message("沒有候選字");
                             }
                         }
                     }
@@ -1417,10 +1417,10 @@ impl CbTs {
                                                 .unwrap_or(self.r_cin_file_not_exist)
                                             {
                                                 self.on_key_up_message =
-                                                    "反查字根碼表檔案不存在！".into();
+                                                    "找不到反查用的碼表，請到設定改選其他碼表".into();
                                             } else {
                                                 self.on_key_up_message =
-                                                    "反查字根碼表尚在載入中！".into();
+                                                    "反查用的碼表載入中，請稍後再試".into();
                                             }
                                         }
                                     }
@@ -1633,7 +1633,7 @@ impl CbTs {
                                 self.set_no_candidate_message_in_candidate_window(true);
                             } else if !self.client.is_ui_less {
                                 self.is_show_message = true;
-                                self.show_message("查無組字...");
+                                self.show_message("查無此字");
                             }
                             if self.play_sound_when_non_cand {
                                 env::play_sound("alert");
@@ -1652,7 +1652,7 @@ impl CbTs {
                             self.set_no_candidate_message_in_candidate_window(true);
                         } else if !self.client.is_ui_less {
                             self.is_show_message = true;
-                            self.show_message("查無組字...");
+                            self.show_message("查無此字");
                         }
                         if self.play_sound_when_non_cand {
                             env::play_sound("alert");
@@ -1996,9 +1996,9 @@ impl CbTs {
                 self.is_show_message = true;
                 self.show_message_on_key_up = true;
                 if hcin_table.file_not_exist.unwrap_or(false) {
-                    self.on_key_up_message = "同音字碼表檔案不存在！".into();
+                    self.on_key_up_message = "找不到同音字用的碼表，請到設定改選其他碼表".into();
                 } else {
-                    self.on_key_up_message = "同音字碼表尚在載入中！".into();
+                    self.on_key_up_message = "同音字用的碼表載入中，請稍後再試".into();
                 }
             }
         } else if (key_code == VK_RETURN || (key_code == VK_SPACE && !self.switch_page_with_space))

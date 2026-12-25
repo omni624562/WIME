@@ -871,7 +871,7 @@ impl CbTs {
     pub fn set_no_candidate_message_in_candidate_window(&mut self, confirmed: bool) {
         self.ts
             .current_reply
-            .insert("candidateMessage".into(), json!("查無組字"));
+            .insert("candidateMessage".into(), json!("查無此字"));
         self.ts
             .current_reply
             .insert("candidatePageInfo".into(), json!(""));
@@ -964,9 +964,9 @@ impl CbTs {
                     .file_not_exist
                     .unwrap_or(self.r_cin_file_not_exist)
                 {
-                    self.on_key_up_message = "反查字根碼表檔案不存在！".into();
+                    self.on_key_up_message = "找不到反查用的碼表，請到設定改選其他碼表".into();
                 } else {
-                    self.on_key_up_message = "反查字根碼表尚在載入中！".into();
+                    self.on_key_up_message = "反查用的碼表載入中，請稍後再試".into();
                 }
             }
         }
