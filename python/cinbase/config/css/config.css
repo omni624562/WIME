@@ -454,9 +454,9 @@
 
 .candidate-preview.key-style-word-first .candidate-preview-key {
     align-self: flex-start;
-    font-size: 0.72em;
+    font-size: 0.84em;
     min-width: 0;
-    opacity: 0.7;
+    opacity: 0.85;
     order: 2;
     transform: translateY(2px);
 }

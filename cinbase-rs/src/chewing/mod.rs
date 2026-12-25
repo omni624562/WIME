@@ -1041,6 +1041,17 @@ impl Service for ChewingService {
     }
 
     /// CI:675 onKeyDown
+    fn select_candidate(&mut self, index: usize) -> Result<bool, String> {
+        if self.ctx.is_none() || !self.ts.show_candidates || index >= self.ts.candidate_list.len() {
+            return Ok(false);
+        }
+        self.delete_confirm = None;
+        self.ts.set_candidate_cursor(index as i64);
+        // Enter 送出反白的那個
+        let handled = self.on_key_down(&KeyEvent::plain(VK_RETURN, 0x0D))?;
+        Ok(crate::cinbase::pyutil::py_truthy(&handled))
+    }
+
     fn after_key_down(&mut self) {
         if self.user_phrase_warning_pending
             && !USER_PHRASE_WARNING_SHOWN.get()

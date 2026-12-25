@@ -54,6 +54,8 @@ public:
 	virtual bool filterKeyUp(Ime::KeyEvent& keyEvent);
 	virtual bool onKeyUp(Ime::KeyEvent& keyEvent, Ime::EditSession* session);
 
+	virtual void onCandidateClicked(int index);
+
 	virtual bool onPreservedKey(const GUID& guid);
 
 	virtual bool onCommand(UINT id, CommandType type);
