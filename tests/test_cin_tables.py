@@ -55,6 +55,28 @@ class ShippedTableTests(unittest.TestCase):
         for key in (";;", "06"):
             self.assertFalse(any('"' in value for value in chardefs[key]), key)
 
+    @h.requires_tables
+    def test_dayi3_has_the_characters_added_from_thdayi(self):
+        # 珉 (5rj5 in thdayi) could not be typed with 大易三碼: 5r5 said 查無此字
+        with open(os.path.join(h.JSON_DIR, "dayi3.json"), encoding="utf-8") as f:
+            chardefs = json.load(f)["chardefs"]
+        self.assertEqual(chardefs["5r5"], ["珉"])
+        self.assertEqual(chardefs["v.;"], ["飆"])
+        # added after the characters the code already had
+        self.assertEqual(chardefs["7sj"], ["冑", "囿", "胄"])
+        self.assertEqual(chardefs["ubo"], ["苟", "茍"])
+        self.assertLessEqual(max(map(len, chardefs)), 3)
+
+    @h.requires_tables
+    def test_dayi3_two_key_codes_still_commit_by_themselves(self):
+        # 單一候選字自動送出 waits when a longer code starts with the same keys, so the
+        # added codes must not be the first ones below an existing code
+        with open(os.path.join(h.JSON_DIR, "dayi3.json"), encoding="utf-8") as f:
+            chardefs = json.load(f)["chardefs"]
+        for code in ("y1", "76", "w1", "3.", "k1", "bt"):
+            with self.subTest(code=code):
+                self.assertEqual([c for c in chardefs if c.startswith(code) and c != code], [])
+
 
 CIN_DIR = os.path.join(h.PYTHON_DIR, "cinbase", "cin")
 TOOLS_DIR = os.path.join(h.PYTHON_DIR, "cinbase", "tools")
