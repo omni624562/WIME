@@ -50,7 +50,7 @@ import driver  # noqa: E402
 LIMITED_DEFINES = {"NO_SIMP_CHINESE", "ONLY_DAYI_CHEWING_CHECJ"}
 IMES = driver.IME_GUIDS        # chedayi / checj / chewing -> GUID
 TABLES = ("checj", "mscj3", "mscj3-ext", "cj-ext", "cnscj", "thcj", "newcj3", "cj5", "newcj",
-          "scj6", "cj-fast", "thdayi", "dayi4", "dayi3", "thphonetic", "CnsPhonetic", "bpmf")
+          "scj6", "cj-fast", "thdayi", "dayi4", "dayi3", "thdayi3", "thphonetic", "CnsPhonetic", "bpmf")
 
 # what an install with Python had and this one must not
 PYTHON_NAME = re.compile(r"(^|\\)(python[^\\]*\.(exe|dll|zip|cat)|pythonw\.exe|vcruntime\d*\.dll|"

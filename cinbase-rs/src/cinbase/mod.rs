@@ -848,7 +848,7 @@ impl CbTs {
 pub const CHEDAYI_GUID: &str = "{e6943374-70f5-4540-aa0f-3205c7dcca84}";
 pub const CHEDAYI_IME_DIR_NAME: &str = "chedayi";
 pub const CHEDAYI_MAX_CHAR_LENGTH: i64 = 4;
-pub const CHEDAYI_CIN_FILE_LIST: &[&str] = &["thdayi.json", "dayi4.json", "dayi3.json"];
+pub const CHEDAYI_CIN_FILE_LIST: &[&str] = &["thdayi.json", "dayi4.json", "dayi3.json", "thdayi3.json"];
 
 pub const CHECJ_GUID: &str = "{f828d2dc-81be-466e-9cfe-24bb03172693}";
 pub const CHECJ_IME_DIR_NAME: &str = "checj";

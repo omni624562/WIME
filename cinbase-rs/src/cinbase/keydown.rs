@@ -83,7 +83,7 @@ impl CbTs {
     pub fn chedayi_on_key_down(&mut self, key_event: &KeyEvent) -> Result<bool, String> {
         if self.cfg.sel_cin_type == 0 || self.cfg.sel_cin_type == 1 {
             self.max_char_length = 4;
-        } else if self.cfg.sel_cin_type == 2 {
+        } else if self.cfg.sel_cin_type == 2 || self.cfg.sel_cin_type == 3 {
             self.max_char_length = 3;
         }
 

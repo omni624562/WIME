@@ -52,7 +52,7 @@ fn cin_files(ime: &str) -> Option<&'static [&'static str]> {
             "ar30-big.json",
             "array40.json",
         ],
-        "chedayi" => &["thdayi.json", "dayi4.json", "dayi3.json"],
+        "chedayi" => &["thdayi.json", "dayi4.json", "dayi3.json", "thdayi3.json"],
         "cheez" => &["ez.json", "ezsmall.json", "ezmid.json", "ezbig.json"],
         "chepinyin" => &["thpinyin.json", "pinyin.json", "roman.json"],
         "chesimplex" => &["simplecj.json", "simplex.json", "simplex5.json"],
