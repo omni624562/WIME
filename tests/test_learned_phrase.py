@@ -42,10 +42,18 @@ def tsf_key(self, label, key, mods=""):
         self.call(label, "onKeyUp", **up)
 
 
-def run(ime, steps, config=OWN, learned=True):
+def run(ime, steps, config=OWN, learned=True, metro=False):
     old = os.environ.get("WIME_TEST_LEARNED_PHRASE")
     original_key = driver.Session.key
+    original_call = driver.Session.call
     driver.Session.key = tsf_key
+
+    def call(self, label, method, **fields):
+        if method == "init":
+            fields["isMetroApp"] = metro
+        return original_call(self, label, method, **fields)
+
+    driver.Session.call = call
     if learned:
         os.environ["WIME_TEST_LEARNED_PHRASE"] = "1"
     else:
@@ -55,6 +63,7 @@ def run(ime, steps, config=OWN, learned=True):
         transcript = driver.run_suite(suite, [RUST_BACKEND])
     finally:
         driver.Session.key = original_key
+        driver.Session.call = original_call
         if old is None:
             os.environ.pop("WIME_TEST_LEARNED_PHRASE", None)
         else:
@@ -105,6 +114,23 @@ class LearnedPhraseTests(unittest.TestCase):
         self.assertFalse(last.get("showCandidates", False))
         self.assertFalse(shown(t, len(steps) - 1).get("showCandidates", False))
         self.assertTrue(commits(t).endswith("今天好"))
+
+    def test_hint_sent_with_the_commit_drops_the_old_list(self):
+        # In Windows Terminal and store apps (isMetroApp) the hint comes with the commit
+        # reply. The DLL shows a message by keeping its window open, so a list in the same
+        # reply stayed behind the hint and came back when the hint was hidden.
+        cases = (("chephonetic", {}, "r u p SPACE 1", 4, "今"),
+                 ("chedayi", {"showPhrase": False, "imeReverseLookup": True, "selRCinType": 0}, "a b SPACE", 2, "今"),
+                 ("checj", {"showPhrase": False, "imeReverseLookup": True, "selRCinType": 19}, "o n f SPACE", 3, "你"))
+        for ime, config, keys, step, char in cases:
+            with self.subTest(ime=ime):
+                reply = replies(run(ime, seq(keys), config=config, metro=True), step, "onKeyDown")[0]
+                self.assertEqual(reply.get("commitString"), char)
+                self.assertIn(char, reply["showMessage"]["message"])
+                self.assertFalse(reply["showCandidates"])
+                self.assertEqual(reply.get("candidateList"), [])
+                self.assertEqual(reply.get("candidateHeader"), "")
+                self.assertEqual(reply.get("candidatePageInfo"), "")
 
     def test_enter_closes_the_list_and_reaches_the_application(self):
         steps = seq(DAYI_TYPED, "ENTER", "a b SPACE", "ENTER")
@@ -182,9 +208,10 @@ class LearnedPhraseTests(unittest.TestCase):
         # 清單開著時 TSF 有空的組字範圍；Windows Terminal 在組字中不把鍵交給程式。
         # Backspace、Enter、Delete、Tab 關清單交給程式時，回覆帶空的 compositionString，
         # DLL 結束組字後再把鍵送回
-        for key in ("BACK", "ENTER", "DEL", "TAB"):
+        # Ctrl／Alt 快捷鍵、功能鍵、Insert、NumLock 開著的數字鍵盤也一樣
+        for key in ("BACK", "ENTER", "DEL", "TAB", ["v", "C"], ["c", "C"], ["f", "A"], "F5", "INS", "NUM1"):
             with self.subTest(key=key):
-                steps = seq("a SPACE", key)
+                steps = seq("a SPACE") + [key]
                 t = run("chedayi", steps, config=None)
                 down = replies(t, len(steps) - 1, "filterKeyDown")[0]
                 self.assertFalse(down.get("return"))
@@ -192,10 +219,61 @@ class LearnedPhraseTests(unittest.TestCase):
                 self.assertEqual(down.get("compositionString"), "")
                 self.assertEqual(replies(t, len(steps) - 1, "onKeyDown"), [])
 
+    def test_builtin_phrases_ctrl_symbol_keys_still_type_symbols(self):
+        # 清單開著時 Ctrl+逗號仍是符號輸入（不關清單交給程式）
+        steps = seq("a SPACE") + [[",", "C"]]
+        t = run("chedayi", steps, config=None)
+        self.assertTrue(replies(t, len(steps) - 1, "filterKeyDown")[0].get("return"))
+
     def test_clear_from_the_menu(self):
         steps = seq(DAYI_TYPED, "ENTER", {"request": "onCommand", "id": 14, "type": 0}, "a b SPACE")
         t = run("chedayi", steps)
         self.assertNotEqual(shown(t, len(steps) - 1).get("candidateList"), ["天好", "天"])
+
+    def test_clearing_from_the_menu_takes_a_second_click(self):
+        # 主選單的項目只打開子選單，子選單的「確定全部清除」才帶命令；沒東西可清時停用
+        def clear_item(t, index):
+            menu = replies(t, index, "onMenu")[0]["return"]
+            return next(i for i in menu if "清除個人聯想詞" in i.get("text", ""))
+
+        open_menu = {"request": "onMenu", "id": "settings"}
+        steps = [open_menu] + seq(DAYI_TYPED, "ENTER") + [
+            open_menu, {"request": "onCommand", "id": 14, "type": 0}, open_menu]
+        t = run("chedayi", steps)
+        self.assertFalse(clear_item(t, 0)["enabled"])
+        item = clear_item(t, len(steps) - 3)
+        self.assertNotIn("id", item)
+        self.assertEqual([i["id"] for i in item["submenu"]], [14])
+        self.assertRegex(item["submenu"][0]["text"], r"確定全部清除（[1-9]\d* 個）")
+        self.assertFalse(clear_item(t, len(steps) - 1)["enabled"])
+
+
+class ChewingDeleteTests(unittest.TestCase):
+    """新酷音 Ctrl+Del 刪除使用者詞：同一個詞按兩次才刪"""
+
+    TYPE = "h k 4 g 4 ENTER h k 4 g 4 HOME DOWN"  # 打過「測試」，候選清單第一個就是它
+    DEL = ["DEL", "C"]
+
+    def messages(self, tail):
+        steps = seq(self.TYPE) + tail
+        t = run("chewing", steps, config=None)
+        return [r["reply"]["showMessage"]["message"] for r in t if "showMessage" in r["reply"]]
+
+    def test_the_second_press_deletes(self):
+        self.assertEqual(self.messages([self.DEL]), ["再按 Ctrl+Del 刪除「測試」"])
+        self.assertEqual(self.messages([self.DEL, self.DEL]),
+                         ["再按 Ctrl+Del 刪除「測試」", "刪除「測試」成功"])
+
+    def test_another_key_in_between_starts_over(self):
+        self.assertEqual(self.messages([self.DEL, "RIGHT", "LEFT", self.DEL]),
+                         ["再按 Ctrl+Del 刪除「測試」"] * 2)
+
+    def test_holding_the_key_does_not_delete(self):
+        # 按住不放：只有重複的按下，沒有放開
+        down = driver.keys.key_event("DEL", "C", down=True)
+        hold = [dict(down, request=m) for m in ("filterKeyDown", "onKeyDown")] * 3
+        shown_messages = self.messages(hold)
+        self.assertEqual(set(shown_messages), {"再按 Ctrl+Del 刪除「測試」"})
 
 
 if __name__ == "__main__":

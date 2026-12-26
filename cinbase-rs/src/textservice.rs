@@ -33,6 +33,18 @@ fn as_i64(v: &Value) -> Option<i64> {
 }
 
 impl KeyEvent {
+    /// 沒有修飾鍵的一次按鍵（滑鼠選字時代替 Enter／空白）
+    pub fn plain(key_code: u32, char_code: u32) -> KeyEvent {
+        KeyEvent {
+            char_code,
+            key_code,
+            repeat_count: 1,
+            scan_code: 0,
+            is_extended: false,
+            key_states: HashMap::new(),
+        }
+    }
+
     /// KeyEvent(msg). Python raises KeyError on a missing field, which makes the
     /// whole request fail; Err does the same here.
     pub fn from_msg(msg: &Map<String, Value>) -> Result<KeyEvent, String> {
@@ -266,6 +278,12 @@ pub trait Service {
     fn on_key_down(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
         Ok(json!(false))
     }
+    /// 滑鼠點了候選窗的第 index 個；回傳有沒有選到
+    fn select_candidate(&mut self, _index: usize) -> Result<bool, String> {
+        Ok(false)
+    }
+    /// onKeyDown 之後（回覆有 edit session，DLL 會顯示訊息）：補上之前沒地方顯示的訊息
+    fn after_key_down(&mut self) {}
     fn filter_key_up(&mut self, _ev: &KeyEvent) -> Result<Value, String> {
         Ok(json!(false))
     }
@@ -333,7 +351,18 @@ pub fn handle_request(
     };
     match method.as_str() {
         "filterKeyDown" => ret = Some(service.filter_key_down(&KeyEvent::from_msg(msg)?)?),
-        "onKeyDown" => ret = Some(service.on_key_down(&KeyEvent::from_msg(msg)?)?),
+        "onKeyDown" => {
+            ret = Some(service.on_key_down(&KeyEvent::from_msg(msg)?)?);
+            service.after_key_down();
+        }
+        "selectCandidate" => {
+            let index = as_i64(&field("index")?).unwrap_or(-1);
+            ret = Some(json!(match usize::try_from(index) {
+                Ok(index) => service.select_candidate(index)?,
+                Err(_) => false,
+            }));
+            service.after_key_down();
+        }
         "filterKeyUp" => ret = Some(service.filter_key_up(&KeyEvent::from_msg(msg)?)?),
         "onKeyUp" => ret = service.on_key_up(&KeyEvent::from_msg(msg)?)?,
         "onPreservedKey" => {

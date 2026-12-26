@@ -111,6 +111,11 @@ impl RCin {
             .ok_or_else(|| format!("KeyError: '{}'", val))
     }
 
+    /// Every code of a char, none when the table lacks it.
+    pub fn keys_of(&self, val: &str) -> &[String] {
+        self.char_to_keys.get(val).map_or(&[], |k| k.as_slice())
+    }
+
     pub fn is_in_char_def(&self, key: &str) -> bool {
         self.chardefs.contains_key(key)
     }

@@ -87,11 +87,11 @@ function symbolClusters(text) {
     return clusters;
 }
 
-// 簡易符號（swkb.dat）：「英文字母 空格 符號」，Shift+該字母輸出符號
+// 簡易符號（swkb.dat）：「英文字母 空白 符號」，Shift+該字母輸出符號
 function easySymbolLineError(line) {
     var parts = splitDataLine(line);
     if (!parts || !/^[A-Za-z]$/.test(parts[0]) || !parts[1] || symbolClusters(parts[1]).length > 10) {
-        return "請使用「英文字母 + 空格 + 符號」的格式，符號最多 10 個字。";
+        return "請使用「英文字母 + 半形空白 + 符號」的格式，符號最多 10 個字。";
     }
     return null;
 }
@@ -105,11 +105,11 @@ function namedListLineError(line) {
     return null;
 }
 
-// 擴展碼表（extendtable.dat）：「編碼 空格 字詞」，也接受 Tab，字詞長度不限
+// 擴展碼表（extendtable.dat）：「編碼 空白 字詞」，也接受 Tab，字詞長度不限
 function extendTableLineError(line, imeName) {
     var parts = splitDataLine(line);
     if (!parts) {
-        return "請使用「編碼 + 空格 + 字詞」的格式。";
+        return "請使用「編碼 + 半形空白 + 字詞」的格式。";
     }
     var keys = extendTableCodeKeys.hasOwnProperty(imeName) ? extendTableCodeKeys[imeName] : null;
     var chars = Array.from(parts[0].toLowerCase());

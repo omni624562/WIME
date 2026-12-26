@@ -12,8 +12,10 @@
 //!   wime-config.exe user_phrase_editor chewing  新酷音 user phrase editor
 
 pub mod assets;
+pub mod backup;
 pub mod chewing_tool;
 pub mod cinbase_tool;
+pub mod lookup;
 pub mod multipart;
 pub mod pyjson;
 pub mod server;
@@ -40,6 +42,18 @@ pub fn save_text_file(target: &Path, text: &str, fsync: bool) -> std::io::Result
         let _ = std::fs::remove_file(&tmp);
     }
     result
+}
+
+/// A page compiled into the program (backup.html, lookup.html): they share
+/// page.css and lead back to the tool's settings page.
+pub fn built_in_page(template: &str, main_page: &str) -> server::Response {
+    let html = template
+        .replace("{style}", include_str!("page.css"))
+        .replace("{main_page}", main_page);
+    let mut response = server::Response::new();
+    response.set_header("Content-Type", "text/html; charset=UTF-8");
+    response.write(html.as_bytes());
+    response
 }
 
 /// The entry point of wime-config.exe; returns the exit code on a usage error
