@@ -8,7 +8,8 @@
 
 use super::assets::Assets;
 use super::server::{log, HandlerResult, HttpError, Request, Response, Route, Target, Tool};
-use super::{pyjson, save_text_file};
+use super::{built_in_page, lookup, pyjson, save_text_file};
+use crate::data::ExtendTable;
 use crate::config::{mtime, CinBaseConfig, RCIN_FILE_LIST};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Map, Value};
@@ -264,6 +265,110 @@ impl CinbaseTool {
         Ok(())
     }
 
+    /// The selected table's place in cin_files (0 when out of range, like the IME)
+    fn selected_table(&self, count: usize) -> usize {
+        usize::try_from(self.cfg.sel_cin_type)
+            .ok()
+            .filter(|i| *i < count)
+            .unwrap_or(0)
+    }
+
+    /// extendtable.dat as text. Unlike load_data, an unreadable file is an
+    /// error: adding to "" would throw the user's own lines away.
+    fn extend_table_text(&self) -> Result<String, HttpError> {
+        match read_text(&self.config_dir.join("extendtable.dat")) {
+            Ok(text) => Ok(text),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Ok(read_text(&self.assets.cinbase_data_dir().join("extendtable.dat"))
+                    .unwrap_or_default())
+            }
+            Err(e) => {
+                log(&format!("cannot read extendtable.dat: {}", e));
+                Err(HttpError::reason(500, "Cannot read extendtable.dat"))
+            }
+        }
+    }
+
+    fn table_paths(&self) -> Result<Vec<PathBuf>, HttpError> {
+        let files = cin_files(&self.ime).ok_or(HttpError::status(404))?;
+        let dir = self.assets.cinbase_json_dir();
+        Ok(files.iter().map(|f| dir.join(f)).collect())
+    }
+
+    /// POST /lookup_chars {"text": "珉峯"}: the codes in every table (lookup.rs)
+    fn lookup_chars(&mut self, request: &Request) -> HandlerResult {
+        let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
+        let text = data.get("text").and_then(Value::as_str).unwrap_or("");
+        self.cfg.load();
+        let paths = self.table_paths()?;
+        let custom = ExtendTable::from_text(&self.extend_table_text()?);
+        let answer = lookup::lookup(
+            &self.ime,
+            &paths,
+            self.selected_table(paths.len()),
+            text,
+            self.cfg.user_extend_table.then_some(&custom),
+        );
+        let mut response = Response::new();
+        response.write_json(&answer);
+        Ok(response)
+    }
+
+    /// POST /lookup_add {"char": "珉", "code": "5r5"}: one more line in
+    /// extendtable.dat, and the custom table switched on
+    fn lookup_add(&mut self, request: &Request) -> HandlerResult {
+        let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
+        let field = |name: &str| data.get(name).and_then(Value::as_str).unwrap_or("").trim();
+        let (ch, code) = (field("char"), field("code").to_lowercase());
+        let mut config = self.load_config();
+        let was_on = self.cfg.user_extend_table;
+        let paths = self.table_paths()?;
+        let mut text = self.extend_table_text()?;
+        let custom = ExtendTable::from_text(&text);
+        let same_code = lookup::check_new_code(
+            &paths[self.selected_table(paths.len())],
+            ch,
+            &code,
+            was_on.then_some(&custom),
+        )
+        .map_err(|(status, reason)| HttpError::reason(status, reason))?;
+        let listed = custom
+            .chardefs
+            .get(&code)
+            .is_some_and(|list| list.iter().any(|c| c == ch));
+        if !listed {
+            if !text.is_empty() && !text.ends_with('\n') {
+                text.push('\n');
+            }
+            text.push_str(&format!("{} {}\n", code, ch));
+        }
+        if let Value::Object(map) = &mut config {
+            map.insert("userExtendTable".into(), Value::Bool(true));
+            map.insert("reLoadTable".into(), Value::Bool(true)); // the IME reads the file again
+        }
+        let mut parts = Map::new();
+        parts.insert("extendtable".into(), Value::String(text));
+        self.save_all(&parts)
+            .and_then(|()| {
+                let mut parts = Map::new();
+                parts.insert("config".into(), config);
+                self.save_all(&parts)
+            })
+            .map_err(|err| {
+                log(&format!("cannot add the character: {:?}", err));
+                HttpError::reason(500, "Cannot save the settings")
+            })?;
+        let mut response = Response::new();
+        response.write_json(&serde_json::json!({
+            "same_code": same_code,
+            // lines that were there but switched off take effect too
+            "woken": if was_on { 0 } else {
+                custom.chardefs.values().map(Vec::len).sum::<usize>() - usize::from(listed)
+            },
+        }));
+        Ok(response)
+    }
+
     fn post_config(&mut self, request: &Request) -> HandlerResult {
         let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
         let Value::Object(data) = data else {
@@ -344,6 +449,9 @@ impl Tool for CinbaseTool {
                 Target::Static(a.version_dir()),
             ),
             Route::exact("/config", Target::Api("config")),
+            Route::exact("/lookup", Target::Api("lookup")),
+            Route::exact("/lookup_chars", Target::Api("lookup_chars")),
+            Route::exact("/lookup_add", Target::Api("lookup_add")),
         ]
     }
 
@@ -351,6 +459,9 @@ impl Tool for CinbaseTool {
         match (api, method) {
             ("config", "GET") => self.get_config(),
             ("config", "POST") => self.post_config(request),
+            ("lookup", "GET") => Ok(built_in_page(lookup::PAGE, self.main_page())),
+            ("lookup_chars", "POST") => self.lookup_chars(request),
+            ("lookup_add", "POST") => self.lookup_add(request),
             _ => Err(HttpError::status(405)),
         }
     }
