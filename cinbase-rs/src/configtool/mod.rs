@@ -22,6 +22,7 @@ pub mod http_get;
 pub mod lookup;
 pub mod multipart;
 pub mod notify;
+pub mod phrases;
 pub mod pyjson;
 pub mod server;
 pub mod update;

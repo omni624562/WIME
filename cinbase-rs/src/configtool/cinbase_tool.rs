@@ -8,9 +8,9 @@
 
 use super::assets::Assets;
 use super::server::{log, HandlerResult, HttpError, Request, Response, Route, Target, Tool};
-use super::{built_in_page, lookup, pyjson, save_text_file};
+use super::{built_in_page, lookup, phrases, pyjson, save_text_file};
 use crate::config::{mtime, CinBaseConfig, RCIN_FILE_LIST};
-use crate::data::ExtendTable;
+use crate::data::{ExtendTable, UserPhrase};
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -273,20 +273,49 @@ impl CinbaseTool {
             .unwrap_or(0)
     }
 
-    /// extendtable.dat as text. Unlike load_data, an unreadable file is an
-    /// error: adding to "" would throw the user's own lines away.
-    fn extend_table_text(&self) -> Result<String, HttpError> {
-        match read_text(&self.config_dir.join("extendtable.dat")) {
+    /// extendtable.dat or userphrase.dat as text. Unlike load_data, an unreadable
+    /// file is an error: adding to "" would throw the user's own lines away.
+    fn own_text(&self, name: &str) -> Result<String, HttpError> {
+        match read_text(&self.config_dir.join(name)) {
             Ok(text) => Ok(text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(read_text(
-                &self.assets.cinbase_data_dir().join("extendtable.dat"),
-            )
-            .unwrap_or_default()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                Ok(read_text(&self.assets.cinbase_data_dir().join(name)).unwrap_or_default())
+            }
             Err(e) => {
-                log(&format!("cannot read extendtable.dat: {}", e));
-                Err(HttpError::reason(500, "Cannot read extendtable.dat"))
+                log(&format!("cannot read {}: {}", name, e));
+                Err(HttpError::reason(500, "Cannot read the user's table"))
             }
         }
+    }
+
+    fn phrases_check(&mut self, request: &Request) -> HandlerResult {
+        let list = phrases::requested(request)?;
+        self.cfg.load();
+        let table = UserPhrase::from_text(&self.own_text("userphrase.dat")?);
+        let items = list
+            .iter()
+            .map(|(p, _)| serde_json::json!({"phrase": p, "exists": phrases::listed(&table, p)}))
+            .collect();
+        let mut response = Response::new();
+        response.write_json(&phrases::checked(items, !self.cfg.show_phrase));
+        Ok(response)
+    }
+
+    /// The running IME notices the changed userphrase.dat by itself.
+    fn phrases_add(&mut self, request: &Request) -> HandlerResult {
+        let list = phrases::requested(request)?;
+        let (text, added) = phrases::with_phrases(&self.own_text("userphrase.dat")?, &list);
+        if added > 0 {
+            let mut parts = Map::new();
+            parts.insert("phrase".into(), Value::String(text));
+            self.save_all(&parts).map_err(|err| {
+                log(&format!("cannot add the phrases: {:?}", err));
+                HttpError::reason(500, "Cannot save the settings")
+            })?;
+        }
+        let mut response = Response::new();
+        response.write_json(&serde_json::json!({"added": added, "failed": []}));
+        Ok(response)
     }
 
     fn table_paths(&self) -> Result<Vec<PathBuf>, HttpError> {
@@ -301,7 +330,7 @@ impl CinbaseTool {
         let text = data.get("text").and_then(Value::as_str).unwrap_or("");
         self.cfg.load();
         let paths = self.table_paths()?;
-        let custom = ExtendTable::from_text(&self.extend_table_text()?);
+        let custom = ExtendTable::from_text(&self.own_text("extendtable.dat")?);
         let answer = lookup::lookup(
             &self.ime,
             &paths,
@@ -323,7 +352,7 @@ impl CinbaseTool {
         let mut config = self.load_config();
         let was_on = self.cfg.user_extend_table;
         let paths = self.table_paths()?;
-        let mut text = self.extend_table_text()?;
+        let mut text = self.own_text("extendtable.dat")?;
         let custom = ExtendTable::from_text(&text);
         let same_code = lookup::check_new_code(
             &paths[self.selected_table(paths.len())],
@@ -452,6 +481,9 @@ impl Tool for CinbaseTool {
             Route::exact("/lookup", Target::Api("lookup")),
             Route::exact("/lookup_chars", Target::Api("lookup_chars")),
             Route::exact("/lookup_add", Target::Api("lookup_add")),
+            Route::exact("/phrases", Target::Api("phrases")),
+            Route::exact("/phrases_check", Target::Api("phrases_check")),
+            Route::exact("/phrases_add", Target::Api("phrases_add")),
         ]
     }
 
@@ -462,6 +494,9 @@ impl Tool for CinbaseTool {
             ("lookup", "GET") => Ok(built_in_page(lookup::PAGE, self.main_page())),
             ("lookup_chars", "POST") => self.lookup_chars(request),
             ("lookup_add", "POST") => self.lookup_add(request),
+            ("phrases", "GET") => Ok(built_in_page(phrases::PAGE, self.main_page())),
+            ("phrases_check", "POST") => self.phrases_check(request),
+            ("phrases_add", "POST") => self.phrases_add(request),
             _ => Err(HttpError::status(405)),
         }
     }

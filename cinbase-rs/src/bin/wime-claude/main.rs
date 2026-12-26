@@ -5,6 +5,9 @@
 //!   wime-claude.exe           wait for the hotkey (started by PIMELauncher at logon
 //!                             and by the settings page); ends at once when switched off
 //!   wime-claude.exe test-key  check the saved key, see the TEST_ exit codes
+//!   wime-claude.exe find-chars / find-phrases
+//!                             answer the text on stdin, for the settings pages 查字與補字
+//!                             and 從文章整理詞庫: {"result": [...]} or {"error": "..."}
 //!
 //! The hotkey reads the selected text (selection.rs) and shows it in a window
 //! (window.rs). Only a button there sends it to Anthropic (api.rs), and only
@@ -43,9 +46,36 @@ fn test_key() -> i32 {
     }
 }
 
+fn ask(what: &str) -> Result<serde_json::Value, api::Failure> {
+    use std::io::Read;
+    let mut text = String::new();
+    std::io::stdin()
+        .take(claude::MAX_ASK as u64 * 4)
+        .read_to_string(&mut text)
+        .map_err(|_| api::Failure("讀不到要處理的文字。".into()))?;
+    let key = claude::load_key().ok_or_else(|| api::Failure("還沒有儲存 API 金鑰。".into()))?;
+    let client = api::client(&key)?;
+    block_on(api::ask(
+        &client,
+        &claude::Settings::load().model,
+        what,
+        &text,
+    ))
+}
+
 fn main() {
-    if std::env::args().nth(1).as_deref() == Some("test-key") {
-        std::process::exit(test_key());
+    match std::env::args().nth(1).as_deref() {
+        Some("test-key") => std::process::exit(test_key()),
+        Some(what @ (claude::FIND_CHARS | claude::FIND_PHRASES)) => {
+            use std::io::Write;
+            let answer = match ask(what) {
+                Ok(result) => serde_json::json!({ "result": result }),
+                Err(api::Failure(text)) => serde_json::json!({ "error": text }),
+            };
+            let _ = std::io::stdout().write_all(answer.to_string().as_bytes());
+            return;
+        }
+        _ => {}
     }
     if !claude::Settings::load().enabled {
         return;

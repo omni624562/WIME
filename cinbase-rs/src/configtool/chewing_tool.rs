@@ -12,7 +12,7 @@
 
 use super::assets::Assets;
 use super::server::{log, HandlerResult, HttpError, Request, Response, Route, Target, Tool};
-use super::{multipart, pyjson, save_text_file};
+use super::{built_in_page, multipart, phrases, pyjson, save_text_file};
 use crate::chewing::config::{default_values, normalize_values, ChewingConfig};
 use crate::chewing::engine::ChewingContext;
 use crate::chewing::userdict;
@@ -310,6 +310,49 @@ impl ChewingTool {
         Ok(response)
     }
 
+    fn phrases_check(&self, request: &Request) -> HandlerResult {
+        let list = phrases::requested(request)?;
+        let mut ctx = self.open_chewing_ctx()?;
+        let own = ctx.user_phrases();
+        drop(ctx);
+        let table = self.assets.cinbase_json_dir().join("thphonetic.json");
+        let readings = phrases::Readings::load(&table);
+        let items = list
+            .iter()
+            .map(|(phrase, said)| match own.iter().find(|o| o.0 == *phrase) {
+                Some(o) => json!({"phrase": phrase, "bopomofo": o.1, "certain": true, "exists": true}),
+                None => {
+                    let (reading, certain) = readings.check(phrase, said);
+                    json!({"phrase": phrase, "bopomofo": reading, "certain": certain, "exists": false})
+                }
+            })
+            .collect();
+        let mut response = Response::new();
+        response.write_json(&phrases::checked(items, false));
+        Ok(response)
+    }
+
+    fn phrases_add(&self, request: &Request) -> HandlerResult {
+        let list = phrases::requested(request)?;
+        let mut failed = Vec::new();
+        let mut ctx = self.open_chewing_ctx()?;
+        for (phrase, reading) in &list {
+            let added = phrases::typed_reading(phrase, reading)
+                .is_some_and(|r| ctx.userphrase_add_bytes(phrase.as_bytes(), r.as_bytes()) > 0);
+            if !added {
+                failed.push(phrase.clone());
+            }
+        }
+        drop(ctx); // writes chewing.dat
+        let added = list.len() - failed.len();
+        if added > 0 {
+            userdict::touch_change_stamp(&self.config_dir); // the IME reloads the dictionary
+        }
+        let mut response = Response::new();
+        response.write_json(&json!({"added": added, "failed": failed}));
+        Ok(response)
+    }
+
     fn get_user_phrase_file(&self) -> HandlerResult {
         let user_phrase_file =
             userdict::prepare_user_dictionary(&self.config_dir, &self.search_paths).map_err(
@@ -381,6 +424,9 @@ impl Tool for ChewingTool {
             Route::exact("/config", Target::Api("config")),
             Route::exact("/user_phrases", Target::Api("user_phrases")),
             Route::exact("/user_phrase_file", Target::Api("user_phrase_file")),
+            Route::exact("/phrases", Target::Api("phrases")),
+            Route::exact("/phrases_check", Target::Api("phrases_check")),
+            Route::exact("/phrases_add", Target::Api("phrases_add")),
         ]
     }
 
@@ -392,6 +438,9 @@ impl Tool for ChewingTool {
             ("user_phrases", "POST") => self.post_user_phrases(request),
             ("user_phrase_file", "GET") => self.get_user_phrase_file(),
             ("user_phrase_file", "POST") => self.post_user_phrase_file(request),
+            ("phrases", "GET") => Ok(built_in_page(phrases::PAGE, self.main_page())),
+            ("phrases_check", "POST") => self.phrases_check(request),
+            ("phrases_add", "POST") => self.phrases_add(request),
             _ => Err(HttpError::status(405)),
         }
     }
