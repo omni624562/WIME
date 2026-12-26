@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIME 檢查更新</title>
+<style>
+{style}</style>
+</head>
+<body>
+<main>
+    <a href="/{main_page}.html" id="back">← 回到設定</a>
+    <h1>檢查更新</h1>
+    <section>
+        <p>目前版本：<strong id="installed">…</strong></p>
+        <p id="status" role="status" aria-live="polite"></p>
+        <p id="notes" hidden><a id="notesLink" target="_blank" rel="noopener noreferrer">查看這一版改了什麼</a></p>
+        <div class="row">
+            <button type="button" class="primary" id="install" hidden>下載並安裝</button>
+            <button type="button" id="check">檢查更新</button>
+        </div>
+        <p class="hint">新版從 WIME 的 GitHub 發行頁下載，核對過 SHA-256 才會開啟。安裝前 Windows 會問你是否允許；安裝檔還沒有數位簽章，所以發行者會顯示「不明」。設定和詞庫都會保留。</p>
+    </section>
+    <section>
+        <h2>自動檢查</h2>
+        <label><input type="checkbox" id="auto"> 每天檢查一次，有新版時通知我</label>
+        <p class="hint">只會向 GitHub 查詢最新版本，不會傳送你打的字或任何設定，也不會自動安裝。</p>
+    </section>
+</main>
+<script>
+"use strict";
+(function () {
+    var RELEASES = "https://github.com/omni624562/WIME/releases";
+    var ERRORS = {
+        check: "無法連上 GitHub，請確認網路後再試一次。",
+        download: "下載沒有完成，請再試一次。",
+        mismatch: "下載的檔案和 GitHub 公布的 SHA-256 不符，已經刪除，沒有安裝。請稍後再試。",
+        cancelled: "沒有安裝：你在 Windows 的詢問視窗選了「否」。",
+        start: "安裝程式無法開啟，請到 GitHub 發行頁自行下載。"
+    };
+    var byId = function (id) { return document.getElementById(id); };
+    var timer = null;
+    function status(text, isError) {
+        // 內容沒變就不動，螢幕助讀程式才不會一直重念
+        if (byId("status").textContent !== text) { byId("status").textContent = text; }
+        byId("status").className = isError ? "error" : "";
+    }
+    function show(s) {
+        var busy = ["checking", "downloading", "starting"].indexOf(s.state) >= 0;
+        byId("installed").textContent = s.installed || "不明";
+        byId("auto").checked = s.auto;
+        byId("check").disabled = busy;
+        byId("install").disabled = busy;
+        byId("install").hidden = !s.version || s.state === "started";
+        byId("notes").hidden = !s.version;
+        if (s.version) { byId("notesLink").href = RELEASES + "/tag/v" + s.version; }
+        status({
+            idle: "",
+            checking: "正在檢查…",
+            current: "已經是最新版。",
+            available: "有新版 " + s.version + "（" + (s.size / 1048576).toFixed(1) + " MB）。",
+            downloading: "正在下載 " + s.version + "… " + Math.floor((s.percent || 0) / 10) * 10 + "%",
+            starting: "下載完成。請在 Windows 的詢問視窗選「是」；沒看到的話，請按工作列上閃爍的盾牌圖示。",
+            started: "安裝程式已經開啟，請照它的畫面操作。這個頁面可以關閉。",
+            failed: ERRORS[s.error] || "發生錯誤，請再試一次。"
+        }[s.state], s.state === "failed");
+        clearTimeout(timer);
+        if (busy) { timer = setTimeout(refresh, 500); }
+    }
+    function lost(code) {
+        clearTimeout(timer);
+        byId("check").disabled = false;
+        status(code === 403 || typeof code !== "number" ?
+            "設定工具已關閉或逾時，請從輸入法的「設定」重新開啟。" : "發生錯誤，請再試一次。", true);
+    }
+    function call(url, data) {
+        var options = data === undefined ? { cache: "no-store" } :
+            { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
+        return fetch(url, options).then(function (reply) {
+            if (!reply.ok) { throw reply.status; }
+            return reply.json();
+        });
+    }
+    function refresh() { call("/update_state").then(show).catch(lost); }
+    byId("check").addEventListener("click", function () { call("/update_check", {}).then(show).catch(lost); });
+    byId("install").addEventListener("click", function () { call("/update_install", {}).then(show).catch(lost); });
+    byId("auto").addEventListener("change", function () {
+        var box = this, wanted = box.checked;
+        call("/update_auto", { auto: wanted }).catch(function (code) {
+            box.checked = !wanted;
+            if (code === 500) { status("無法儲存這個選項，請再試一次。", true); } else { lost(code); }
+        });
+    });
+    // 從通知打開時直接檢查
+    if (location.hash === "#check") { byId("check").click(); } else { refresh(); }
+    // 和設定頁一樣，頁面開著時設定工具不能結束
+    setInterval(function () { fetch("/keep_alive?" + Date.now()).catch(function () {}); }, 20000);
+})();
+</script>
+</body>
+</html>

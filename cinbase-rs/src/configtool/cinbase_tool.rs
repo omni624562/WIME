@@ -9,8 +9,8 @@
 use super::assets::Assets;
 use super::server::{log, HandlerResult, HttpError, Request, Response, Route, Target, Tool};
 use super::{built_in_page, lookup, pyjson, save_text_file};
-use crate::data::ExtendTable;
 use crate::config::{mtime, CinBaseConfig, RCIN_FILE_LIST};
+use crate::data::ExtendTable;
 use serde::de::{Deserializer, IgnoredAny, MapAccess, Visitor};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -278,10 +278,10 @@ impl CinbaseTool {
     fn extend_table_text(&self) -> Result<String, HttpError> {
         match read_text(&self.config_dir.join("extendtable.dat")) {
             Ok(text) => Ok(text),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                Ok(read_text(&self.assets.cinbase_data_dir().join("extendtable.dat"))
-                    .unwrap_or_default())
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(read_text(
+                &self.assets.cinbase_data_dir().join("extendtable.dat"),
+            )
+            .unwrap_or_default()),
             Err(e) => {
                 log(&format!("cannot read extendtable.dat: {}", e));
                 Err(HttpError::reason(500, "Cannot read extendtable.dat"))

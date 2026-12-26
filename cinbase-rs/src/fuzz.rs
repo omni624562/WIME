@@ -12,7 +12,8 @@
 
 use crate::backend::{handle_line, Clients};
 use crate::configtool::{
-    assets::Assets, chewing_tool::ChewingTool, cinbase_tool::CinbaseTool, multipart, pyjson, server,
+    assets::Assets, chewing_tool::ChewingTool, cinbase_tool::CinbaseTool, multipart, pyjson,
+    server, update,
 };
 use crate::{chewing, cinbase, env};
 
@@ -38,6 +39,9 @@ pub fn setup() {
         std::fs::create_dir_all(&dir).expect("cannot create the fuzz work folder");
         std::env::set_var("APPDATA", &dir);
         std::env::set_var("LOCALAPPDATA", &dir);
+        // /update_check and /update_install: no connection, nothing started
+        std::env::set_var(server::TEST_LAUNCH_ENV, "print");
+        std::env::set_var(update::TEST_FEED_ENV, &dir);
         if std::env::var_os("WIME_DATA_DIR").is_none() {
             std::env::set_var(
                 "WIME_DATA_DIR",
