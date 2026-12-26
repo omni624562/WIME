@@ -10,15 +10,20 @@
 //!   wime-config.exe config checj              酷倉 settings
 //!   wime-config.exe config chewing            新酷音 settings (config_tool)
 //!   wime-config.exe user_phrase_editor chewing  新酷音 user phrase editor
+//!   wime-config.exe update <ime>              檢查更新 (from the notification)
+//!   wime-config.exe update-check              the daily check, run by PIMELauncher
 
 pub mod assets;
 pub mod backup;
 pub mod chewing_tool;
 pub mod cinbase_tool;
+pub mod http_get;
 pub mod lookup;
 pub mod multipart;
+pub mod notify;
 pub mod pyjson;
 pub mod server;
+pub mod update;
 
 use std::io::Write;
 use std::path::Path;
@@ -59,9 +64,12 @@ pub fn built_in_page(template: &str, main_page: &str) -> server::Response {
 /// The entry point of wime-config.exe; returns the exit code on a usage error
 /// (the server itself exits the process).
 pub fn main(args: &[String]) -> i32 {
+    if args.get(1).is_some_and(|a| a == "update-check") {
+        return update::daily_check();
+    }
     let (Some(tool_arg), Some(ime)) = (args.get(1), args.get(2)) else {
         server::log(
-            "usage: wime-config.exe <config|user_phrase_editor> <ime directory name, or chewing>",
+            "usage: wime-config.exe <config|user_phrase_editor|update> <ime directory name, or chewing>",
         );
         return 2;
     };
@@ -70,6 +78,8 @@ pub fn main(args: &[String]) -> i32 {
     if ime == "chewing" {
         let tool_name = if editor {
             "user_phrase_editor"
+        } else if tool_arg == "update" {
+            "update"
         } else {
             "config_tool"
         };
@@ -77,6 +87,8 @@ pub fn main(args: &[String]) -> i32 {
     } else {
         let tool_name = if editor {
             "user_phrase_editor"
+        } else if tool_arg == "update" {
+            "update"
         } else {
             "config"
         };

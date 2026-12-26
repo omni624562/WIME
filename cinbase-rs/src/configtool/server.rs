@@ -217,6 +217,8 @@ pub enum Target {
     Api(&'static str),
     /// 備份與還原 (backup.rs), the same in both tools; authenticated like Api
     Backup(&'static str),
+    /// 檢查更新 (update.rs), likewise
+    Update(&'static str),
     KeepAlive,
     /// /login/(.*)
     Login,
@@ -862,6 +864,15 @@ impl App {
         routes.push(Route::exact("/keep_alive", Target::KeepAlive));
         routes.push(Route::exact("/backup", Target::Backup("backup")));
         routes.push(Route::exact("/backup_file", Target::Backup("backup_file")));
+        for (path, name) in [
+            ("/update", "update"),
+            ("/update_state", "update_state"),
+            ("/update_check", "update_check"),
+            ("/update_install", "update_install"),
+            ("/update_auto", "update_auto"),
+        ] {
+            routes.push(Route::exact(path, Target::Update(name)));
+        }
         routes.push(Route::custom(
             "/login/(.*)",
             |p| p.strip_prefix("/login/").map(|r| vec![r.to_string()]),
@@ -939,6 +950,10 @@ impl App {
         let mut response = Response::new();
         if compare_token(&token, &self.access_token)? {
             response.set_cookie(self.cookie_id, &token);
+            if page_name == "update" {
+                response.redirect("/update#check"); // from the notification: check at once
+                return Ok(response);
+            }
             let page = if page_name == "user_phrase_editor" {
                 page_name
             } else {
@@ -1008,6 +1023,13 @@ impl App {
                     check_same_origin(request)?;
                 }
                 Backup::new(&Assets::from_env(), self.main_page).handle(name, method, request)
+            }
+            Target::Update(name) => {
+                self.authenticated(request)?;
+                if method == "POST" {
+                    check_same_origin(request)?;
+                }
+                super::update::handle(name, method, request, &Assets::from_env(), self.main_page)
             }
         }
     }

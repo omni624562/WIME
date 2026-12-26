@@ -191,6 +191,8 @@ async fn run_worker() {
     let registry = BackendRegistry::load(&pime_root);
     print_diagnostics(&registry);
 
+    tokio::spawn(run_update_checks(pime_root));
+
     let backend_manager = BackendManager::new(registry);
     // apps that loaded PIMETextService.dll before an upgrade still use the old
     // name (acl::legacy_launcher_pipe_name)
@@ -202,6 +204,36 @@ async fn run_worker() {
     backend_manager.prewarm().await;
     let server = pipe_server::PipeServer::new(pipe_name, backend_manager);
     server.run().await;
+}
+
+/// Runs the settings tool's daily update check (cinbase-rs/src/configtool/update.rs)
+/// a while after logon and every few hours. It ends at once unless the user switched
+/// the check on, and itself sees to it that it looks at most once a day.
+async fn run_update_checks(pime_root: PathBuf) {
+    use std::time::Duration;
+    const FIRST: Duration = Duration::from_secs(5 * 60);
+    const EVERY: Duration = Duration::from_secs(4 * 60 * 60);
+    let tool = pime_root.join("cinbase_rs").join("wime-config.exe");
+    let mut delay = FIRST;
+    loop {
+        tokio::time::sleep(delay).await;
+        delay = EVERY;
+        if !tool.is_file() {
+            continue;
+        }
+        // waiting for it also keeps two from running at once (it stays while its
+        // notification does)
+        let result = tokio::process::Command::new(&tool)
+            .arg("update-check")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .await;
+        if let Err(e) = result {
+            warn!("Cannot start the update check: {}", e);
+        }
+    }
 }
 
 /// Prints available backends and GUID mappings for debugging.
