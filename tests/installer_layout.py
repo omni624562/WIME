@@ -5,11 +5,12 @@ from the log every file it adds, every Start-menu shortcut and every registry
 string it writes.
 
 Paths are relative to $INSTDIR, with backslashes, e.g. "cinbase_rs\\wime-config.exe".
+Paths are relative to $INSTDIR, with backslashes, e.g. "cinbase_rs\\wime-claude.exe".
 Files under $PLUGINSDIR (the installer's own temporary copies) are left out.
 
 The build needs the outputs of build.bat (the DLLs, PIMELauncher.exe,
-cinbase-rs's wime-cinbase.exe and wime-config.exe, both the 32-bit x86 and the
-ARM64 builds of those three, python/cinbase/json/*.json).
+cinbase-rs's wime-cinbase.exe, wime-config.exe and wime-claude.exe, both the 32-bit x86 and the
+ARM64 builds of those four, python/cinbase/json/*.json).
 missing_outputs() lists the ones that are not there.
 
 Run as a script to print the installer's size and file list:
@@ -34,6 +35,7 @@ ARM64_PROGRAMS = {
     "PIMELauncher.exe": os.path.join(ROOT, "PIMELauncher", "target", "aarch64-pc-windows-msvc", "release", "PIMELauncher.exe"),
     r"cinbase_rs\wime-cinbase.exe": os.path.join(ROOT, "cinbase-rs", "target", "aarch64-pc-windows-msvc", "release", "wime-cinbase.exe"),
     r"cinbase_rs\wime-config.exe": os.path.join(ROOT, "cinbase-rs", "target", "aarch64-pc-windows-msvc", "release", "wime-config.exe"),
+    r"cinbase_rs\wime-claude.exe": os.path.join(ROOT, "cinbase-rs", "target", "aarch64-pc-windows-msvc", "release", "wime-claude.exe"),
 }
 
 _PROGRAM_FILES = (os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
@@ -49,9 +51,11 @@ BUILD_OUTPUTS = (
     r"build\PIMELauncher\PIMELauncher.exe",
     r"cinbase-rs\target\i686-pc-windows-msvc\release\wime-cinbase.exe",
     r"cinbase-rs\target\i686-pc-windows-msvc\release\wime-config.exe",
+    r"cinbase-rs\target\i686-pc-windows-msvc\release\wime-claude.exe",
     r"PIMELauncher\target\aarch64-pc-windows-msvc\release\PIMELauncher.exe",
     r"cinbase-rs\target\aarch64-pc-windows-msvc\release\wime-cinbase.exe",
     r"cinbase-rs\target\aarch64-pc-windows-msvc\release\wime-config.exe",
+    r"cinbase-rs\target\aarch64-pc-windows-msvc\release\wime-claude.exe",
     r"python\cinbase\json\dayi3.json",
 )
 

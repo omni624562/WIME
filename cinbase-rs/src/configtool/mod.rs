@@ -17,6 +17,7 @@ pub mod assets;
 pub mod backup;
 pub mod chewing_tool;
 pub mod cinbase_tool;
+pub mod claude_page;
 pub mod http_get;
 pub mod lookup;
 pub mod multipart;

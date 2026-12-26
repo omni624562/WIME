@@ -24,6 +24,7 @@ pub mod candidate_theme;
 pub mod chewing;
 pub mod cin;
 pub mod cinbase;
+pub mod claude;
 pub mod config;
 pub mod configtool;
 pub mod data;
