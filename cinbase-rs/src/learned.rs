@@ -42,6 +42,8 @@ pub struct Learned {
     loaded: bool,
     dirty: bool,
     last_save: f64,
+    /// the restore stamp when the file was read (restore_stamp.rs)
+    restored: Option<std::time::SystemTime>,
 }
 
 /// 中文字（含擴充區、相容字）才學；標點、全形符號、英數都是一串的分界。
@@ -73,10 +75,21 @@ impl Learned {
     }
 
     fn ensure_loaded(&mut self) {
+        let restored = self
+            .path
+            .as_deref()
+            .and_then(Path::parent)
+            .and_then(crate::restore_stamp::current);
         if self.loaded {
-            return;
+            if restored == self.restored {
+                return;
+            }
+            // a backup was restored: what is in memory is the replaced data
+            self.entries.clear();
+            self.dirty = false;
         }
         self.loaded = true;
+        self.restored = restored;
         let Some(path) = &self.path else { return };
         let Ok(text) = std::fs::read_to_string(path) else {
             return;
@@ -170,6 +183,10 @@ impl Learned {
 
     /// 寫回檔案（暫存檔再改名）；不強制時至少隔 SAVE_INTERVAL_SECONDS
     pub fn save(&mut self, force: bool) {
+        if !self.dirty {
+            return;
+        }
+        self.ensure_loaded(); // drops the changes when a backup was restored meanwhile
         if !self.dirty {
             return;
         }
@@ -440,6 +457,34 @@ mod tests {
         assert!(!path.exists());
         assert!(dir.join("learned.json.bak").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_restored_file_is_read_again_and_not_written_over() {
+        let pime =
+            std::env::temp_dir().join(format!("wime-learned-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&pime);
+        let path = pime.join("cinbase").join("learned.json");
+        let mut l = Learned::with_path(path.clone());
+        l.add("今", "天");
+        l.save(true);
+        l.add("今", "晚"); // not saved yet
+        let restored = r#"{"version":1,"entries":{"你":[["好",3,1.0]]}}"#;
+        std::fs::write(&path, restored).unwrap();
+        crate::restore_stamp::touch(&pime).unwrap();
+        l.save(true);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), restored);
+        assert_eq!(l.suggestions("你", 5), vec!["好"]);
+        assert!(l.suggestions("今", 5).is_empty());
+        // and learning goes on from there, also after a second restore
+        l.add("你", "們");
+        crate::restore_stamp::touch(&pime).unwrap();
+        assert_eq!(l.suggestions("你", 5), vec!["好"]);
+        l.add("你", "們");
+        l.save(true);
+        let mut again = Learned::with_path(path);
+        assert_eq!(again.suggestions("你", 5), vec!["好", "們"]);
+        let _ = std::fs::remove_dir_all(&pime);
     }
 
     #[test]

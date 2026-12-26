@@ -808,3 +808,29 @@ fn wildcard_cache_is_lru_of_32() {
         ["明", "朋", "月"]
     );
 }
+
+#[test]
+fn restored_counts_are_read_again_and_not_written_over() {
+    let pime = std::env::temp_dir().join(format!("wime-count-restore-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&pime);
+    let dir = pime.join("chedayi");
+    let table = r#"{"chardefs": {"a": ["今", "天"]}}"#;
+    let mut c = Cin::from_json(table, "x", false, dir.clone()).unwrap();
+    c.add_count("a", "今", "");
+    let restored = r#"{"a":{"天":{"count":7,"last":1.0,"prev":{}}}}"#;
+    std::fs::write(dir.join("cincount.json"), restored).unwrap();
+    crate::restore_stamp::touch(&pime).unwrap();
+    c.save_count_file(true).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(dir.join("cincount.json")).unwrap(),
+        restored
+    );
+    assert_eq!(c.cincount()["a"].keys().collect::<Vec<_>>(), vec!["天"]);
+    // counting goes on from the restored numbers
+    c.add_count("a", "天", "");
+    c.save_count_file(true).unwrap();
+    let saved = std::fs::read_to_string(dir.join("cincount.json")).unwrap();
+    assert!(saved.contains(r#""count":8"#), "{}", saved);
+    drop(c);
+    let _ = std::fs::remove_dir_all(&pime);
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIME 備份與還原</title>
+<style>
+:root { color-scheme: light dark; --bg: #f4f6f9; --card: #fff; --text: #1f2933; --muted: #52606d;
+        --line: #d5dce4; --accent: #0b5cad; --on-accent: #fff; --error: #b42318; }
+@media (prefers-color-scheme: dark) {
+    :root { --bg: #15191e; --card: #20262d; --text: #e6eaee; --muted: #a9b4bf;
+            --line: #3a434d; --accent: #7ab8f5; --on-accent: #10161c; --error: #ff9b8f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+       font-family: "Segoe UI", "Microsoft JhengHei", sans-serif; }
+main { max-width: 44rem; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 1.6rem; margin: 8px 0 16px; }
+h2 { font-size: 1.15rem; margin: 0 0 8px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+          padding: 16px 20px; margin-bottom: 16px; }
+a { color: var(--accent); }
+.hint { color: var(--muted); font-size: .92rem; }
+button { font: inherit; font-weight: 600; padding: 8px 18px; border-radius: 6px; cursor: pointer;
+         border: 1px solid var(--accent); background: var(--card); color: var(--accent); }
+button.primary { background: var(--accent); color: var(--on-accent); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#status { white-space: pre-line; overflow-wrap: anywhere; }
+#status.error { color: var(--error); font-weight: 600; }
+dialog { background: var(--card); color: var(--text); border: 1px solid var(--line);
+         border-radius: 8px; max-width: 34rem; padding: 20px; }
+dialog::backdrop { background: rgba(0, 0, 0, .45); }
+.buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+    <a href="/{main_page}.html" id="back">← 回到設定</a>
+    <h1>備份與還原</h1>
+    <section>
+        <h2>備份</h2>
+        <p>把大易、酷倉、注音、新酷音的設定、自訂的符號與字詞、選字習慣和個人聯想詞存成一個檔案。</p>
+        <button type="button" class="primary" id="save">下載備份檔</button>
+        <p class="hint">備份檔沒有加密，裡面有你打過的詞，請收在只有自己看得到的地方。</p>
+    </section>
+    <section>
+        <h2>還原</h2>
+        <p>用備份檔換掉現在的設定和詞庫。還原前會先自動備份現在的資料。不用重開機：設定幾秒內生效，選字習慣最慢約一分鐘。</p>
+        <button type="button" id="choose">選擇備份檔…</button>
+        <input type="file" id="file" accept=".json" aria-label="選擇備份檔" hidden>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+</main>
+<dialog id="confirm" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">要用這個備份還原嗎？</h2>
+    <p id="confirmDate"></p>
+    <ul id="confirmList"></ul>
+    <p>以上項目會換成備份裡的內容。備份裡沒有的資料不會更動。</p>
+    <div class="buttons">
+        <button type="button" id="cancel" autofocus>取消</button>
+        <button type="button" class="primary" id="restore">還原</button>
+    </div>
+</dialog>
+<script>
+"use strict";
+(function () {
+    var IMES = { chedayi: "大易", checj: "酷倉", chephonetic: "注音", chewing: "新酷音" };
+    var KINDS = { "config.json": "設定", "cincount.json": "選字習慣", "symbols.dat": "特殊符號",
+                  "swkb.dat": "簡易符號", "fsymbols.dat": "全形標點", "userphrase.dat": "自訂聯想字詞",
+                  "excludephrase.dat": "排除的聯想字詞", "flangs.dat": "外語文字",
+                  "extendtable.dat": "擴展碼表", "chewing.dat": "使用者詞庫" };
+    var byId = function (id) { return document.getElementById(id); };
+    var chosen = null;
+
+    // [["大易", ["設定", ...]], ...]，不認得的檔名列成「其他」
+    function describe(names) {
+        var groups = [];
+        names.forEach(function (name) {
+            var parts = name.split("/");
+            var ime = name === "cinbase/learned.json" ? "大易、酷倉、注音共用" : IMES[parts[0]] || "其他";
+            var kind = name === "cinbase/learned.json" ? "個人聯想詞" : KINDS[parts[1]] || name;
+            var group = groups.filter(function (g) { return g[0] === ime; })[0];
+            if (!group) { groups.push(group = [ime, []]); }
+            group[1].push(kind);
+        });
+        return groups;
+    }
+    function lines(names) {
+        return describe(names).map(function (g) { return g[0] + "：" + g[1].join("、"); });
+    }
+    function status(text, isError) {
+        byId("status").textContent = text;
+        byId("status").className = isError ? "error" : "";
+    }
+    function failure(action, code) {
+        if (code === 403 || code === 0) {
+            return action + "失敗：設定工具已關閉或逾時，請從輸入法的「設定」重新開啟。";
+        }
+        if (code === 409) { return "這個備份是較新版的 WIME 做的，請先更新 WIME 再還原。"; }
+        if (code === 400) { return "這不是 WIME 的備份檔，或檔案已損毀。現在的資料沒有變更。"; }
+        if (code === 413) { return "備份檔太大，無法還原。現在的資料沒有變更。"; }
+        return action + "失敗：設定檔可能正被其他程式開著，請稍後再試一次。";
+    }
+
+    byId("save").addEventListener("click", function () {
+        var button = this;
+        button.disabled = true;
+        status("正在備份…");
+        fetch("/backup_file").then(function (reply) {
+            if (!reply.ok) { throw reply.status; }
+            return reply.blob();
+        }).then(function (blob) {
+            var now = new Date();
+            var pad = function (n) { return String(n).padStart(2, "0"); };
+            var link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "WIME備份-" + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + ".json";
+            link.click();
+            setTimeout(function () { URL.revokeObjectURL(link.href); }, 60000);
+            status("備份檔已交給瀏覽器下載：" + link.download);
+        }).catch(function (code) {
+            status(failure("備份", typeof code === "number" ? code : 0), true);
+        }).then(function () { button.disabled = false; });
+    });
+
+    byId("choose").addEventListener("click", function () { byId("file").click(); });
+    byId("file").addEventListener("change", function () {
+        var file = this.files[0];
+        this.value = "";  // 再選同一個檔案也要觸發 change
+        if (!file) { return; }
+        status("");
+        file.text().then(function (text) {
+            var backup = null;
+            try { backup = JSON.parse(text); } catch (e) { /* 下面一起回報 */ }
+            var files = backup && backup.format === "wime-backup" && backup.files;
+            if (!files || typeof files !== "object" || !Object.keys(files).length) {
+                status(failure("還原", 400), true);
+                return;
+            }
+            chosen = text;
+            byId("confirmDate").textContent = "備份時間：" + (backup.created ?
+                new Date(backup.created * 1000).toLocaleString("zh-TW") : "不明");
+            byId("confirmList").textContent = "";
+            lines(Object.keys(files)).forEach(function (line) {
+                byId("confirmList").appendChild(document.createElement("li")).textContent = line;
+            });
+            byId("confirm").showModal();
+        }).catch(function () { status("讀不到這個檔案，請再選一次。", true); });
+    });
+    byId("cancel").addEventListener("click", function () { byId("confirm").close(); });
+    byId("restore").addEventListener("click", function () {
+        byId("confirm").close();
+        byId("choose").disabled = byId("save").disabled = true;
+        status("正在還原…");
+        fetch("/backup_file", { method: "POST", headers: { "Content-Type": "application/json" }, body: chosen })
+            .then(function (reply) {
+                if (!reply.ok) { throw reply.status; }
+                return reply.json();
+            }).then(function (result) {
+                var text = "還原完成。\n" + lines(result.restored).join("\n");
+                if (result.skipped.length) {
+                    text += "\n\n以下內容無法使用，沒有還原：\n" + lines(result.skipped).join("\n");
+                }
+                status(text + "\n\n還原前的資料存在：\n" + result.undo + "\n想改回來，就用這個檔案再還原一次。");
+            }).catch(function (code) {
+                status(failure("還原", typeof code === "number" ? code : 0), true);
+            }).then(function () {
+                chosen = null;
+                byId("choose").disabled = byId("save").disabled = false;
+            });
+    });
+    // 和設定頁一樣，頁面開著時設定工具不能結束
+    setInterval(function () { fetch("/keep_alive?" + Date.now()).catch(function () {}); }, 20000);
+})();
+</script>
+</body>
+</html>

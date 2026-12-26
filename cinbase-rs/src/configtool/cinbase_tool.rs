@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 pub const COOKIE_ID: &str = "cinbase_config_token";
 
 /// CinBaseConfig.ignoreSaveList: never written to config.json by a POST
-const IGNORE_SAVE_LIST: &[&str] = &[
+pub const IGNORE_SAVE_LIST: &[&str] = &[
     "ignoreSaveList",
     "curdir",
     "cinFileList",
