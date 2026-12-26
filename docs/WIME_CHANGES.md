@@ -428,6 +428,7 @@ cinbase 神模組開始以 strangler 模式拆分，先抽出兩塊已有測試�
 - 使用者要有自己的 Anthropic API 金鑰；金鑰由 Windows（DPAPI）加密存在 `%APPDATA%\PIME\claude.key`，不進備份檔、不顯示在網頁。
 - 獨立的程式 `wime-claude.exe`（官方 Rust SDK），不在打字的程序裡。用 UI Automation 讀選取的文字，不碰剪貼簿；密碼欄位不讀。按下功能按鈕才送出，而且只送視窗裡的文字。
 - 取代前會確認原本的文字還選著、而且可以編輯；終端機不能取代，只能複製。
+- beta33 之後修正：Edge、Chrome 和 Electron 程式開啟後第一次按快捷鍵會讀不到選取的文字（Chromium 被問過才準備文字），現在最多等 1.5 秒。
 
 ## 檢查更新（2026-12-26）
 
