@@ -881,6 +881,8 @@ impl App {
             ("/claude_save", "claude_save"),
             ("/claude_key", "claude_key"),
             ("/claude_test", "claude_test"),
+            ("/claude_chars", "claude_chars"),
+            ("/claude_phrases", "claude_phrases"),
         ] {
             routes.push(Route::exact(path, Target::Claude(name)));
         }
@@ -1040,6 +1042,8 @@ impl App {
                 if method == "POST" {
                     check_same_origin(request)?;
                 }
+                // Claude may take a minute, and keep_alive must get through meanwhile
+                drop(tool);
                 super::claude_page::handle(name, method, request, self.main_page)
             }
             Target::Update(name) => {

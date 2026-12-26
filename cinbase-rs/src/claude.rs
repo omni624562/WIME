@@ -41,6 +41,12 @@ pub const HOTKEYS: &[(&str, u32, u32)] = &[
     ("Ctrl+Shift+F9", 0x0002 | 0x0004, 0x78),
 ];
 
+/// Arguments of wime-claude.exe: answer a question about the text on stdin
+pub const FIND_CHARS: &str = "find-chars";
+pub const FIND_PHRASES: &str = "find-phrases";
+/// Characters in such a text; a longer one is refused, not cut
+pub const MAX_ASK: usize = 10000;
+
 /// Exit codes of `wime-claude.exe test-key`
 pub const TEST_OK: i32 = 0;
 pub const TEST_NO_KEY: i32 = 10;

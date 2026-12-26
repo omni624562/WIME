@@ -19,6 +19,14 @@
         </form>
         <p class="hint">一次最多查 20 個不同的字。</p>
     </section>
+    <section>
+        <h2>不知道是什麼字？用描述找</h2>
+        <form id="describe" class="row" hidden>
+            <input type="text" id="description" aria-label="字的描述" size="34" maxlength="500" autocomplete="off" placeholder="例如：三個石頭疊在一起">
+            <button type="submit">請 Claude 找</button>
+        </form>
+        <p class="hint" id="describeHint">可以說部件、讀音、意思或用在哪個詞。</p>
+    </section>
     <p id="status" role="status" aria-live="polite"></p>
     <div id="results"></div>
 </main>
@@ -102,6 +110,9 @@
         answer.chars.forEach(function (item) {
             var section = element("section");
             section.appendChild(element("h2", item.char, "char"));
+            if (reasons[item.char]) {
+                section.appendChild(element("p", "Claude 的說明：" + reasons[item.char], "hint"));
+            }
             var table = element("table");
             answer.tables.forEach(function (name, i) {
                 var current = i === answer.selected;
@@ -125,6 +136,7 @@
         });
     }
     var searched = "";
+    var reasons = {};
     function search(message) {
         return post("/lookup_chars", { text: searched }).then(function (answer) {
             byId("results").textContent = "";
@@ -135,6 +147,7 @@
     byId("search").addEventListener("submit", function (event) {
         event.preventDefault();
         searched = byId("text").value.trim();
+        reasons = {};
         if (!searched) {
             status("請先輸入要查的字。", true);
             byId("text").focus();
@@ -145,6 +158,42 @@
             status(failure("查詢", typeof code === "number" ? code : 0), true);
         });
     });
+    // Claude 只猜是哪個字，字根一律由上面的 search() 查 WIME 自己的碼表
+    byId("describe").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var text = byId("description").value.trim();
+        if (!text) {
+            status("請先描述要找的字。", true);
+            byId("description").focus();
+            return;
+        }
+        var button = this.querySelector("button");
+        button.disabled = true;
+        byId("results").textContent = "";
+        status("Claude 尋找中，可能要等十幾秒…");
+        post("/claude_chars", { text: text }).then(function (reply) {
+            if (reply.error) { status(reply.error, true); return; }
+            if (!reply.chars.length) { status("Claude 沒有找到符合的字，換個說法再試試看。", true); return; }
+            reasons = {};
+            searched = reply.chars.map(function (c) { reasons[c.char] = c.why; return c.char; }).join("");
+            return search("Claude 找到 " + reply.chars.length + " 個可能的字，請自己確認是不是要找的。");
+        }).catch(function (code) {
+            status(code === 409 ? "上一次的要求還在處理，請稍等。" :
+                   failure("尋找", typeof code === "number" && code !== 400 ? code : 500), true);
+        }).then(function () { button.disabled = false; });
+    });
+    fetch("/claude_state", { cache: "no-store" }).then(function (reply) { return reply.json(); }).then(function (s) {
+        byId("describe").hidden = !s.has_key;
+        if (s.has_key) {
+            byId("describeHint").textContent += "按下按鈕後，描述會送給 Anthropic 的 Claude 處理，費用算在你的 API 金鑰。";
+        } else {
+            byId("describeHint").textContent = "這個功能會用到 Claude，要先";
+            var link = element("a", "儲存 API 金鑰");
+            link.href = "/claude";
+            byId("describeHint").appendChild(link);
+            byId("describeHint").appendChild(document.createTextNode("。"));
+        }
+    }).catch(function () {});
     // 和設定頁一樣，頁面開著時設定工具不能結束
     setInterval(function () { fetch("/keep_alive?" + Date.now()).catch(function () {}); }, 20000);
 })();

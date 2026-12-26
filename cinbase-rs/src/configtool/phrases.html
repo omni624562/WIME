@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIME 從文章整理詞庫</title>
+<style>
+{style}</style>
+</head>
+<body>
+<main>
+    <a href="/{main_page}.html" id="back">← 回到設定</a>
+    <h1>從文章整理詞庫</h1>
+    <section>
+        <p>貼上一段文章，請 Claude 挑出人名、地名、專有名詞等值得加進詞庫的詞。你確認後才會加入。</p>
+        <p id="noKey" hidden>這個功能會用到 Claude，要先<a href="/claude">儲存 API 金鑰</a>。</p>
+        <form id="find" hidden>
+            <textarea id="text" rows="9" aria-label="文章內容"></textarea>
+            <p class="hint">一次最多 10,000 字。按下按鈕後，上面的文字會送給 Anthropic 的 Claude 處理，費用算在你的 API 金鑰。請不要貼上機密內容。</p>
+            <button type="submit" class="primary">請 Claude 挑詞</button>
+        </form>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="found" hidden>
+        <h2>挑出的詞</h2>
+        <p class="hint" id="foundHint"></p>
+        <form id="add">
+            <table id="list"></table>
+            <div class="row">
+                <button type="submit" class="primary">加入勾選的詞</button>
+                <button type="button" id="all">全選</button>
+                <button type="button" id="none">全不選</button>
+            </div>
+        </form>
+    </section>
+</main>
+<script>
+"use strict";
+(function () {
+    var MAX = 10000;
+    var byId = function (id) { return document.getElementById(id); };
+    var rows = [];
+    function status(text, isError) {
+        byId("status").textContent = text;
+        byId("status").className = isError ? "error" : "";
+    }
+    function post(url, data) {
+        return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(data) }).then(function (reply) {
+            if (!reply.ok) { throw reply.status; }
+            return reply.json();
+        });
+    }
+    function failed(action) {
+        return function (code) {
+            status(code === 409 ? "上一次的要求還在處理，請稍等。" :
+                code === 503 ? "目前打不開新酷音的詞庫，請稍後再試一次。" :
+                code === 403 || typeof code !== "number" ?
+                    "設定工具已關閉或逾時，請從輸入法的「設定」重新開啟。" :
+                    action + "失敗，請稍後再試一次。", true);
+        };
+    }
+    function show(reply) {
+        rows = [];
+        var table = byId("list");
+        table.textContent = "";
+        reply.items.forEach(function (item) {
+            var tr = document.createElement("tr");
+            var cell = document.createElement("td");
+            var label = document.createElement("label");
+            var box = document.createElement("input");
+            box.type = "checkbox";
+            box.checked = !item.exists && item.certain !== false;
+            box.disabled = item.exists;
+            label.appendChild(box);
+            label.appendChild(document.createTextNode(" " + item.phrase));
+            cell.appendChild(label);
+            tr.appendChild(cell);
+            var reading = null;
+            if (item.bopomofo !== undefined) {
+                cell = document.createElement("td");
+                reading = document.createElement("input");
+                reading.type = "text";
+                reading.value = item.bopomofo;
+                reading.size = 24;
+                reading.disabled = item.exists;
+                reading.setAttribute("aria-label", item.phrase + "的注音");
+                cell.appendChild(reading);
+                tr.appendChild(cell);
+            }
+            cell = document.createElement("td");
+            cell.textContent = item.exists ? "已經有了" : item.certain === false ? "請確認注音" : "";
+            cell.className = item.certain === false ? "missing" : "hint";
+            tr.appendChild(cell);
+            table.appendChild(tr);
+            rows.push({ phrase: item.phrase, box: box, reading: reading });
+        });
+        byId("foundHint").textContent = reply.items.some(function (i) { return i.bopomofo !== undefined; }) ?
+            "注音可以修改，每個字之間空一格。加入後打這些音就會出現這個詞。" :
+            "加入後，打第一個字就會提示後面的字。" + (reply.suggestions_off ?
+                "目前「聯想字詞」的「中文模式下輸出字串後顯示聯想字詞」沒有開啟，要到設定頁開啟才會提示。" : "");
+        byId("found").hidden = false;
+    }
+    byId("find").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var text = byId("text").value.trim();
+        var length = Array.from(text).length;
+        if (!text || length > MAX) {
+            status(text ? "文章有 " + length + " 字，超過 10,000 字的上限，請分段處理。" : "請先貼上文章。", true);
+            byId("text").focus();
+            return;
+        }
+        var button = this.querySelector("button");
+        button.disabled = true;
+        byId("found").hidden = true;
+        status("Claude 處理中，可能要等一分鐘左右…");
+        post("/claude_phrases", { text: text }).then(function (reply) {
+            if (reply.error) { status(reply.error, true); return; }
+            if (!reply.phrases.length) { status("這段文章裡沒有找到值得加進詞庫的詞。"); return; }
+            return post("/phrases_check", { phrases: reply.phrases }).then(function (checked) {
+                show(checked);
+                status("挑出 " + checked.items.length + " 個詞，還沒有加入。請取消不要的，再按「加入勾選的詞」。");
+            });
+        }).catch(failed("處理")).then(function () { button.disabled = false; });
+    });
+    function tick(value) {
+        rows.forEach(function (r) { if (!r.box.disabled) { r.box.checked = value; } });
+    }
+    byId("all").addEventListener("click", function () { tick(true); });
+    byId("none").addEventListener("click", function () { tick(false); });
+    byId("add").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var chosen = rows.filter(function (r) { return r.box.checked && !r.box.disabled; });
+        if (!chosen.length) { status("還沒有勾選要加入的詞。", true); return; }
+        var button = this.querySelector("button");
+        button.disabled = true;
+        post("/phrases_add", { phrases: chosen.map(function (r) {
+            return { phrase: r.phrase, bopomofo: r.reading ? r.reading.value : "" };
+        }) }).then(function (reply) {
+            chosen.forEach(function (r) {
+                if (reply.failed.indexOf(r.phrase) < 0) {
+                    r.box.disabled = true;
+                    if (r.reading) { r.reading.disabled = true; }
+                }
+            });
+            status("已加入 " + reply.added + " 個詞，切換到輸入法後幾秒內就能用。" + (reply.failed.length ?
+                "\n沒有加入：" + reply.failed.join("、") + "。請確認注音，每個字要有一個音，中間空一格。" : ""),
+                reply.failed.length > 0);
+        }).catch(failed("加入")).then(function () { button.disabled = false; });
+    });
+    fetch("/claude_state", { cache: "no-store" }).then(function (reply) {
+        if (!reply.ok) { throw reply.status; }
+        return reply.json();
+    }).then(function (s) {
+        byId("find").hidden = !s.has_key;
+        byId("noKey").hidden = s.has_key;
+    }).catch(failed("讀取"));
+    // 和設定頁一樣，頁面開著時設定工具不能結束
+    setInterval(function () { fetch("/keep_alive?" + Date.now()).catch(function () {}); }, 20000);
+})();
+</script>
+</body>
+</html>
