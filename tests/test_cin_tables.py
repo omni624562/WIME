@@ -55,6 +55,47 @@ class ShippedTableTests(unittest.TestCase):
         for key in (";;", "06"):
             self.assertFalse(any('"' in value for value in chardefs[key]), key)
 
+    @h.requires_tables
+    def test_dayi3_has_the_characters_added_from_thdayi(self):
+        # 珉 (5rj5 in thdayi) could not be typed with 大易三碼: 5r5 said 查無此字
+        with open(os.path.join(h.JSON_DIR, "dayi3.json"), encoding="utf-8") as f:
+            chardefs = json.load(f)["chardefs"]
+        self.assertEqual(chardefs["5r5"], ["珉"])
+        self.assertEqual(chardefs["v.;"], ["飆"])
+        # added after the characters the code already had
+        self.assertEqual(chardefs["7sj"], ["冑", "囿", "胄"])
+        self.assertEqual(chardefs["ubo"], ["苟", "茍"])
+        self.assertEqual(chardefs["wxf"], ["峰", "峯"])
+        self.assertLessEqual(max(map(len, chardefs)), 3)
+
+    def test_thdayi3_is_generated_from_the_other_tables(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("make_thdayi3", os.path.join(h.ROOT, "tools", "make_thdayi3.py"))
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        with open(os.path.join(CIN_DIR, "thdayi3.cin"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), tool.build(), "run: python tools/make_thdayi3.py")
+
+    @h.requires_tables
+    def test_thdayi3_codes(self):
+        with open(os.path.join(h.JSON_DIR, "thdayi3.json"), encoding="utf-8") as f:
+            chardefs = json.load(f)["chardefs"]
+        self.assertEqual(chardefs["5r5"], ["珉"])
+        # common characters where 大易三碼 has them
+        self.assertEqual(chardefs["aex"][:2], ["使", "便"])
+        self.assertEqual(max(map(len, chardefs)), 3)
+        self.assertEqual(len({char for chars in chardefs.values() for char in chars}), 20902)
+
+    @h.requires_tables
+    def test_dayi3_two_key_codes_still_commit_by_themselves(self):
+        # 單一候選字自動送出 waits when a longer code starts with the same keys, so the
+        # added codes must not be the first ones below an existing code
+        with open(os.path.join(h.JSON_DIR, "dayi3.json"), encoding="utf-8") as f:
+            chardefs = json.load(f)["chardefs"]
+        for code in ("y1", "76", "w1", "3.", "k1", "bt"):
+            with self.subTest(code=code):
+                self.assertEqual([c for c in chardefs if c.startswith(code) and c != code], [])
+
 
 CIN_DIR = os.path.join(h.PYTHON_DIR, "cinbase", "cin")
 TOOLS_DIR = os.path.join(h.PYTHON_DIR, "cinbase", "tools")

@@ -227,7 +227,11 @@ pub struct ChewingService {
     has_lang_buttons: bool,
     update_switch_lang_icon: bool,
     user_phrase_fallback: bool,
+    /// 使用者詞庫打不開的警告還沒顯示
+    user_phrase_warning_pending: bool,
     composition_sync_pending: bool,
+    /// 按過一次 Ctrl+Del、等再按一次才刪除的詞；bool：第一次的 Del 已經放開（按住不放的重複鍵不算）
+    delete_confirm: Option<(String, bool)>,
     last_candidate_ui_args: Option<Map<String, Value>>,
     sel_keys: String,
 }
@@ -253,7 +257,9 @@ impl ChewingService {
             has_lang_buttons: false,
             update_switch_lang_icon: false,
             user_phrase_fallback: false,
+            user_phrase_warning_pending: false,
             composition_sync_pending: false,
+            delete_confirm: None,
             last_candidate_ui_args: None,
             sel_keys: String::new(),
         }
@@ -458,9 +464,16 @@ impl ChewingService {
         };
         self.user_phrase_fallback = true;
         if !USER_PHRASE_WARNING_SHOWN.get() {
-            USER_PHRASE_WARNING_SHOWN.set(true);
-            self.ts
-                .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+            if crate::cinbase::learned_list::rust_only_behavior() {
+                // 這裡常在 onActivate 裡，回覆沒有 edit session，DLL 不會顯示訊息；
+                // 留到下一個按鍵的 onKeyDown 再顯示（after_key_down），顯示了才算數
+                self.user_phrase_warning_pending = true;
+            } else {
+                // 差異測試：和 Python 參考後端一樣當場送出
+                USER_PHRASE_WARNING_SHOWN.set(true);
+                self.ts
+                    .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+            }
         }
         Some(ctx)
     }
@@ -735,6 +748,18 @@ impl ChewingService {
             return;
         }
         if key_code == VK_DELETE {
+            // 刪除沒辦法復原：第一次只提示，放開後對同一個詞再按一次才刪
+            if crate::cinbase::learned_list::rust_only_behavior() {
+                match self.delete_confirm.take() {
+                    Some((phrase, true)) if phrase == target_phrase => {}
+                    _ => {
+                        self.delete_confirm = Some((target_phrase.to_string(), false));
+                        self.ts
+                            .show_message(&format!("再按 Ctrl+Del 刪除「{}」", target_phrase), 3);
+                        return;
+                    }
+                }
+            }
             for b in &readings {
                 self.ctx().userphrase_remove(target_phrase, b);
             }
@@ -948,6 +973,12 @@ impl Service for ChewingService {
     /// CI:521 filterKeyDown
     fn filter_key_down(&mut self, ev: &KeyEvent) -> Result<Value, String> {
         self.last_key_event = Some(ev.clone());
+        // 按了別的鍵就不再等第二次 Ctrl+Del
+        if !(ev.key_code == VK_DELETE && ev.is_key_down(VK_CONTROL))
+            && !crate::cinbase::learned_list::is_modifier(ev.key_code)
+        {
+            self.delete_confirm = None;
+        }
         if self.last_key_down_time == 0.0 {
             self.last_key_down_time = env::time();
         }
@@ -1010,6 +1041,29 @@ impl Service for ChewingService {
     }
 
     /// CI:675 onKeyDown
+    fn select_candidate(&mut self, index: usize) -> Result<bool, String> {
+        if self.ctx.is_none() || !self.ts.show_candidates || index >= self.ts.candidate_list.len() {
+            return Ok(false);
+        }
+        self.delete_confirm = None;
+        self.ts.set_candidate_cursor(index as i64);
+        // Enter 送出反白的那個
+        let handled = self.on_key_down(&KeyEvent::plain(VK_RETURN, 0x0D))?;
+        Ok(crate::cinbase::pyutil::py_truthy(&handled))
+    }
+
+    fn after_key_down(&mut self) {
+        if self.user_phrase_warning_pending
+            && !USER_PHRASE_WARNING_SHOWN.get()
+            && !self.ts.current_reply.contains_key("showMessage")
+        {
+            self.user_phrase_warning_pending = false;
+            USER_PHRASE_WARNING_SHOWN.set(true);
+            self.ts
+                .show_message("無法開啟新酷音使用者詞庫，這次學到的詞不會儲存", 5);
+        }
+    }
+
     fn on_key_down(&mut self, ev: &KeyEvent) -> Result<Value, String> {
         if self.ctx.is_none() {
             return Ok(json!(false));
@@ -1323,6 +1377,11 @@ impl Service for ChewingService {
 
     /// CI:977 filterKeyUp
     fn filter_key_up(&mut self, ev: &KeyEvent) -> Result<Value, String> {
+        if ev.key_code == VK_DELETE {
+            if let Some((_, released)) = &mut self.delete_confirm {
+                *released = true;
+            }
+        }
         let last_is_shift = self
             .last_key_event
             .as_ref()
@@ -1478,23 +1537,22 @@ impl Service for ChewingService {
             {"text": lang_text, "id": ID_SWITCH_LANG, "checked": self.lang_mode == CHINESE_MODE, "enabled": can_switch},
             {"text": shape_text, "id": ID_SWITCH_SHAPE, "checked": self.shape_mode == FULLSHAPE_MODE, "enabled": can_switch},
             {},
-            {"text": "新酷音官方網站 (&W)", "id": ID_WEBSITE},
-            {"text": "新酷音線上討論區 (&G)", "id": ID_GROUP},
+            {"text": "設定新酷音輸入法(&C)", "id": ID_SETTINGS},
+            {"text": "編輯新酷音使用者詞庫(&E)", "id": ID_USER_PHRASE_EDITOR},
             {},
-            {"text": "軟體本身的建議及錯誤回報 (&B)", "id": ID_BUGREPORT},
-            {"text": "注音及選字選詞錯誤回報 (&P)", "id": ID_DICT_BUGREPORT},
-            {},
-            {"text": "編輯使用者詞庫 (&E)", "id": ID_USER_PHRASE_EDITOR},
-            {"text": "設定新酷音輸入法 (&C)", "id": ID_SETTINGS},
-            {},
-            {"text": "網路辭典 (&D)", "submenu": [
+            {"text": "網路辭典(&D)", "submenu": [
                 {"text": "萌典 (moedict)", "id": ID_MOEDICT},
                 {},
                 {"text": "教育部國語辭典", "id": ID_DICT},
                 {"text": "教育部國語辭典簡編本", "id": ID_SIMPDICT},
                 {"text": "教育部國語小字典", "id": ID_LITTLEDICT},
                 {"text": "教育部成語典", "id": ID_PROVERBDICT},
-            ]}
+            ]},
+            {"text": "新酷音官方網站(&W)", "id": ID_WEBSITE},
+            {"text": "新酷音線上討論區(&G)", "id": ID_GROUP},
+            {},
+            {"text": "回報問題(&B)", "id": ID_BUGREPORT},
+            {"text": "回報注音或選字錯誤(&P)", "id": ID_DICT_BUGREPORT},
         ])))
     }
 

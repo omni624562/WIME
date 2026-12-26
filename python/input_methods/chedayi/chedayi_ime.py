@@ -20,7 +20,7 @@ from cinbase.ime_base import CinBaseTextService
 class CheDayiTextService(CinBaseTextService):
     IME_DIR_NAME   = "chedayi"
     MAX_CHAR_LENGTH = 4
-    CIN_FILE_LIST  = ["thdayi.json", "dayi4.json", "dayi3.json"]
+    CIN_FILE_LIST  = ["thdayi.json", "dayi4.json", "dayi3.json", "thdayi3.json"]
 
     def __init__(self, client):
         super().__init__(client, CinTable, RCinTable, HCinTable)
@@ -33,7 +33,7 @@ class CheDayiTextService(CinBaseTextService):
     def onKeyDown(self, keyEvent):
         if self.cfg.selCinType == 0 or self.cfg.selCinType == 1:
             self.maxCharLength = 4
-        elif self.cfg.selCinType == 2:
+        elif self.cfg.selCinType in (2, 3):
             self.maxCharLength = 3
 
         charCode = keyEvent.charCode

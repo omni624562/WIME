@@ -81,6 +81,17 @@ function serverErrorMessage(xhr, action) {
     return action + "失敗（HTTP " + status + "）。<br>請關閉此頁後重新開啟設定再試一次。";
 }
 
+// 儲存時連不上設定工具：變更只剩這一頁還有，不能直接叫使用者關掉頁面
+function sessionLostMessage(xhr, action, br) {
+    var status = xhr ? xhr.status : 0;
+    if (status && status !== 403) {
+        return serverErrorMessage(xhr, action) + br + "這次的變更尚未儲存。";
+    }
+    return action + "失敗：" + (status ? "設定工具的工作階段已失效。" : "無法連線到設定工具（可能已關閉）。") + br +
+        "這次的變更還沒有儲存，關掉這一頁就會不見。" + br +
+        "請先把改過的文字複製起來，再從輸入法的「設定」重新開啟。";
+}
+
 // 載入失敗時頁面欄位全是空的，放一條固定橫幅說明原因，而不是留一頁空白。
 function showConfigLoadError(xhr) {
     $(function() {
@@ -104,7 +115,8 @@ function showConfigSaveError(xhr) {
         message = "儲存設定失敗：設定檔無法寫入（可能正被其他程式開著）。<br>" +
             "頁面上的變更還在，請稍後再按一次「套用設定」。";
     } else {
-        message = serverErrorMessage(xhr, "儲存設定") + "<br>這次的變更尚未儲存。";
+        // 關掉頁面會丟掉這次的變更：先請使用者把打好的文字複製出來
+        message = sessionLostMessage(xhr, "儲存設定", "<br>");
     }
     if ($.jAlert) {
         $.jAlert({
@@ -530,7 +542,7 @@ function createCandidateMessagePreview(sample, messageStyle) {
     else if (messageStyle == "dot") {
         row.append($("<span>").addClass("candidate-preview-message-dot"));
     }
-    row.append($("<span>").addClass("candidate-preview-message-text").text("查無組字"));
+    row.append($("<span>").addClass("candidate-preview-message-text").text("查無此字"));
     body.append(row);
     preview.append(body);
     return preview;
@@ -1058,7 +1070,8 @@ function epSearch() {
 }
 
 function epRenderCheckboxes(ch, candidates, currentExcluded) {
-    var $box = $("#epCheckboxes").empty();
+    var $box = $("#epCheckboxes").empty().data("char", ch);
+    $("#epApplyMsg").text("");
     candidates.forEach(function(p) {
         var isExcluded = currentExcluded.indexOf(p) !== -1;
         var id = "ep_cb_" + p;
@@ -1084,9 +1097,8 @@ function epShowOtherExclusions(currentChar) {
     if (!others.length) { $("#epExistingOther").hide(); return; }
     var $list = $("#epExistingOtherList").empty();
     others.forEach(function(c) {
-        var $chip = $("<span>")
-            .addClass("badge text-bg-secondary me-1 mb-1")
-            .css("cursor","pointer")
+        var $chip = $("<button>").attr("type", "button")
+            .addClass("badge border-0 text-bg-secondary me-1 mb-1")
             .attr("title", "點擊查詢「" + c + "」")
             .text(c + "（" + excluded[c].length + "）")
             .on("click", function() {
@@ -1100,7 +1112,7 @@ function epShowOtherExclusions(currentChar) {
 }
 
 function epApply() {
-    var ch = $("#epSearchChar").val().trim();
+    var ch = $("#epCheckboxes").data("char");  // 查詢框可能已經改成別的字
     if (!ch) return;
     var excluded = epParseExcluded();
     var checked = [];
@@ -1111,8 +1123,8 @@ function epApply() {
     if (checked.length) excluded[ch] = checked;
     else delete excluded[ch];
     epSaveExcluded(excluded);
-    var msg = checked.length ? "已排除 " + checked.length + " 個詞" : "已清除「" + ch + "」的排除設定";
-    $("#epApplyMsg").text(msg).show().delay(2000).fadeOut();
+    var msg = checked.length ? "「" + ch + "」會排除 " + checked.length + " 個詞" : "「" + ch + "」不排除任何詞";
+    $("#epApplyMsg").text(msg + "，按「套用設定」後生效");
     epShowOtherExclusions(ch);
 }
 // ─────────────────────────────────────────────────────────────────
@@ -1177,6 +1189,15 @@ function pageWait() {
     else
     {
         window.setTimeout(pageWait,100);
+    }
+}
+
+// 點配色、訊息樣式的卡片：.val() 不會觸發 change，以前改了也不算「尚未儲存」，
+// 關掉頁面就沒了
+function selectCard(fieldId, value) {
+    var field = $("#" + fieldId);
+    if (field.val() !== String(value)) {
+        field.val(value).trigger("change");
     }
 }
 
@@ -1343,7 +1364,7 @@ function pageReady() {
     // 排除聯想字詞：查詢 + 勾選事件
     $("#epSearchBtn").on("click", epSearch);
     $("#epSearchChar").on("keydown", function(e) { if (e.key === "Enter") epSearch(); });
-    $("#epApplyBtn").on("click", epApply);
+    $("#epCheckboxes").on("change", ".ep-cb", epApply);
 
     $("#flangs").change(function(){
         flangsChanged = true;
@@ -1428,7 +1449,8 @@ function pageReady() {
             $("#unsavedHint").show();
         }
     }
-    $("body").on("change", "input:not(#settingsSearch), select, textarea", markUnsaved);
+    // input：文字框打字當下就算，不用等離開文字框；查詢用的欄位不是設定
+    $("body").on("change input", "input:not(#settingsSearch, #epSearchChar), select, textarea", markUnsaved);
 
     // Phase 2: 側欄分區搜尋。以 class 切換顯示，保留 intelligent/keyboard
     // 等項目原本的條件隱藏（inline display:none）不被搜尋誤開啟。
@@ -1467,24 +1489,19 @@ function pageReady() {
     });
     $("#candidateTheme, #candidateKeyStyle, #candidateHeaderStyle, #candidateMessageStyle, #candidateMessageBehavior").on("change", updateCandidateAppearanceGalleries);
     $("#candidateThemeGrid").on("click", ".candidate-theme-card", function() {
-        $("#candidateTheme").val($(this).data("theme"));
-        updateCandidateAppearanceGalleries();
+        selectCard("candidateTheme", $(this).data("theme"));
     });
     $("#candidateKeyStyleGrid").on("click", ".candidate-style-card", function() {
-        $("#candidateKeyStyle").val($(this).data("style"));
-        updateCandidateAppearanceGalleries();
+        selectCard("candidateKeyStyle", $(this).data("style"));
     });
     $("#candidateMessageStyleGrid").on("click", ".candidate-message-style-card", function() {
-        $("#candidateMessageStyle").val($(this).data("style"));
-        updateCandidateAppearanceGalleries();
+        selectCard("candidateMessageStyle", $(this).data("style"));
     });
     $("#candidateHeaderStyleGrid").on("click", ".candidate-header-style-card", function() {
-        $("#candidateHeaderStyle").val($(this).data("style"));
-        updateCandidateAppearanceGalleries();
+        selectCard("candidateHeaderStyle", $(this).data("style"));
     });
     $("#candidateMessageBehaviorGrid").on("click", ".candidate-message-behavior-card", function() {
-        $("#candidateMessageBehavior").val($(this).data("behavior"));
-        updateCandidateAppearanceGalleries();
+        selectCard("candidateMessageBehavior", $(this).data("behavior"));
     });
     renderCandidateMessageBehaviorGallery();
     renderCandidateMessageStyleGallery();

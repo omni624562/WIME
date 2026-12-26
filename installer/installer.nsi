@@ -76,7 +76,11 @@ RequestExecutionLevel admin
 !define MUI_ABORTWARNING
 
 ;Pages
-; license page
+; license page: shown for information (LGPL asks for no agreement to use the program), with
+; a short explanation in the installer's language above the English text
+!define MUI_LICENSEPAGE_TEXT_TOP "$(LICENSE_TOP)"
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "$(LICENSE_BOTTOM)"
+!define MUI_LICENSEPAGE_BUTTON "$(LICENSE_NEXT)"
 !insertmacro MUI_PAGE_LICENSE "..\LGPL-2.0.txt" ; for PIME
 
 ; !insertmacro MUI_PAGE_COMPONENTS
@@ -407,8 +411,10 @@ Function askRemoveOldVersion
 	${If} $R0 != ""
 		ClearErrors
 		${If} ${FileExists} "$INSTDIR\Uninstall.exe"
-			MessageBox MB_OKCANCEL|MB_ICONQUESTION $(UNINSTALL_OLD) /SD IDOK IDOK +2
-			Abort ; this is skipped if the user select OK
+			; UNINSTALL_OLD shows the installed version ($R1)
+			ReadRegStr $R1 HKLM "${PRODUCT_UNINST_KEY}" "DisplayVersion"
+			MessageBox MB_YESNO|MB_ICONQUESTION $(UNINSTALL_OLD) /SD IDYES IDYES +2
+			Abort ; this is skipped if the user select Yes
 			StrCpy $REMOVE_OLD_VERSION "True"
 		${EndIf}
 	${EndIf}
@@ -683,20 +689,16 @@ Function .onInstFailed
 FunctionEnd
 
 
-;Installer Type
-InstType "$(INST_TYPE_STD)"
-InstType "$(INST_TYPE_FULL)"
-
 ;Installer Sections
 ; Hidden and declared first, so it runs before any section writes files and only once
 ; the user has clicked Install (right away in silent installs).
 Section "-Prepare"
-	SectionIn 1 2 RO
+	SectionIn RO
 	Call removeOldVersion
 SectionEnd
 
 Section $(SECTION_MAIN) SecMain
-	SectionIn 1 2 RO
+	SectionIn RO
 
 	; TODO: may be we can automatically rebuild the dlls here.
 	; http://stackoverflow.com/questions/24580/how-do-you-automate-a-visual-studio-build
@@ -774,28 +776,22 @@ SectionEnd
 !macroend
 
 SectionGroup /e $(IME_SECTION_GROUP) ime_section_group
-	SectionGroup /e $(PYTHON_CHT_SECTION_GROUP) ime_cht_section_group
 		Section $(CHEWING) chewing
-			SectionIn 1 2
 			!insertmacro INSTALL_CHEWING
 		SectionEnd
 
 		Section $(CHECJ) checj
-			SectionIn 1 2
 			!insertmacro INSTALL_CINBASE_IME checj
 		SectionEnd
 
 		Section $(CHEDAYI) chedayi
-			SectionIn 1 2
 			!insertmacro INSTALL_CINBASE_IME chedayi
 		SectionEnd
 
 		; 注音（cinbase 版，和大易共用後端）：打注音查大易字根用，預設反查大易
 		Section $(CHEPHONETIC) chephonetic
-			SectionIn 1 2
 			!insertmacro INSTALL_CINBASE_IME chephonetic
 		SectionEnd
-	SectionGroupEnd
 SectionGroupEnd
 
 Function selectLimitedSilentSections
@@ -809,19 +805,19 @@ Function hideSection
 FunctionEnd
 
 Section "" Register
-	SectionIn 1 2
 
-	; 大易與酷倉共用的 cinbase 資料（Rust 後端 wime-cinbase.exe 與設定工具 wime-config.exe 讀）：
+	; 大易、酷倉、注音共用的 cinbase 資料（Rust 後端 wime-cinbase.exe 與設定工具 wime-config.exe 讀）：
 	; 碼表、預設資料檔、語言列圖示、設定頁。和 repo 的 python\cinbase 同樣的配置，只是不放 *.py
 	${If} ${SectionIsSelected} ${chedayi}
 	${OrIf} ${SectionIsSelected} ${checj}
+	${OrIf} ${SectionIsSelected} ${chephonetic}
 		SetOutPath "$INSTDIR\data\cinbase"
 		File /r "..\python\cinbase\data"
 		; 不打包：圖示原始檔 *.pdn、簡體模式圖示（只有簡體版用）
 		File /r /x "sim_*.ico" /x "*.pdn" "..\python\cinbase\icons"
-		; 不打包：設定頁沒載入的字型與舊版 / 未壓縮的 css、js、只有注音（chephonetic）才用的
-		; kblayout.htm，以及說明文件（授權檔照常打包）
-		File /r /x "fonts" /x "kblayout.htm" /x "bootstrap-theme.min.css" /x "jquery.bootstrap-touchspin.css" \
+		; 不打包：設定頁沒載入的字型與舊版 / 未壓縮的 css、js，以及說明文件
+		; （授權檔照常打包）
+		File /r /x "fonts" /x "bootstrap-theme.min.css" /x "jquery.bootstrap-touchspin.css" \
 			/x "jquery.bootstrap-touchspin.js" /x "jAlert-ie8.min.js" /x "jAlert-functions.min.js" \
 			/x "README.md" /x "readme.md" /x "AUTHORS.txt" \
 			"..\python\cinbase\config"
@@ -840,6 +836,7 @@ Section "" Register
 		File "..\python\cinbase\json\thdayi.json"
 		File "..\python\cinbase\json\dayi4.json"
 		File "..\python\cinbase\json\dayi3.json"
+		File "..\python\cinbase\json\thdayi3.json"
 		; 大易/酷倉設定頁的「同音字查詢」三個選項（與注音反查）用的注音碼表；
 		; 沒附的話該功能開了也完全沒反應
 		File "..\python\cinbase\json\thphonetic.json"
@@ -946,10 +943,10 @@ SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
 	!insertmacro MUI_DESCRIPTION_TEXT ${SecMain} $(SecMain_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${ime_section_group} $(IME_SECTION_GROUP_DESC)
-	!insertmacro MUI_DESCRIPTION_TEXT ${ime_cht_section_group} $(PYTHON_CHT_SECTION_GROUP_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${chewing} $(chewing_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${checj} $(checj_DESC)
 	!insertmacro MUI_DESCRIPTION_TEXT ${chedayi} $(chedayi_DESC)
+	!insertmacro MUI_DESCRIPTION_TEXT ${chephonetic} $(chephonetic_DESC)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ;Uninstaller Section

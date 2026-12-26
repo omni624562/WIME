@@ -181,6 +181,42 @@ bool TextService::onKeyUp(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
 }
 
 // virtual
+void TextService::onCandidateClicked(int index) {
+	if (!client_ || index < 0 || index >= (int)candidates_.size())
+		return;
+	Ime::ComPtr<ITfContext> context = isComposing() ? compositionContext_ : nullptr;
+	if (!context)
+		context = currentContext();
+	if (!context)
+		return;
+	// The click comes as a window message, not inside a key event, so TSF may
+	// run the sessions later: they keep this object alive until then.
+	Ime::ComPtr<TextService> self(this);
+	auto run = [&](std::function<void(Ime::EditSession*)> action) {
+		auto session = Ime::ComPtr<Ime::EditSession>::make(
+			context,
+			[self, action](Ime::EditSession* session, TfEditCookie cookie) {
+				if (self->client_)
+					action(session);
+			}
+		);
+		HRESULT sessionResult;
+		context->RequestEditSession(clientId(), session, TF_ES_ASYNCDONTCARE | TF_ES_READWRITE, &sessionResult);
+	};
+	run([self, index](Ime::EditSession* session) {
+		if (self->candidateWindowInUse_ && index < (int)self->candidates_.size())
+			self->client_->selectCandidate(index, session);
+	});
+	// The backend shows the suggestions that follow a commit when the key that
+	// committed it is let go; a click has no key, so say so here.
+	run([self](Ime::EditSession* session) {
+		Ime::KeyEvent keyUp(WM_KEYUP, VK_RETURN, 0);
+		if (self->client_->filterKeyUp(keyUp))
+			self->client_->onKeyUp(keyUp, session);
+	});
+}
+
+// virtual
 bool TextService::onPreservedKey(const GUID& guid) {
 	if(!client_)
 		return false;

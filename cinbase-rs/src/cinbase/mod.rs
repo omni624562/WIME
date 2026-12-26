@@ -45,7 +45,7 @@ use crate::data::{
 };
 use crate::env;
 use crate::hcin::HCin;
-use crate::keycodes::{VK_BACK, VK_CAPITAL, VK_DELETE, VK_RETURN, VK_TAB};
+use crate::keycodes::{VK_CAPITAL, VK_RETURN, VK_SPACE};
 use crate::rcin::RCin;
 use crate::textservice::{KeyEvent, Service, TextService};
 use crate::ClientInfo;
@@ -848,7 +848,7 @@ impl CbTs {
 pub const CHEDAYI_GUID: &str = "{e6943374-70f5-4540-aa0f-3205c7dcca84}";
 pub const CHEDAYI_IME_DIR_NAME: &str = "chedayi";
 pub const CHEDAYI_MAX_CHAR_LENGTH: i64 = 4;
-pub const CHEDAYI_CIN_FILE_LIST: &[&str] = &["thdayi.json", "dayi4.json", "dayi3.json"];
+pub const CHEDAYI_CIN_FILE_LIST: &[&str] = &["thdayi.json", "dayi4.json", "dayi3.json", "thdayi3.json"];
 
 pub const CHECJ_GUID: &str = "{f828d2dc-81be-466e-9cfe-24bb03172693}";
 pub const CHECJ_IME_DIR_NAME: &str = "checj";
@@ -1042,17 +1042,20 @@ impl Service for CinBaseService {
                 closed_list = true;
             }
         }
-        // 內建聯想詞清單開著：Backspace、Enter、Delete、Tab 關清單、交給程式。清單開著時
-        // TSF 有一個空的組字範圍（只為了定位候選窗），Windows Terminal 在組字中不把按鍵
-        // 交給程式，所以和個人聯想清單一樣，回覆帶空的組字字串，DLL 先結束組字再把鍵送回。
-        if learned_list::rust_only_behavior()
-            && self.st.is_phrase_list_open()
-            && matches!(ev.key_code, VK_BACK | VK_RETURN | VK_DELETE | VK_TAB)
-        {
+        // 內建聯想詞清單開著時 TSF 有一個空的組字範圍（只為了定位候選窗）。Windows Terminal
+        // 在組字中不把按鍵交給程式，所以清單關掉、鍵交給程式時，要和個人聯想清單一樣在回覆帶
+        // 空的組字字串，DLL 先結束組字再把鍵送回。清單不處理、也不會開始組字的鍵（Backspace、
+        // Enter、Delete、Tab、F1–F12、Insert、NumLock 開著的數字鍵盤…）在這裡就關清單；
+        // Ctrl／Alt 快捷鍵由 filter_key_down 關清單（Ctrl+符號鍵仍是符號輸入），下面一起處理。
+        let phrase_list_was_open = learned_list::rust_only_behavior() && self.st.is_phrase_list_open();
+        if phrase_list_was_open && self.st.phrase_list_passes_key(ev) {
             self.st.close_phrase_list();
             closed_list = true;
         }
         let handled = self.st.filter_key_down(ev)?;
+        if phrase_list_was_open && !handled && !self.st.is_phrase_list_open() {
+            closed_list = true;
+        }
         if closed_list && !handled && !self.st.ts.is_composing() {
             // 清單開著時 TSF 有一個空的組字範圍（只為了定位候選窗）。鍵交給程式前
             // 要先結束它：filterKeyDown 的回覆沒有 edit session，只收起候選窗的話
@@ -1079,7 +1082,44 @@ impl Service for CinBaseService {
         };
         self.st
             .learn_after_request(if handled { None } else { Some(ev) }, true);
+        self.st.hint_shift_for_phrase_list();
+        self.st.drop_hidden_list_behind_message();
         Ok(json!(handled))
+    }
+
+    fn select_candidate(&mut self, index: usize) -> Result<bool, String> {
+        if self.st.learned_list_open() {
+            if index >= self.st.learned_list.len() {
+                return Ok(false);
+            }
+            self.st.pick_learned(index);
+            self.st.learn_after_request(None, true);
+            return Ok(true);
+        }
+        // 送字後結束組字（onCompositionTerminated）會清掉 candidate_list，但候選窗還顯示著
+        // 聯想清單，按鍵處理時會重新算；所以聯想清單有幾個也要重新算
+        let phrase_list = self.st.is_phrase_list_open();
+        let count = if phrase_list {
+            self.st.phrase_page_len()
+        } else {
+            self.st.ts.candidate_list.len()
+        };
+        if !self.st.ts.show_candidates || index >= count {
+            return Ok(false);
+        }
+        self.st.learned_key_eaten = None;
+        self.st.skip_space_deadline = 0.0;
+        self.st.set_candidate_cursor(index as i64);
+        if !phrase_list {
+            // Enter 送出反白的那個
+            let handled = self.on_key_down(&KeyEvent::plain(VK_RETURN, 0x0D))?;
+            return Ok(pyutil::py_truthy(&handled));
+        }
+        // 聯想清單用空白送出反白的那個；設定成「空白翻頁」時也要能選
+        let pages = std::mem::replace(&mut self.st.switch_page_with_space, false);
+        let handled = self.on_key_down(&KeyEvent::plain(VK_SPACE, 0x20));
+        self.st.switch_page_with_space = pages;
+        Ok(pyutil::py_truthy(&handled?))
     }
 
     fn filter_key_up(&mut self, ev: &KeyEvent) -> Result<Value, String> {
@@ -1101,6 +1141,7 @@ impl Service for CinBaseService {
         self.st.on_key_up(ev)?;
         self.st.learn_after_request(None, false);
         self.st.open_learned_pending();
+        self.st.hint_shift_for_phrase_list();
         Ok(None)
     }
 

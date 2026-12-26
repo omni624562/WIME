@@ -52,8 +52,11 @@ function showLoading(shown) {
 }
 
 // Load user phrases
-function loadUserPhrases() {
-    closeAddDialog();
+// keepDialog：新增詞彙後只更新表格，新增視窗留著可以接著加下一個
+function loadUserPhrases(keepDialog) {
+    if (!keepDialog) {
+        closeAddDialog();
+    }
     $("#delete_count").html("");
     showLoading(true);
 
@@ -64,7 +67,7 @@ function loadUserPhrases() {
                 let phrase = escapeHtml(user_phrase.phrase);
                 let bopomofo = escapeHtml(user_phrase.bopomofo);
                 return `<tr>
-                <td><input type="checkbox" data-phrase="${phrase}" data-bopomofo="${bopomofo}">${phrase}</td>
+                <td><input type="checkbox" aria-label="${phrase}" data-phrase="${phrase}" data-bopomofo="${bopomofo}">${phrase}</td>
                 <td>${bopomofo}</td>
                 </tr>`;
             }).join("");
@@ -77,7 +80,7 @@ function loadUserPhrases() {
         showLoading(false);
 
         // Register click table row to select phrase
-        $("#table_content").on("click", function(e) {
+        $("#table_content").off("click").on("click", function(e) {
             let targetObj = $(e.target);
 
             // Register click table row to select phrase
@@ -102,7 +105,7 @@ function loadUserPhrases() {
 
         // Register click to select all phrases
         $("input[type=checkbox][name='select_all']").prop("checked", false);
-        $("input[type=checkbox][name='select_all']").on("click", function() {
+        $("input[type=checkbox][name='select_all']").off("click").on("click", function() {
             if ($(this).prop("checked")) {
                 $("#table_content input[type=checkbox]").prop("checked", true);
                 $("#table_content tr").addClass("phrase_selected");
@@ -252,13 +255,10 @@ function onAddPhrase() {
                     icon: "error"
                 });
             } else {
-                dialogAlert({
-                    message: "新增詞彙成功！",
-                    icon: "success",
-                    close: () => {
-                        location.reload();
-                    }
-                });
+                $("#phrase_input, #bopomofo_input").val("");
+                $("#add_status").text(`已新增「${phrase}」，可以繼續輸入下一個`);
+                $("#phrase_input").trigger("focus");
+                loadUserPhrases(true);
             }
         }
     });
@@ -297,8 +297,9 @@ function onRemovePhrase() {
             title: "確認刪除詞彙",
             message: `<div style="text-align: left;">${confirm_text}</div>`,
             icon: "warning",
+            focus: "取消",
             buttons: {
-                "繼續": function(close) {
+                "刪除": function(close) {
                     close();
                     $.ajax({
                         url: "/user_phrases",
@@ -340,24 +341,63 @@ function onExportPhrase() {
     window.location.href = "/user_phrase_file";
 }
 
+// 上傳詞庫檔，結果顯示在同一頁（以前送出表單，失敗時會離開編輯器，停在一頁純文字）
+function uploadUserPhrases(file) {
+    let data = new FormData();
+    data.append("import_user_phrase", file);
+    $("#import_user_phrase").val("");  // 再選同一個檔案也要觸發 change
+    showLoading(true);
+    $.ajax({
+        url: "/user_phrase_file",
+        method: "POST",
+        data: data,
+        contentType: false,
+        processData: false,
+        dataType: "text",
+        success: function(reply) {
+            showLoading(false);
+            let ok = reply.indexOf("匯入詞庫成功") !== -1;
+            dialogAlert({
+                title: ok ? "匯入完成" : "匯入失敗",
+                message: ok ? "已換成匯入的詞庫。" :
+                    "這個檔案不是新酷音的詞庫，或檔案已損毀。原本的詞庫沒有變更。",
+                icon: ok ? "success" : "error"
+            });
+            if (ok) {
+                loadUserPhrases();
+            }
+        },
+        error: function(xhr) {
+            showLoading(false);
+            dialogAlert({
+                message: escapeHtml(serverErrorText(xhr, "匯入詞庫")),
+                icon: "error"
+            });
+        }
+    });
+}
+
 // Execute import user phrases
-// AJAX file upload
 function onImportPhrase() {
     dialogAlert({
         title: "確認匯入詞彙",
-        message: "警告！匯入詞庫會<b>清除現有詞庫</b>，以匯入的詞庫取代，要繼續嗎？",
+        message: "匯入會<b>清除現有詞庫</b>，換成匯入的詞庫，無法復原。<br>建議先按「下載詞庫」備份。",
         icon: "warning",
+        focus: "取消",
         buttons: {
-            "繼續": function(close) {
+            "選擇檔案並取代": function(close) {
                 close();
                 $("#import_user_phrase").off("change").on("change", function() {
                     // chewing.dat (新版)，或舊版匯出的 chewing.sqlite3 (匯入時轉換)
+                    if (!this.files.length) {
+                        return;
+                    }
                     var ext = this.files[0].name.split(".").pop().toLowerCase();
                     if (ext === "dat" || ext === "sqlite3") {
-                        $("#import_user_phrase_form").submit();
+                        uploadUserPhrases(this.files[0]);
                     } else {
                         dialogAlert({
-                            message: "副檔名錯誤！只允許 .dat 或 .sqlite3 檔案上傳！",
+                            message: "請選擇 .dat 或 .sqlite3 檔案。",
                             icon: "error"
                         });
                     }
@@ -390,6 +430,7 @@ $(function() {
     $("#add").on("click", function() {
         $("#phrase_input").val("");
         $("#bopomofo_input").val("");
+        $("#add_status").text("");
         document.getElementById("add_dialog").showModal();
         $("#phrase_input").trigger("focus");
     });
