@@ -159,7 +159,7 @@ class ScriptTests(unittest.TestCase):
 
     def test_arm64_windows_gets_the_native_programs(self):
         # ${If} ${IsNativeARM64} <ARM64 builds> ${Else} <32-bit x86 builds> ${EndIf}:
-        # the same three programs, to the same places
+        # the same four programs, to the same places
         start = next(i for i, line in enumerate(self.lines)
                      if line == "${If} ${IsNativeARM64}" and "aarch64" in " ".join(self.lines[i + 1:i + 3]))
         end = self.lines.index("${EndIf}", start)
@@ -170,7 +170,7 @@ class ScriptTests(unittest.TestCase):
             return [(line, ntpath.basename(line.split('"')[1])) for line in lines if line.startswith("File ")]
 
         arm64, x86 = files(block[:middle]), files(block[middle + 1:])
-        self.assertEqual([name for _, name in arm64], ["PIMELauncher.exe", "wime-cinbase.exe", "wime-config.exe"])
+        self.assertEqual([name for _, name in arm64], ["PIMELauncher.exe", "wime-cinbase.exe", "wime-config.exe", "wime-claude.exe"])
         self.assertEqual([name for _, name in arm64], [name for _, name in x86])
         for line, _ in arm64:
             self.assertIn("\\target\\aarch64-pc-windows-msvc\\release\\", line)
@@ -226,7 +226,8 @@ class BuiltInstallerTests(unittest.TestCase):
     def test_programs_profiles_and_data_are_inside(self):
         for path in ("PIMELauncher.exe", "backends.json", "version.txt",
                      r"x86\PIMETextService.dll", r"x64\PIMETextService.dll",
-                     r"cinbase_rs\wime-cinbase.exe", r"cinbase_rs\wime-config.exe"):
+                     r"cinbase_rs\wime-cinbase.exe", r"cinbase_rs\wime-config.exe",
+                     r"cinbase_rs\wime-claude.exe"):
             self.assertInstalled(path)
         for ime in IMES:
             self.assertInstalled(r"cinbase_rs\input_methods\%s\ime.json" % ime)

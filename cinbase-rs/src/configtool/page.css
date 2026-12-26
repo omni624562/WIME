@@ -25,9 +25,11 @@ dialog { background: var(--card); color: var(--text); border: 1px solid var(--li
          border-radius: 8px; max-width: 34rem; padding: 20px; }
 dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
-input[type="text"] { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--muted);
+input[type="text"], input[type="password"], select { font: inherit; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--muted);
                      background: var(--bg); color: var(--text); max-width: 100%; }
-input[type="text"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+[hidden] { display: none !important; }
+.row + .row { margin-top: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .char { font-size: 2rem; line-height: 1.3; margin: 0; }
 table { border-collapse: collapse; width: 100%; margin: 4px 0 10px; }

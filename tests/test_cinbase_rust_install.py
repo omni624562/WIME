@@ -104,7 +104,7 @@ class InstallerTests(unittest.TestCase):
     def test_binaries_installed_with_backends_json(self):
         main = re.search(r"\nSection \$\(SECTION_MAIN\) SecMain\n(.*?)SectionEnd", self.nsi, re.S).group(1)
         self.assertIn("backends.json", main)
-        for exe in ("wime-cinbase.exe", "wime-config.exe"):
+        for exe in ("wime-cinbase.exe", "wime-config.exe", "wime-claude.exe"):
             self.assertIn(r'File "..\cinbase-rs\target\i686-pc-windows-msvc\release\%s"' % exe, main)
 
     def test_each_input_method_installs_its_profile(self):
@@ -145,7 +145,7 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('target = "i686-pc-windows-msvc"', config)
         self.assertIn("+crt-static", config)
         cargo = read("cinbase-rs", "Cargo.toml")
-        for exe in ("wime-cinbase", "wime-config"):
+        for exe in ("wime-cinbase", "wime-config", "wime-claude"):
             self.assertIn('name = "%s"' % exe, cargo)
 
 

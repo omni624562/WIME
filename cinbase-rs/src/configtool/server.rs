@@ -217,6 +217,8 @@ pub enum Target {
     Api(&'static str),
     /// 備份與還原 (backup.rs), the same in both tools; authenticated like Api
     Backup(&'static str),
+    /// Claude 改寫與翻譯 (claude_page.rs), likewise
+    Claude(&'static str),
     /// 檢查更新 (update.rs), likewise
     Update(&'static str),
     KeepAlive,
@@ -873,6 +875,15 @@ impl App {
         ] {
             routes.push(Route::exact(path, Target::Update(name)));
         }
+        for (path, name) in [
+            ("/claude", "claude"),
+            ("/claude_state", "claude_state"),
+            ("/claude_save", "claude_save"),
+            ("/claude_key", "claude_key"),
+            ("/claude_test", "claude_test"),
+        ] {
+            routes.push(Route::exact(path, Target::Claude(name)));
+        }
         routes.push(Route::custom(
             "/login/(.*)",
             |p| p.strip_prefix("/login/").map(|r| vec![r.to_string()]),
@@ -1023,6 +1034,13 @@ impl App {
                     check_same_origin(request)?;
                 }
                 Backup::new(&Assets::from_env(), self.main_page).handle(name, method, request)
+            }
+            Target::Claude(name) => {
+                self.authenticated(request)?;
+                if method == "POST" {
+                    check_same_origin(request)?;
+                }
+                super::claude_page::handle(name, method, request, self.main_page)
             }
             Target::Update(name) => {
                 self.authenticated(request)?;

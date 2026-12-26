@@ -724,12 +724,14 @@ Section $(SECTION_MAIN) SecMain
 		SetOutPath "$INSTDIR\cinbase_rs"
 		File "..\cinbase-rs\target\aarch64-pc-windows-msvc\release\wime-cinbase.exe"
 		File "..\cinbase-rs\target\aarch64-pc-windows-msvc\release\wime-config.exe"
+		File "..\cinbase-rs\target\aarch64-pc-windows-msvc\release\wime-claude.exe"
 	${Else}
 		SetOutPath "$INSTDIR"
 		File "..\build\PIMELauncher\PIMELauncher.exe"
 		SetOutPath "$INSTDIR\cinbase_rs"
 		File "..\cinbase-rs\target\i686-pc-windows-msvc\release\wime-cinbase.exe"
 		File "..\cinbase-rs\target\i686-pc-windows-msvc\release\wime-config.exe"
+		File "..\cinbase-rs\target\i686-pc-windows-msvc\release\wime-claude.exe"
 	${EndIf}
 SectionEnd
 

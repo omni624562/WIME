@@ -191,6 +191,7 @@ async fn run_worker() {
     let registry = BackendRegistry::load(&pime_root);
     print_diagnostics(&registry);
 
+    start_claude(&pime_root);
     tokio::spawn(run_update_checks(pime_root));
 
     let backend_manager = BackendManager::new(registry);
@@ -204,6 +205,23 @@ async fn run_worker() {
     backend_manager.prewarm().await;
     let server = pipe_server::PipeServer::new(pipe_name, backend_manager);
     server.run().await;
+}
+
+/// Starts Claude 改寫與翻譯 (cinbase-rs/src/bin/wime-claude), which waits for its
+/// hotkey. It ends at once unless the user switched it on, or when it runs already.
+fn start_claude(pime_root: &std::path::Path) {
+    let program = pime_root.join("cinbase_rs").join("wime-claude.exe");
+    if !program.is_file() {
+        return;
+    }
+    let result = std::process::Command::new(&program)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn();
+    if let Err(e) = result {
+        warn!("Cannot start {}: {}", program.display(), e);
+    }
 }
 
 /// Runs the settings tool's daily update check (cinbase-rs/src/configtool/update.rs)

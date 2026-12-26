@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIME Claude 改寫與翻譯</title>
+<style>
+{style}</style>
+</head>
+<body>
+<main>
+    <a href="/{main_page}.html" id="back">← 回到設定</a>
+    <h1>Claude 改寫與翻譯</h1>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section>
+        <p>選取一段文字，按快捷鍵，請 Claude 改寫、改錯字或翻譯。看過結果再決定要不要取代原文。</p>
+        <p class="hint">按下功能按鈕才會送出，而且只送視窗裡的那段文字，給 Anthropic 的 Claude 處理。WIME 不會送出你平常打的字，也不讀取密碼欄位。</p>
+    </section>
+    <section>
+        <h2>1. API 金鑰</h2>
+        <p id="keyState"></p>
+        <form id="keyForm" class="row">
+            <input type="password" id="key" aria-label="API 金鑰" size="32" autocomplete="off" spellcheck="false">
+            <button type="submit">儲存金鑰</button>
+        </form>
+        <div class="row" id="keyButtons" hidden>
+            <button type="button" id="test">測試金鑰</button>
+            <button type="button" id="remove">刪除金鑰</button>
+        </div>
+        <p class="hint">金鑰要自己到 <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Claude Console</a> 建立，費用由 Anthropic 直接向你收取，和 claude.ai 的訂閱分開。金鑰由 Windows 加密，只有你的 Windows 帳號能解開，也不會放進備份檔。</p>
+    </section>
+    <section>
+        <h2>2. 使用方式</h2>
+        <p><label><input type="checkbox" id="enabled"> 啟用</label></p>
+        <p><label>快捷鍵：<select id="hotkey"></select></label></p>
+        <p><label>模型：<select id="model"></select></label></p>
+        <p class="hint">Opus 品質較好；Haiku 較快也便宜很多。使用 Opus 5.6 時，Anthropic 會保留送出的資料 30 天。</p>
+    </section>
+</main>
+<script>
+"use strict";
+(function () {
+    var RESULTS = {
+        ok: "金鑰可以使用。",
+        no_key: "還沒有儲存金鑰。",
+        bad_key: "Anthropic 不接受這個金鑰，請確認有沒有貼完整，或重新建立一個。",
+        offline: "無法連上 Anthropic，請確認網路後再試一次。",
+        no_model: "金鑰沒問題，但不能使用選擇的模型，請換一個模型。",
+        other: "測試沒有成功，請稍後再試一次。"
+    };
+    var byId = function (id) { return document.getElementById(id); };
+    function status(text, isError) {
+        byId("status").textContent = text;
+        byId("status").className = isError ? "error" : "";
+    }
+    function fill(select, items, value) {
+        select.textContent = "";
+        items.forEach(function (item) {
+            var option = document.createElement("option");
+            option.value = item.id || item;
+            option.textContent = item.name || item;
+            select.appendChild(option);
+        });
+        select.value = value;
+    }
+    function show(s) {
+        byId("enabled").checked = s.enabled;
+        fill(byId("hotkey"), s.hotkeys, s.hotkey);
+        fill(byId("model"), s.models, s.model);
+        byId("keyState").textContent = s.has_key ? "已儲存金鑰。要更換的話，在下面貼上新的。" : "還沒有金鑰。";
+        byId("keyButtons").hidden = !s.has_key;
+        return s;
+    }
+    function call(url, data) {
+        var options = data === undefined ? { cache: "no-store" } :
+            { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
+        return fetch(url, options).then(function (reply) {
+            if (!reply.ok) { throw reply.status; }
+            return reply.json();
+        });
+    }
+    function lost(code) {
+        status(code === 500 ? "儲存失敗，請再試一次。" : code === 400 ?
+            "這不像 API 金鑰，請確認有沒有貼完整。" :
+            "設定工具已關閉或逾時，請從輸入法的「設定」重新開啟。", true);
+    }
+    function save() {
+        call("/claude_save", { enabled: byId("enabled").checked, hotkey: byId("hotkey").value,
+                               model: byId("model").value }).then(show).then(function (s) {
+            if (s.hotkey_taken) {
+                status(s.hotkey + " 已經被其他程式使用，請換一個快捷鍵。", true);
+            } else if (s.enabled && !s.has_key) {
+                status("已啟用，但還要儲存金鑰才能使用。", true);
+            } else {
+                status(s.enabled ? "已儲存。選取文字後按 " + s.hotkey + " 就能使用。" : "已儲存，目前是關閉的。");
+            }
+        }).catch(function (code) { lost(code); call("/claude_state").then(show).catch(function () {}); });
+    }
+    ["enabled", "hotkey", "model"].forEach(function (id) { byId(id).addEventListener("change", save); });
+    byId("keyForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!byId("key").value.trim()) { status("請先貼上金鑰。", true); byId("key").focus(); return; }
+        call("/claude_key", { key: byId("key").value }).then(function (s) {
+            byId("key").value = "";
+            show(s);
+            status("金鑰已加密儲存。");
+        }).catch(lost);
+    });
+    byId("remove").addEventListener("click", function () {
+        if (!confirm("要刪除儲存的金鑰嗎？之後要使用得重新貼上。")) { return; }
+        call("/claude_key", { key: "" }).then(show).then(function () { status("金鑰已刪除。"); }).catch(lost);
+    });
+    byId("test").addEventListener("click", function () {
+        var button = this;
+        button.disabled = true;
+        status("正在測試…");
+        call("/claude_test", {}).then(function (reply) {
+            status(RESULTS[reply.result] || RESULTS.other, reply.result !== "ok");
+        }).catch(lost).then(function () { button.disabled = false; });
+    });
+    call("/claude_state").then(show).then(function (s) {
+        if (s.hotkey_taken) { status(s.hotkey + " 已經被其他程式使用，請換一個快捷鍵。", true); }
+    }).catch(lost);
+    // 和設定頁一樣，頁面開著時設定工具不能結束
+    setInterval(function () { fetch("/keep_alive?" + Date.now()).catch(function () {}); }, 20000);
+})();
+</script>
+</body>
+</html>

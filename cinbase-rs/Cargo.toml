@@ -20,7 +20,18 @@ path = "src/main.rs"
 name = "wime-config"
 path = "src/bin/wime-config.rs"
 
+# Claude 改寫與翻譯, off by default: its own program, so that the network and window
+# code is not in the input methods (src/claude.rs, src/bin/wime-claude)
+[[bin]]
+name = "wime-claude"
+path = "src/bin/wime-claude/main.rs"
+
 [dependencies]
+# only wime-claude.exe uses these three. The official Claude SDK, with Windows' own
+# TLS (Schannel); `windows` for UI Automation, which windows-sys does not have
+anthropic = { version = "0.5", default-features = false, features = ["native-tls", "reqwest", "rt-tokio"] }
+tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Accessibility"] }
 # preserve_order: table JSON object order is significant (candidate order,
 # reverse index order), exactly like Python dicts
 # float_roundtrip: numbers parse to the nearest double like Python's json (the
@@ -32,6 +43,8 @@ indexmap = "2"
 serde = "1"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Input_KeyboardAndMouse",
@@ -43,7 +56,10 @@ windows-sys = { version = "0.61", features = [
     "Win32_Networking_WinHttp",
     "Win32_Networking_WinSock",
     "Win32_Security_Cryptography",
+    "Win32_System_DataExchange",
     "Win32_System_JobObjects",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
 ] }
@@ -56,6 +72,10 @@ chewing_capi = { path = "../libchewing/capi", features = ["sqlite-bundled"] }
 # the rusqlite of libchewing's Cargo.lock: checking, copying and cleaning the old
 # user dictionary before the conversion (python/libchewing/userdict.py)
 rusqlite = { version = "=0.44.0", features = ["bundled", "backup"] }
+
+[dev-dependencies]
+# the SDK's stand-in for the API: no test connects to anything
+anthropic = { version = "0.5", default-features = false, features = ["native-tls", "reqwest", "rt-tokio", "test-util"] }
 
 [profile.release]
 opt-level = 3
