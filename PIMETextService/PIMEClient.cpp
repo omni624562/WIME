@@ -1233,6 +1233,16 @@ bool Client::onKeyUp(Ime::KeyEvent& keyEvent, Ime::EditSession* session) {
 	return false;
 }
 
+void Client::selectCandidate(int index, Ime::EditSession* session) {
+	hasPendingKeyReply_ = false;
+	json req = createRpcRequest("selectCandidate");
+	req["index"] = index;
+
+	json ret;
+	callKeyRpcMethod(req, ret);
+	handleRpcResponse(ret, session);
+}
+
 bool Client::onPreservedKey(const GUID& guid) {
 	auto guidStr = uuidToString(guid);
 	if (!guidStr.empty()) {

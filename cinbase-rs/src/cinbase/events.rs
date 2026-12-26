@@ -649,29 +649,27 @@ impl CbTs {
         let id = button_id.as_str();
         if id == Some("settings") || id == Some("windows-mode-icon") {
             let mut items = self.mode_menu_items();
+            // 和開始功能表的捷徑同名（設定大易輸入法…）
+            let settings_text = format!("設定{}輸入法(&C)", super::ime_short_name(&self.ime_dir_name));
             items.extend([
-                json!({"text": "參觀 WIME 官方網站(&W)", "id": ID_WEBSITE}),
-                json!({}),
-                json!({"text": "WIME 錯誤回報(&B)", "id": ID_BUGREPORT}),
-                json!({}),
-                json!({"text": "設定輸入法模組(&C)", "id": ID_SETTINGS}),
+                json!({"text": settings_text, "id": ID_SETTINGS}),
                 json!({}),
             ]);
-            // 個人聯想詞（大易、酷倉）
-            if matches!(self.ime_dir_name.as_str(), "chedayi" | "checj") {
-                items.extend([
-                    json!({"text": "清除個人聯想詞(&L)", "id": ID_CLEAR_LEARNED}),
-                    json!({}),
-                ]);
-            }
-            items.extend([json!({"text": "網路辭典 (&D)", "submenu": [
+            items.extend([json!({"text": "網路辭典(&D)", "submenu": [
                 {"text": "萌典 (moedict)", "id": ID_MOEDICT},
                 {},
                 {"text": "教育部國語辭典", "id": ID_DICT},
                 {"text": "教育部國語辭典簡編本", "id": ID_SIMPDICT},
                 {"text": "教育部國語小字典", "id": ID_LITTLEDICT},
                 {"text": "教育部成語典", "id": ID_PROVERBDICT},
-            ]})]);
+            ]}),
+                json!({"text": "WIME 官方網站(&W)", "id": ID_WEBSITE}),
+                json!({"text": "回報問題(&B)", "id": ID_BUGREPORT}),
+            ]);
+            // 個人聯想詞（大易、酷倉）：清除類放最下面，和常用的項目隔開
+            if matches!(self.ime_dir_name.as_str(), "chedayi" | "checj") {
+                items.extend([json!({}), self.clear_learned_menu_item()]);
+            }
             return Ok(Some(Value::Array(items)));
         }
         Ok(None)

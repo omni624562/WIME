@@ -3,6 +3,8 @@
 //   message  HTML 字串（含使用者資料時呼叫端先跳脫）
 //   icon     "error" | "warning" | "success" | 其它（只決定標題前的符號）
 //   buttons  { 按鈕文字: function (close) {...} }，省略時只有「確定」
+//   focus    開啟時停在哪個按鈕（按鈕文字），省略時是第一個；刪除、取代資料的
+//            對話框要停在「取消」，隨手按 Enter 才不會執行
 //   close    對話框關閉後呼叫
 (function (global) {
     var ICONS = { error: "❌", warning: "⚠️", success: "✔️" };
@@ -59,7 +61,9 @@
                 buttons[label](close);
             });
             bar.appendChild(button);
-            first = first || button;
+            if (!first || label === options.focus) {
+                first = button;
+            }
         });
 
         // Esc 或點背景關閉時也要呼叫 close 回呼（例如把焦點放回輸入欄）

@@ -36,6 +36,7 @@ pub mod learned;
 pub mod pager;
 pub mod paths;
 pub mod rcin;
+pub mod restore_stamp;
 pub mod textservice;
 
 /// What server.py's Client keeps from the init request.

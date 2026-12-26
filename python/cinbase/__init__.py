@@ -1798,7 +1798,7 @@ class CinBase:
                             cbTS.selcandmode = False
                             if not cbTS.client.isUiLess:
                                 cbTS.isShowMessage = True
-                                cbTS.showMessage("沒有候選字...")
+                                cbTS.showMessage("沒有候選字")
 
                     if cbTS.selcandmode:
                         cbTS.isShowCandidates = True
@@ -1966,9 +1966,9 @@ class CinBase:
                                                 cbTS.isShowMessage = True
                                                 cbTS.showMessageOnKeyUp = True
                                                 if getattr(RCinTable, 'fileNotExist', cbTS.RCinFileNotExist):
-                                                    cbTS.onKeyUpMessage = "反查字根碼表檔案不存在！"
+                                                    cbTS.onKeyUpMessage = "找不到反查用的碼表，請到設定改選其他碼表"
                                                 else:
-                                                    cbTS.onKeyUpMessage = "反查字根碼表尚在載入中！"
+                                                    cbTS.onKeyUpMessage = "反查用的碼表載入中，請稍後再試"
 
                                     if cbTS.compositionBufferMode:
                                         RemoveStringLength = 0
@@ -2166,9 +2166,9 @@ class CinBase:
                             cbTS.isShowMessage = True
                             cbTS.showMessageOnKeyUp = True
                             if getattr(HCinTable, 'fileNotExist', False):
-                                cbTS.onKeyUpMessage = "同音字碼表檔案不存在！"
+                                cbTS.onKeyUpMessage = "找不到同音字用的碼表，請到設定改選其他碼表"
                             else:
-                                cbTS.onKeyUpMessage = "同音字碼表尚在載入中！"
+                                cbTS.onKeyUpMessage = "同音字用的碼表載入中，請稍後再試"
                     elif (keyCode == VK_RETURN or (keyCode == VK_SPACE and not cbTS.switchPageWithSpace)) and cbTS.canSetCommitString:  # 按下 Enter 鍵或空白鍵
                         if not cbTS.homophoneselpinyinmode:
                             # 找出目前游標位置的選字鍵 (1234..., asdf...等等)
@@ -2269,7 +2269,7 @@ class CinBase:
                                 self.setNoCandidateMessageInCandidateWindow(cbTS, confirmed=True)
                             elif not cbTS.client.isUiLess:
                                 cbTS.isShowMessage = True
-                                cbTS.showMessage("查無組字...")
+                                cbTS.showMessage("查無此字")
                             if cbTS.playSoundWhenNonCand:
                                 winsound.PlaySound('alert', winsound.SND_ASYNC)
                 elif cbTS.useEndKey and charStr in cbTS.endKeyList:
@@ -2280,7 +2280,7 @@ class CinBase:
                                 self.setNoCandidateMessageInCandidateWindow(cbTS, confirmed=True)
                             elif not cbTS.client.isUiLess:
                                 cbTS.isShowMessage = True
-                                cbTS.showMessage("查無組字...")
+                                cbTS.showMessage("查無此字")
                             if cbTS.playSoundWhenNonCand:
                                 winsound.PlaySound('alert', winsound.SND_ASYNC)
 
@@ -2737,24 +2737,21 @@ class CinBase:
         if buttonId == "settings" or buttonId == "windows-mode-icon":
             # 用 json 語法表示選單結構
             # 個人聯想詞（大易、酷倉）只有 Rust 後端實作；選單和它一樣，差異測試才對得上
-            learned = [{"text": "清除個人聯想詞(&L)", "id": ID_CLEAR_LEARNED}, {}]                 if cbTS.imeDirName in ("chedayi", "checj") else []
+            learned = [{}, {"text": "清除個人聯想詞（目前沒有）", "id": ID_CLEAR_LEARNED, "enabled": False}] if cbTS.imeDirName in ("chedayi", "checj") else []
             return self.modeMenuItems(cbTS) + [
-                {"text": "參觀 WIME 官方網站(&W)", "id": ID_WEBSITE},
+                {"text": "設定%s輸入法(&C)" % IME_SHORT_NAMES.get(cbTS.imeDirName, ""), "id": ID_SETTINGS},
                 {},
-                {"text": "WIME 錯誤回報(&B)", "id": ID_BUGREPORT},
-                {},
-                {"text": "設定輸入法模組(&C)", "id": ID_SETTINGS},
-                {},
-            ] + learned + [
-                {"text": "網路辭典 (&D)", "submenu": [
+                {"text": "網路辭典(&D)", "submenu": [
                     {"text": "萌典 (moedict)", "id": ID_MOEDICT},
                     {},
                     {"text": "教育部國語辭典", "id": ID_DICT},
                     {"text": "教育部國語辭典簡編本", "id": ID_SIMPDICT},
                     {"text": "教育部國語小字典", "id": ID_LITTLEDICT},
                     {"text": "教育部成語典", "id": ID_PROVERBDICT},
-                ]}
-            ]
+                ]},
+                {"text": "WIME 官方網站(&W)", "id": ID_WEBSITE},
+                {"text": "回報問題(&B)", "id": ID_BUGREPORT},
+            ] + learned
         return None
 
 
@@ -3517,7 +3514,7 @@ class CinBase:
         return cin is not None and cin.isInKeyName(charStrLow)
 
     def setNoCandidateMessageInCandidateWindow(self, cbTS, confirmed=False):
-        cbTS.currentReply["candidateMessage"] = "查無組字"
+        cbTS.currentReply["candidateMessage"] = "查無此字"
         cbTS.currentReply["candidatePageInfo"] = ""
         if (
             not confirmed and
@@ -3584,9 +3581,9 @@ class CinBase:
                     cbTS.isShowMessage = True
                     cbTS.showMessageOnKeyUp = True
                     if getattr(RCinTable, 'fileNotExist', cbTS.RCinFileNotExist):
-                        cbTS.onKeyUpMessage = "反查字根碼表檔案不存在！"
+                        cbTS.onKeyUpMessage = "找不到反查用的碼表，請到設定改選其他碼表"
                     else:
-                        cbTS.onKeyUpMessage = "反查字根碼表尚在載入中！"
+                        cbTS.onKeyUpMessage = "反查用的碼表載入中，請稍後再試"
 
         if cbTS.homophoneQuery and cbTS.isHomophoneChardefs:
             cbTS.isHomophoneChardefs = False

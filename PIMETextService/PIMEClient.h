@@ -58,6 +58,8 @@ public:
 
 	bool filterKeyUp(Ime::KeyEvent& keyEvent);
 	bool onKeyUp(Ime::KeyEvent& keyEvent, Ime::EditSession* session);
+	// the user clicked the index-th candidate shown
+	void selectCandidate(int index, Ime::EditSession* session);
 
 	bool onPreservedKey(const GUID& guid);
 

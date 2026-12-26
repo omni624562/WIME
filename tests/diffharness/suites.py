@@ -196,6 +196,12 @@ THDAYI = scenarios(
     dayi_symbols=seq("= , SPACE = SPACE"),
 )
 
+THDAYI3 = scenarios(
+    roots=seq("a SPACE 5 r 5 a a a SPACE a a a a SPACE"),
+    not_found=seq("5 5 5 SPACE BACK ESC"),
+    dayi_symbols=seq("= , SPACE = SPACE"),
+)
+
 NO_DIRECT_SHOW = scenarios(
     space_opens_candidates=seq("a SPACE SPACE a SPACE '"),
     down_opens_candidates=seq("a DOWN DOWN SPACE"),
@@ -355,6 +361,7 @@ SUITES = {
     "dayi4_homophone": {"ime": "chedayi", "config": {"selCinType": 1, "homophoneQuery": True},
                         "scenarios": DAYI4},
     "thdayi": {"ime": "chedayi", "config": {"selCinType": 0}, "scenarios": THDAYI},
+    "thdayi3": {"ime": "chedayi", "config": {"selCinType": 3, "autoCommitSingleCandidate": True}, "scenarios": THDAYI3},
     "dayi3_no_direct_show": {"ime": "chedayi", "config": {"directShowCand": False},
                              "scenarios": NO_DIRECT_SHOW},
     "dayi3_symbol_options": {"ime": "chedayi",

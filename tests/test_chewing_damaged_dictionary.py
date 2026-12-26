@@ -74,6 +74,21 @@ class DamagedUserDictionaryTests(unittest.TestCase):
                 shown = " ".join(str(entry["reply"].get("showMessage", "")) for entry in log)
                 self.assertIn(FALLBACK_NOTICE, shown)
 
+    def test_the_fallback_notice_waits_for_a_key(self):
+        # onActivate 的回覆沒有 edit session，DLL 不會顯示訊息：警告要等第一個按鍵的
+        # onKeyDown 才送（只有 Rust 後端這樣做，測試模式要 WIME_TEST_LEARNED_PHRASE=1）
+        old = os.environ.get("WIME_TEST_LEARNED_PHRASE")
+        os.environ["WIME_TEST_LEARNED_PHRASE"] = "1"
+        try:
+            log = self.run_backend(SIMULATED["crash"])
+        finally:
+            if old is None:
+                os.environ.pop("WIME_TEST_LEARNED_PHRASE", None)
+            else:
+                os.environ["WIME_TEST_LEARNED_PHRASE"] = old
+        where = [e["method"] for e in log if FALLBACK_NOTICE in str(e["reply"].get("showMessage", ""))]
+        self.assertEqual(where, ["onKeyDown"])
+
 
 if __name__ == "__main__":
     unittest.main()

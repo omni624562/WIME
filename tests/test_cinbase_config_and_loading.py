@@ -387,7 +387,7 @@ class LookupTableTests(_TableTestBase):
         _, reply = h.type_keys(service, ["x"])
         self.assertTrue(reply.get("candidateList"))
         h.press(service, "`")    # homophone lookup of the highlighted candidate
-        self.assertIn("同音字碼表檔案不存在！", messages)
+        self.assertIn("找不到同音字用的碼表，請到設定改選其他碼表", messages)
 
     def test_missing_reverse_lookup_table_is_not_reloaded_on_every_request(self):
         starts = self.count_starts(h.cinbase.LoadRCinTable)

@@ -1069,6 +1069,8 @@ pub struct Cin {
     cincount: CinCount,
     count_dirty: bool,
     last_count_save_time: f64,
+    /// the restore stamp when cincount.json was read (restore_stamp.rs)
+    count_restored: Option<std::time::SystemTime>,
     count_dir: PathBuf,
     char_to_keys: HashMap<String, Vec<String>>,
     indexes: Indexes,
@@ -1109,6 +1111,7 @@ impl Cin {
             cincount: IndexMap::new(),
             count_dirty: false,
             last_count_save_time: 0.0,
+            count_restored: None,
             count_dir,
             char_to_keys: HashMap::new(),
             indexes: Indexes::default(),
@@ -1491,6 +1494,7 @@ impl Cin {
     /// loadCountFile(). Err only when the directory cannot be created.
     pub fn load_count_file(&mut self) -> Result<(), String> {
         let filename = self.get_count_file()?;
+        self.count_restored = crate::restore_stamp::current(&self.count_dir);
         let size = match std::fs::metadata(&filename) {
             Ok(m) => m.len(),
             Err(_) => return Ok(()),
@@ -1565,6 +1569,12 @@ impl Cin {
     pub fn save_count_file(&mut self, force: bool) -> Result<(), String> {
         if !self.count_dirty {
             return Ok(());
+        }
+        if crate::restore_stamp::current(&self.count_dir) != self.count_restored {
+            // a backup was restored: use its counts, do not write over them
+            self.cincount = IndexMap::new();
+            self.count_dirty = false;
+            return self.load_count_file();
         }
         let now = env::time();
         if !force

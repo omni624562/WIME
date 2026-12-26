@@ -477,9 +477,9 @@ textarea {
 
 .candidate-preview.key-style-word-first .candidate-preview-key {
     align-self: flex-start;
-    font-size: 0.72em;
+    font-size: 0.84em;
     min-width: 0;
-    opacity: 0.7;
+    opacity: 0.85;
     order: 2;
     transform: translateY(2px);
 }
@@ -650,8 +650,13 @@ textarea {
     margin: 2px 0 6px 24px;
 }
 
-.setting-hint-warn {
-    color: #b9770e;
+.setting-hint-warn,
+.unsaved-hint {
+    color: #8a5a00;
+}
+
+.unsaved-hint {
+    font-weight: 600;
 }
 
 @media (max-width: 768px) {
@@ -700,7 +705,8 @@ textarea {
         color: #8b95a7;
     }
 
-    .setting-hint-warn {
+    .setting-hint-warn,
+    .unsaved-hint {
         color: #d9a441;
     }
 

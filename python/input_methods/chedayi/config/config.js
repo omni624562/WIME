@@ -5,7 +5,8 @@ var imeFolderName = "chedayi"
 var selCins=[
     "泰瑞大易四碼",
     "大易四碼",
-    "大易三碼"
+    "大易三碼",
+    "泰瑞大易三碼"
 ];
 
 // 此輸入法模組使用的鍵盤類型
