@@ -71,7 +71,7 @@ windows-sys = { version = "0.61", features = [
 chewing_capi = { path = "../libchewing/capi", features = ["sqlite-bundled"] }
 # the rusqlite of libchewing's Cargo.lock: checking, copying and cleaning the old
 # user dictionary before the conversion (python/libchewing/userdict.py)
-rusqlite = { version = "=0.43.0", features = ["bundled", "backup"] }
+rusqlite = { version = "=0.44.0", features = ["bundled", "backup"] }
 
 [dev-dependencies]
 # the SDK's stand-in for the API: no test connects to anything
