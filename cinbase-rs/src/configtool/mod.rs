@@ -12,6 +12,7 @@
 //!   wime-config.exe user_phrase_editor chewing  新酷音 user phrase editor
 
 pub mod assets;
+pub mod backup;
 pub mod chewing_tool;
 pub mod cinbase_tool;
 pub mod multipart;

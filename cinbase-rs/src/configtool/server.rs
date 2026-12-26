@@ -18,6 +18,8 @@
 //! Requests are handled one at a time (one lock around the handlers, like
 //! the Python server), each connection on its own thread.
 
+use super::assets::Assets;
+use super::backup::Backup;
 use super::pyjson;
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Write};
@@ -31,10 +33,10 @@ pub const SERVER_TIMEOUT: f64 = 120.0;
 /// MAX_BODY_SIZE: the biggest body is an imported 新酷音 user dictionary
 pub const MAX_BODY_SIZE: u64 = 64 * 1024 * 1024;
 /// MAX_SMALL_BODY_SIZE: every other request; only a logged-in upload to
-/// LARGE_BODY_PATH may be MAX_BODY_SIZE (any local program could otherwise make
+/// LARGE_BODY_PATHS may be MAX_BODY_SIZE (any local program could otherwise make
 /// the tool allocate 64 MB per connection before the login was even checked)
 pub const MAX_SMALL_BODY_SIZE: u64 = 4 * 1024 * 1024;
-const LARGE_BODY_PATH: &str = "/user_phrase_file";
+const LARGE_BODY_PATHS: &[&str] = &["/user_phrase_file", "/backup_file"];
 /// http.server: request line / header line limit (_MAXLINE) and header count
 const MAX_LINE: usize = 65536;
 const MAX_HEADERS: usize = 100;
@@ -213,6 +215,8 @@ pub enum Target {
     Static(PathBuf),
     /// a tool's own (authenticated) handler, by name
     Api(&'static str),
+    /// 備份與還原 (backup.rs), the same in both tools; authenticated like Api
+    Backup(&'static str),
     KeepAlive,
     /// /login/(.*)
     Login,
@@ -856,6 +860,8 @@ impl App {
     pub fn new(tool: Box<dyn Tool>) -> App {
         let mut routes = tool.routes();
         routes.push(Route::exact("/keep_alive", Target::KeepAlive));
+        routes.push(Route::exact("/backup", Target::Backup("backup")));
+        routes.push(Route::exact("/backup_file", Target::Backup("backup_file")));
         routes.push(Route::custom(
             "/login/(.*)",
             |p| p.strip_prefix("/login/").map(|r| vec![r.to_string()]),
@@ -912,7 +918,7 @@ impl App {
             }
             _ => false,
         };
-        if path == LARGE_BODY_PATH && logged_in {
+        if LARGE_BODY_PATHS.contains(&path.as_str()) && logged_in {
             MAX_BODY_SIZE
         } else {
             MAX_SMALL_BODY_SIZE
@@ -995,6 +1001,13 @@ impl App {
                     check_same_origin(request)?;
                 }
                 tool.handle(name, method, request)
+            }
+            Target::Backup(name) => {
+                self.authenticated(request)?;
+                if method == "POST" {
+                    check_same_origin(request)?;
+                }
+                Backup::new(&Assets::from_env(), self.main_page).handle(name, method, request)
             }
         }
     }

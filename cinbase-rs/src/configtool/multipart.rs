@@ -201,7 +201,7 @@ fn parse_part(data: &[u8]) -> (Vec<(String, String)>, Vec<u8>) {
     (headers, body)
 }
 
-fn base64_decode(data: &[u8]) -> Vec<u8> {
+pub fn base64_decode(data: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
     let mut acc: u32 = 0;
     let mut bits = 0;
