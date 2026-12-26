@@ -36,6 +36,32 @@ fn read_here(limit: usize) -> windows::core::Result<Selection> {
         CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
         let automation: IUIAutomation =
             CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)?;
+        // Chromium (Edge, Chrome, Electron programs) builds what UI Automation
+        // reads only after the first request, so the first answer has no text.
+        let wait = if front_is_chromium() { 1500 } else { 0 };
+        let end = std::time::Instant::now() + std::time::Duration::from_millis(wait);
+        loop {
+            let found = read_focused(&automation, limit);
+            let nothing = found
+                .as_ref()
+                .map_or(true, |found| *found == Selection::default());
+            if !nothing || std::time::Instant::now() >= end {
+                return found;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+}
+
+fn front_is_chromium() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetClassNameW, GetForegroundWindow};
+    let mut class = [0u16; 64];
+    let length = unsafe { GetClassNameW(GetForegroundWindow(), class.as_mut_ptr(), 64) };
+    String::from_utf16_lossy(&class[..length.max(0) as usize]).starts_with("Chrome_WidgetWin")
+}
+
+fn read_focused(automation: &IUIAutomation, limit: usize) -> windows::core::Result<Selection> {
+    unsafe {
         let focused = automation.GetFocusedElement()?;
         if focused.CurrentIsPassword()?.as_bool() {
             return Ok(Selection {
