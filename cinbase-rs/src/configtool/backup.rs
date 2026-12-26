@@ -24,7 +24,7 @@
 use super::assets::Assets;
 use super::cinbase_tool::IGNORE_SAVE_LIST;
 use super::server::{log, HandlerResult, HttpError, Request, Response};
-use super::{multipart, pyjson};
+use super::{built_in_page, multipart, pyjson};
 use crate::chewing::userdict;
 use serde_json::{json, Map, Value};
 use std::io::Write;
@@ -372,12 +372,7 @@ impl Backup {
 
     pub fn handle(&self, api: &str, method: &str, request: &Request) -> HandlerResult {
         match (api, method) {
-            ("backup", "GET") => {
-                let mut response = Response::new();
-                response.set_header("Content-Type", "text/html; charset=UTF-8");
-                response.write(PAGE.replace("{main_page}", self.main_page).as_bytes());
-                Ok(response)
-            }
+            ("backup", "GET") => Ok(built_in_page(PAGE, self.main_page)),
             ("backup_file", "GET") => self.download(),
             ("backup_file", "POST") => self.restore(request),
             _ => Err(HttpError::status(405)),

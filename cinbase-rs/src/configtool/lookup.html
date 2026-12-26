@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WIME 查字與補字</title>
+<style>
+{style}</style>
+</head>
+<body>
+<main>
+    <a href="/{main_page}.html" id="back">← 回到設定</a>
+    <h1>查字與補字</h1>
+    <section>
+        <p id="intro">貼上不會打的字，看每個碼表怎麼打。目前使用的碼表沒收的字，可以直接在這裡補上。</p>
+        <form id="search" class="row">
+            <input type="text" id="text" aria-label="要查的字" size="20" autocomplete="off" autofocus>
+            <button type="submit" class="primary">查詢</button>
+        </form>
+        <p class="hint">一次最多查 20 個不同的字。</p>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="results"></div>
+</main>
+<script>
+"use strict";
+(function () {
+    var byId = function (id) { return document.getElementById(id); };
+    function element(tag, text, className) {
+        var e = document.createElement(tag);
+        if (text !== undefined) { e.textContent = text; }
+        if (className) { e.className = className; }
+        return e;
+    }
+    function status(text, isError) {
+        byId("status").textContent = text;
+        byId("status").className = isError ? "error" : "";
+    }
+    function failure(action, code) {
+        if (code === 403 || code === 0) {
+            return action + "失敗：設定工具已關閉或逾時，請從輸入法的「設定」重新開啟。";
+        }
+        if (code === 400) { return "這組按鍵不能用：請用目前碼表的按鍵，長度也不能超過碼表的上限。"; }
+        if (code === 409) { return "這個字已經有這組字根了。"; }
+        return action + "失敗：設定檔可能正被其他程式開著，請稍後再試一次。";
+    }
+    function post(url, data) {
+        return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(data) }).then(function (reply) {
+            if (!reply.ok) { throw reply.status; }
+            return reply.json();
+        });
+    }
+    function codeCell(codes) {
+        var cell = element("td");
+        if (!codes.length) {
+            cell.appendChild(element("span", "沒收", "missing"));
+        }
+        codes.forEach(function (c, i) {
+            if (i) { cell.appendChild(document.createTextNode("、")); }
+            cell.appendChild(document.createTextNode(c.roots + "（"));
+            cell.appendChild(element("kbd", c.code));
+            cell.appendChild(document.createTextNode("）" + (c.custom ? " · 自己補的" : "")));
+        });
+        return cell;
+    }
+    function addForm(item, tableName) {
+        var form = element("form", undefined, "row");
+        var label = element("label", "補進「" + tableName + "」，按鍵：");
+        var input = element("input");
+        input.type = "text";
+        input.size = 8;
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.value = item.suggestion ? item.suggestion.code : "";
+        label.appendChild(input);
+        var button = element("button", "補上「" + item.char + "」");
+        button.type = "submit";
+        form.appendChild(label);
+        form.appendChild(button);
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+            button.disabled = true;
+            post("/lookup_add", { char: item.char, code: input.value }).then(function (reply) {
+                var text = "已補上「" + item.char + "」（" + input.value.trim().toLowerCase() + "），切換到輸入法後幾秒內就能打。";
+                if (reply.same_code.length) {
+                    text += "\n同一組按鍵還有：" + reply.same_code.join("、") + "，打字時要選字。";
+                }
+                if (reply.woken) {
+                    text += "\n「自訂擴展碼表」原本是關的，現在已開啟，裡面原有的 " + reply.woken + " 項也會一起生效。";
+                }
+                return search(text);
+            }).catch(function (code) {
+                button.disabled = false;
+                status(failure("補字", typeof code === "number" ? code : 0), true);
+            });
+        });
+        return form;
+    }
+    function show(answer) {
+        var tableName = answer.tables[answer.selected];
+        answer.chars.forEach(function (item) {
+            var section = element("section");
+            section.appendChild(element("h2", item.char, "char"));
+            var table = element("table");
+            answer.tables.forEach(function (name, i) {
+                var current = i === answer.selected;
+                var row = element("tr", undefined, current ? "current" : "");
+                var head = element("th", name + (current ? "（使用中）" : ""));
+                head.scope = "row";
+                row.appendChild(head);
+                row.appendChild(codeCell(item.codes[i]));
+                table.appendChild(row);
+            });
+            section.appendChild(table);
+            if (!item.codes[answer.selected].length) {
+                var s = item.suggestion;
+                section.appendChild(element("p", s ?
+                    "建議用 " + s.roots + "（" + s.code + "），依其他碼表推算。" + (s.same_code.length ?
+                        "這組按鍵已有：" + s.same_code.join("、") + "，新字會排在後面。" : "這組按鍵目前沒有字。") :
+                    "其他碼表也沒有這個字，請自己輸入要用的按鍵。", "hint"));
+                section.appendChild(addForm(item, tableName));
+            }
+            byId("results").appendChild(section);
+        });
+    }
+    var searched = "";
+    function search(message) {
+        return post("/lookup_chars", { text: searched }).then(function (answer) {
+            byId("results").textContent = "";
+            show(answer);
+            status(message || "查到 " + answer.chars.length + " 個字的結果。");
+        });
+    }
+    byId("search").addEventListener("submit", function (event) {
+        event.preventDefault();
+        searched = byId("text").value.trim();
+        if (!searched) {
+            status("請先輸入要查的字。", true);
+            byId("text").focus();
+            return;
+        }
+        status("查詢中…");
+        search("").catch(function (code) {
+            status(failure("查詢", typeof code === "number" ? code : 0), true);
+        });
+    });
+    // 和設定頁一樣，頁面開著時設定工具不能結束
+    setInterval(function () { fetch("/keep_alive?" + Date.now()).catch(function () {}); }, 20000);
+})();
+</script>
+</body>
+</html>
