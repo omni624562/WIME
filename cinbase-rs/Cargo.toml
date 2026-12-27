@@ -31,7 +31,7 @@ path = "src/bin/wime-claude/main.rs"
 # TLS (Schannel); `windows` for UI Automation, which windows-sys does not have
 anthropic = { version = "0.5", default-features = false, features = ["native-tls", "reqwest", "rt-tokio"] }
 tokio = { version = "1", features = ["rt", "macros", "sync", "time"] }
-windows = { version = "0.62", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Accessibility"] }
+windows = { version = "0.101", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Accessibility"] }
 # preserve_order: table JSON object order is significant (candidate order,
 # reverse index order), exactly like Python dicts
 # float_roundtrip: numbers parse to the nearest double like Python's json (the
