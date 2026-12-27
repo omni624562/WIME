@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>WIME</title>
+<div id="ed" contenteditable="true" style="font-size:24px;min-height:200px"></div>
+<script>
+// type_into_app.ps1 從視窗標題讀文字框內容：WIME-TEST|EDGE|內容
+const ed = document.getElementById("ed");
+setInterval(() => { document.title = "WIME-TEST|EDGE|" + ed.innerText.replace(/\n/g, "") + "|"; }, 200);
+ed.focus();
+</script>
