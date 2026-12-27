@@ -51,11 +51,12 @@ pub fn save_text_file(target: &Path, text: &str, fsync: bool) -> std::io::Result
     result
 }
 
-/// A page compiled into the program (backup.html, lookup.html): they share
-/// page.css and lead back to the tool's settings page.
+/// A page compiled into the program (backup.html, lookup.html...). They look
+/// like the settings page: its stylesheets, its side menu (menu.html), page.css.
 pub fn built_in_page(template: &str, main_page: &str) -> server::Response {
     let html = template
         .replace("{style}", include_str!("page.css"))
+        .replace("{menu}", include_str!("menu.html"))
         .replace("{main_page}", main_page);
     let mut response = server::Response::new();
     response.set_header("Content-Type", "text/html; charset=UTF-8");

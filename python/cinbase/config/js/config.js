@@ -1175,9 +1175,21 @@ $(function() {
         fragmentTargets.forEach(function(sel) {
             $(sel).html($("<div>").append($.parseHTML(html)).find(sel));
         });
+        showPageOfAddress();
     }, "html");
     pageWait();
 });
+
+// 查字與補字、備份等頁面的選單連到 config.html#分頁：直接打開那一頁
+function showPageOfAddress() {
+    var hash = window.location ? window.location.hash : "";
+    var link = /^#\w+$/.test(hash || "") ? $('#sidebar a[data-bs-toggle="tab"][href="' + hash + '"]')[0] : null;
+    if (link && window.bootstrap && bootstrap.Tab) {
+        bootstrap.Tab.getOrCreateInstance(link).show();
+        window.history.replaceState(null, "", window.location.pathname);
+        window.scrollTo(0, 0);
+    }
+}
 
 function pageWait() {
     if (configLoadFailed) {

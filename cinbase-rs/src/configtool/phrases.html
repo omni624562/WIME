@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WIME 從文章整理詞庫</title>
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/config.css">
 <style>
 {style}</style>
 </head>
-<body>
-<main>
-    <a href="/{main_page}.html" id="back">← 回到設定</a>
-    <h1>從文章整理詞庫</h1>
+<body class="{main_page}">
+{menu}<main>
     <section>
+        <h1>從文章整理詞庫</h1>
         <p>貼上一段文章，請 Claude 挑出人名、地名、專有名詞等值得加進詞庫的詞。你確認後才會加入。</p>
         <p id="noKey" hidden>這個功能會用到 Claude，要先<a href="/claude">儲存 API 金鑰</a>。</p>
         <form id="find" hidden>
@@ -26,7 +27,7 @@
         <p class="hint" id="foundHint"></p>
         <form id="add">
             <table id="list"></table>
-            <div class="row">
+            <div class="line">
                 <button type="submit" class="primary">加入勾選的詞</button>
                 <button type="button" id="all">全選</button>
                 <button type="button" id="none">全不選</button>

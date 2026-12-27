@@ -880,6 +880,15 @@ $(function () {
     installNativeTabsFallback();
     bindTabsFallback();
 
+    // 備份、檢查更新等頁面的選單連到 config_tool.html#分頁：直接打開那一頁
+    var hash = window.location ? window.location.hash : "";
+    var link = /^#\w+$/.test(hash || "") ? $('#chewingSidebar a[href="' + hash + '"]')[0] : null;
+    if (link) {
+        window.history.replaceState(null, "", window.location.pathname);
+        link.click();
+        window.scrollTo(0, 0);
+    }
+
     return false;
 });
 
