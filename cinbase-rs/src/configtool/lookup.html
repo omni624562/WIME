@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WIME 查字與補字</title>
+<link rel="stylesheet" href="/css/bootstrap.min.css">
+<link rel="stylesheet" href="/css/config.css">
 <style>
 {style}</style>
 </head>
-<body>
-<main>
-    <a href="/{main_page}.html" id="back">← 回到設定</a>
-    <h1>查字與補字</h1>
+<body class="{main_page}">
+{menu}<main>
     <section>
+        <h1>查字與補字</h1>
         <p id="intro">貼上不會打的字，看每個碼表怎麼打。目前使用的碼表沒收的字，可以直接在這裡補上。</p>
-        <form id="search" class="row">
+        <form id="search" class="line">
             <input type="text" id="text" aria-label="要查的字" size="20" autocomplete="off" autofocus>
             <button type="submit" class="primary">查詢</button>
         </form>
@@ -21,7 +22,7 @@
     </section>
     <section>
         <h2>不知道是什麼字？用描述找</h2>
-        <form id="describe" class="row" hidden>
+        <form id="describe" class="line" hidden>
             <input type="text" id="description" aria-label="字的描述" size="34" maxlength="500" autocomplete="off" placeholder="例如：三個石頭疊在一起">
             <button type="submit">請 Claude 找</button>
         </form>
@@ -73,7 +74,7 @@
         return cell;
     }
     function addForm(item, tableName) {
-        var form = element("form", undefined, "row");
+        var form = element("form", undefined, "line");
         var label = element("label", "補進「" + tableName + "」，按鍵：");
         var input = element("input");
         input.type = "text";

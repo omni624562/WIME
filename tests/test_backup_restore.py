@@ -97,6 +97,28 @@ class BackupRestoreTests(BackupTestBase):
         self.assertIn('href="%s"' % back, body.decode("utf-8"))
         self.assertEqual(self.request(back)[0], 200)
 
+    def test_every_page_has_the_look_and_menu_of_the_settings(self):
+        """The menu is taken from the settings page in the browser (menu.html):
+        what it reads there has to exist, and every page has to be in it."""
+        cinbase = self.MAIN_PAGE == "config"
+        status, body = self.request("/config.htm" if cinbase else "/config_tool.html")
+        settings = body.decode("utf-8")
+        self.assertEqual(status, 200)
+        self.assertIn('id="navbar_top"' if cinbase else 'id="chewingSidebar"', settings)
+        if cinbase:
+            self.assertIn('imeFolderName = "%s"' % self.IME, self.request("/config.js")[1].decode("utf-8"))
+        for name in ("phrases", "claude", "backup", "update") + (("lookup",) if cinbase else ()):
+            page = self.request("/" + name)[1].decode("utf-8")
+            self.assertIn("window.location.href = '/%s'" % name, settings)
+            self.assertIn('id="pageMenu"', page)
+            self.assertIn('<body class="%s">' % self.MAIN_PAGE, page)
+            self.assertEqual(page.count("<h1>"), 1, name)
+            for left in ("{style}", "{menu}", "{main_page}"):
+                self.assertNotIn(left, page)
+            for css in ("/css/bootstrap.min.css", "/css/config.css"):
+                self.assertIn('href="%s"' % css, page)
+                self.assertEqual(self.request(css)[0], 200)
+
     def test_round_trip_on_another_computer(self):
         files = {
             "chedayi/config.json": '{"selCinType": 2, "字": "今天好"}'.encode("utf-8"),

@@ -1,0 +1,60 @@
+<div id="pageMenu"><a href="/{main_page}.html" id="back">← 回到設定</a></div>
+<script>
+"use strict";
+// 左側選單直接取自設定頁，兩邊才不會不一樣。讀不到時留著上面的連結
+(function () {
+    var MAIN = "/{main_page}.html";
+    var box = document.getElementById("pageMenu");
+    function read(url) {
+        return fetch(url).then(function (reply) {
+            if (!reply.ok) { throw reply.status; }
+            return reply.text();
+        });
+    }
+    function search(menu) {
+        var field = menu.querySelector("#settingsSearch");
+        if (!field) { return; }
+        field.addEventListener("input", function () {
+            var wanted = field.value.trim().toLowerCase();
+            var heading = null;
+            menu.querySelectorAll(".sidebar-nav > li").forEach(function (item) {
+                if (item.classList.contains("sidebar-heading")) {
+                    heading = item;
+                    item.classList.toggle("search-hidden", wanted !== "");
+                    return;
+                }
+                var match = item.textContent.toLowerCase().indexOf(wanted) !== -1;
+                item.classList.toggle("search-hidden", !match);
+                if (match && heading && item.style.display !== "none") { heading.classList.remove("search-hidden"); }
+            });
+        });
+    }
+    // 注音多一個「鍵盤設定」（設定頁的 config.js 也是這樣判斷）
+    var cinbase = "{main_page}" === "config";
+    Promise.all([read(cinbase ? "/config.htm" : MAIN), cinbase ? read("/config.js") : ""]).then(function (files) {
+        var page = new DOMParser().parseFromString(files[0], "text/html");
+        var menu = page.querySelector(cinbase ? "#navbar_top" : "#chewingSidebar");
+        if (!menu) { return; }
+        var keyboard = menu.querySelector("#keyboard_ddmenu");
+        if (keyboard && files[1].indexOf('imeFolderName = "chephonetic"') !== -1) { keyboard.style.display = ""; }
+        var current = null;
+        menu.querySelectorAll("a").forEach(function (link) {
+            var other = /location\.href = '([^']+)'/.exec(link.getAttribute("onclick") || "");
+            var href = other ? other[1] : MAIN + link.getAttribute("href");
+            Array.from(link.attributes).forEach(function (a) {
+                if (a.name !== "class") { link.removeAttribute(a.name); }
+            });
+            link.href = href;
+            link.classList.toggle("active", href === location.pathname);
+            if (href === location.pathname) {
+                link.setAttribute("aria-current", "page");
+                current = link;
+            }
+        });
+        search(menu);
+        box.textContent = "";
+        box.appendChild(document.adoptNode(menu));
+        if (current) { current.scrollIntoView({ block: "nearest" }); }
+    }).catch(function () {});
+})();
+</script>
