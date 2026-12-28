@@ -76,7 +76,7 @@ class BackendDied(RuntimeError):
 class Backend:
     """One backend process with its own temporary profile directories."""
 
-    def __init__(self, command, ime, config=None, files=None):
+    def __init__(self, command, ime, config=None, files=None, prepare=None):
         self.command = command
         self._tmp = tempfile.TemporaryDirectory(prefix="wime-diff-", ignore_cleanup_errors=True)
         profile = self._tmp.name
@@ -99,6 +99,8 @@ class Backend:
             data = base64.b64decode(content["base64"]) if isinstance(content, dict) else content.encode("utf-8")
             with open(os.path.join(config_dir, name), "wb") as f:
                 f.write(data)
+        if prepare:   # prepare(APPDATA), before the backend starts
+            prepare(profile)
         self.proc = subprocess.Popen(
             command, cwd=os.path.join(ROOT, "python"), env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

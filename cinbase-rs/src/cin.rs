@@ -1485,15 +1485,20 @@ impl Cin {
 
     // ----- counts -----
 
-    /// getCountFile(): creates the directory like os.makedirs(exist_ok=True).
+    /// getCountFile(): creates the directory like os.makedirs(exist_ok=True). Err
+    /// when that is not possible: nothing can be saved then.
     pub fn get_count_file(&self) -> Result<PathBuf, String> {
         std::fs::create_dir_all(&self.count_dir).map_err(|e| format!("OSError: {}", e))?;
         Ok(self.count_dir.join(COUNT_FILE_NAME))
     }
 
-    /// loadCountFile(). Err only when the directory cannot be created.
+    /// loadCountFile(). A directory that cannot be created (no permission, a file
+    /// in its place) only means that there are no counts to load: an error here
+    /// made the whole table fail and nothing could be typed.
     pub fn load_count_file(&mut self) -> Result<(), String> {
-        let filename = self.get_count_file()?;
+        let Ok(filename) = self.get_count_file() else {
+            return Ok(());
+        };
         self.count_restored = crate::restore_stamp::current(&self.count_dir);
         let size = match std::fs::metadata(&filename) {
             Ok(m) => m.len(),
@@ -1583,7 +1588,11 @@ impl Cin {
         {
             return Ok(());
         }
-        let filename = self.get_count_file()?;
+        let Ok(filename) = self.get_count_file() else {
+            // like a failed write below: the counts stay in memory. An error here
+            // failed the key that picked the character, and every key after it.
+            return Ok(());
+        };
         let payload = cincount_json(&self.cincount);
         let mut tempname = filename.clone().into_os_string();
         tempname.push(".tmp");

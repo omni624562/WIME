@@ -4,7 +4,7 @@ use crate::client_session::ClientSession;
 use crate::protocol::{self};
 use futures::StreamExt; // For next() on FramedRead
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::windows::named_pipe::{PipeMode, ServerOptions};
+use tokio::net::windows::named_pipe::{NamedPipeServer, PipeMode, ServerOptions};
 use tokio_util::codec::{FramedRead, FramedWrite, LinesCodec};
 use tracing::{error, info};
 use uuid::Uuid;
@@ -15,35 +15,56 @@ pub struct PipeServer {
     manager: BackendManager,
 }
 
+/// How many pipe instances wait for a client at the same time. Every window
+/// connects again at the same moment when the input method is switched for the
+/// whole session or the backend restarts. With one waiting instance only one of
+/// them got it: PIMETextService sees an instance is free, loses it to another
+/// window, and gives up after two tries.
+const WAITING_INSTANCES: usize = 16;
+
 impl PipeServer {
     pub fn new(pipe_name: String, manager: BackendManager) -> Self {
         Self { pipe_name, manager }
     }
 
-    /// Starts the named pipe server loop.
-    ///
-    /// This function creates the pipe instances, applies security attributes,
-    /// and spawns a handler for each connected client.
+    /// Starts the named pipe server: WAITING_INSTANCES loops that each keep one
+    /// instance waiting and spawn a handler for each connected client.
     pub async fn run(&self) {
-        let sa = PipeSecurityAttributes::new().expect("Failed to create PipeSecurityAttributes");
-        let mut is_first_instance = true;
+        // the first instance makes sure that the name is ours; the others join it
+        let first = self.create_instance(true).await;
+        let others = (1..WAITING_INSTANCES).map(|_| async {
+            let instance = self.create_instance(false).await;
+            self.accept_clients(instance).await
+        });
+        tokio::join!(
+            self.accept_clients(first),
+            futures::future::join_all(others)
+        );
+    }
+
+    /// Creates a pipe instance, retrying until it works.
+    async fn create_instance(&self, is_first_instance: bool) -> NamedPipeServer {
         // e.g. the name is taken by another process: retry, but not every second forever
         let mut backoff = crate::backoff::Backoff::for_restarts();
-
         loop {
             let mut options = ServerOptions::new();
             options.first_pipe_instance(is_first_instance);
             options.max_instances(254);
             options.pipe_mode(PipeMode::Byte);
 
-            // Tokio 1.x allows creating with raw security attributes
-            let server = match unsafe {
-                options.create_with_security_attributes_raw(
-                    &self.pipe_name,
-                    &sa.sa as *const _ as *mut std::ffi::c_void,
-                )
-            } {
-                Ok(server) => server,
+            let created = {
+                let sa = PipeSecurityAttributes::new()
+                    .expect("Failed to create PipeSecurityAttributes");
+                // Tokio 1.x allows creating with raw security attributes
+                unsafe {
+                    options.create_with_security_attributes_raw(
+                        &self.pipe_name,
+                        &sa.sa as *const _ as *mut std::ffi::c_void,
+                    )
+                }
+            };
+            match created {
+                Ok(server) => return server,
                 Err(e) => {
                     let delay = backoff.next_delay(std::time::Duration::ZERO);
                     error!(
@@ -51,18 +72,18 @@ impl PipeServer {
                         self.pipe_name, e, delay
                     );
                     tokio::time::sleep(delay).await;
-                    continue;
                 }
-            };
+            }
+        }
+    }
 
+    /// Hands each client of this instance to a handler and waits for the next one
+    /// on a new instance.
+    async fn accept_clients(&self, mut server: NamedPipeServer) {
+        loop {
             match server.connect().await {
                 Ok(_) => {
-                    info!(
-                        "Client connection accepted on pipe instance (first_instance={}).",
-                        is_first_instance
-                    );
-                    is_first_instance = false;
-                    backoff = crate::backoff::Backoff::for_restarts();
+                    info!("Client connection accepted.");
                     let manager = self.manager.clone();
                     tokio::spawn(async move {
                         let (reader, writer) = tokio::io::split(server);
@@ -74,6 +95,9 @@ impl PipeServer {
                     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
                 }
             }
+            // only now: with all instances in use this waits, and must not hold up
+            // the client that was just accepted
+            server = self.create_instance(false).await;
         }
     }
     /// Generic implementation of the client handler to allow unit testing with mocked I/O.
