@@ -1856,7 +1856,19 @@ bool Client::isPipeCreatedByPIMEServer(HANDLE pipe) {
 HANDLE Client::connectPipe(const wchar_t* pipeName, int timeoutMs) {
 	HANDLE pipe = INVALID_HANDLE_VALUE;
 	lastConnectError_ = ERROR_SUCCESS;
-	if (WaitNamedPipe(pipeName, timeoutMs)) {
+	const ULONGLONG deadline = ::GetTickCount64() + timeoutMs;
+	// Waiting does not reserve the free instance: when many windows connect at the
+	// same moment (the input method was switched for the whole session, the backend
+	// restarted) another one can open it first. Wait again until the time is up;
+	// giving up at once left this window without an input method until the next key.
+	for (;;) {
+		ULONGLONG now = ::GetTickCount64();
+		// 0 would mean the server's default timeout, not "do not wait"
+		DWORD remaining = now < deadline ? static_cast<DWORD>(deadline - now) : 1;
+		if (!WaitNamedPipe(pipeName, remaining)) {
+			lastConnectError_ = ::GetLastError();
+			break;
+		}
 		// SECURITY_IDENTIFICATION: the server may learn who we are but never act as
 		// us. Without it a pipe server can impersonate the client at the default
 		// SecurityImpersonation level -- with the token of an elevated app the
@@ -1864,9 +1876,11 @@ HANDLE Client::connectPipe(const wchar_t* pipeName, int timeoutMs) {
 		// PIMELauncher does not impersonate its clients.
 		pipe = CreateFile(pipeName, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING,
 			FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, NULL);
-	}
-	else {
+		if (pipe != INVALID_HANDLE_VALUE)
+			break;
 		lastConnectError_ = ::GetLastError();
+		if (lastConnectError_ != ERROR_PIPE_BUSY || ::GetTickCount64() >= deadline)
+			break;
 	}
 
 	if (pipe != INVALID_HANDLE_VALUE) {
@@ -1874,6 +1888,7 @@ HANDLE Client::connectPipe(const wchar_t* pipeName, int timeoutMs) {
 		if (!isPipeCreatedByPIMEServer(pipe)) {
 			CloseHandle(pipe);
 			pipe = INVALID_HANDLE_VALUE;
+			lastConnectError_ = ERROR_INVALID_OWNER; // for the log: not our launcher's pipe
 		}
 	}
 	return pipe;

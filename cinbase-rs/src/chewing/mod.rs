@@ -187,9 +187,10 @@ fn cfg_value(key: &str) -> Value {
     with_cfg(|c| c.get(key).clone())
 }
 
-/// a setting passed to libchewing (ctypes converts bool/int to a C int)
+/// a setting passed to libchewing (ctypes converts bool/int to a C int; one that
+/// does not fit raises in Python and stopped the activation half-way)
 fn cfg_c_int(key: &str) -> Result<i32, String> {
-    c_int_arg(cfg_int(key))
+    c_int_arg(cfg_int(key).clamp(i32::MIN as i64, i32::MAX as i64))
 }
 
 /// CHEWING_DATA_DIR (python/libchewing/data)

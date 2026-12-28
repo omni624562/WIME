@@ -392,3 +392,57 @@ async fn test_backend_survives_idle_after_a_client_leaves() -> TestResult {
     assert_eq!(pid_of(&reply), pid, "the backend was restarted");
     Ok(())
 }
+
+/// What PIMETextService does (PIMEClient::connectPipe, two attempts): wait until an
+/// instance is free, then open it. Another client can take it in between.
+fn connect_like_the_dll(pipe_name: &str) -> bool {
+    use windows::core::HSTRING;
+    use windows::Win32::System::Pipes::WaitNamedPipeW;
+    for _ in 0..2 {
+        if unsafe { WaitNamedPipeW(&HSTRING::from(pipe_name), 750) }.as_bool()
+            && std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(pipe_name)
+                .is_ok()
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// Switching the input method for the whole session makes every window reconnect at
+/// the same moment. With a single waiting pipe instance only one of them got it and
+/// the others gave up: those windows had no input method until the next key.
+#[tokio::test(flavor = "multi_thread")]
+async fn test_many_windows_connect_at_once() {
+    let pipe_name = format!(r"\\.\pipe\PIME_Test_Burst_{}", uuid::Uuid::new_v4());
+    let (_manager, _pime_root) = setup_test_environment(&pipe_name).await;
+
+    const WINDOWS: usize = 16;
+    let mut failed = 0;
+    for _ in 0..30 {
+        let start = std::sync::Arc::new(std::sync::Barrier::new(WINDOWS));
+        let windows: Vec<_> = (0..WINDOWS)
+            .map(|_| {
+                let (start, name) = (start.clone(), pipe_name.clone());
+                std::thread::spawn(move || {
+                    start.wait();
+                    connect_like_the_dll(&name)
+                })
+            })
+            .collect();
+        failed += tokio::task::spawn_blocking(move || {
+            windows
+                .into_iter()
+                .map(|w| w.join().unwrap())
+                .filter(|ok| !ok)
+                .count()
+        })
+        .await
+        .unwrap();
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(failed, 0, "windows that could not connect");
+}

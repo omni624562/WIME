@@ -902,7 +902,7 @@ pub struct CinBaseService {
 
 /// PH:24-46 ChePhoneticTextService.__init__ after CinBaseTextService.__init__
 fn chephonetic_init(st: &mut CbTs) -> Result<(), String> {
-    st.keyboard_layout = cfg_keyboard_layout(&st.cfg)?;
+    st.keyboard_layout = cfg_keyboard_layout(&st.cfg);
     st.kbtypelist = CHEPHONETIC_KBTYPELIST
         .iter()
         .map(|s| s.to_string())
@@ -915,15 +915,14 @@ fn chephonetic_init(st: &mut CbTs) -> Result<(), String> {
 }
 
 /// `cfg.keyboardLayout`: not a CinBaseConfig attribute, it comes from the
-/// shipped config.json (AttributeError without it). Used as a list index, so
-/// only an int (a bool is one in Python) is accepted.
-fn cfg_keyboard_layout(cfg: &CinBaseConfig) -> Result<i64, String> {
-    match cfg.get("keyboardLayout") {
-        None => Err(attr_error("keyboardLayout")),
-        Some(Value::Bool(b)) => Ok(b as i64),
-        Some(Value::Number(n)) if n.is_i64() => Ok(n.as_i64().unwrap_or(0)),
-        Some(_) => Err("TypeError: list indices must be integers or slices".into()),
-    }
+/// shipped config.json. Used as a list index: anything that is not one of the
+/// layouts (a damaged or hand-edited config.json) means the standard one.
+/// Python raises there, which left 注音 unable to type at all.
+fn cfg_keyboard_layout(cfg: &CinBaseConfig) -> i64 {
+    cfg.get("keyboardLayout")
+        .and_then(|v| v.as_i64())
+        .filter(|i| (0..CHEPHONETIC_KBTYPELIST.len() as i64).contains(i))
+        .unwrap_or(0)
 }
 
 /// PH:42-46 endKeyList: the last four keys (the tones) of the layout
@@ -1007,7 +1006,7 @@ impl Service for CinBaseService {
         self.st.check_config_change()?;
         // PH:48 a changed keyboard layout moves the tone (end) keys
         if self.phonetic {
-            let layout = cfg_keyboard_layout(&self.st.cfg)?;
+            let layout = cfg_keyboard_layout(&self.st.cfg);
             if self.st.keyboard_layout != layout {
                 self.st.keyboard_layout = layout;
                 self.st.end_key_list = chephonetic_end_key_list(&self.st.kbtypelist, layout)?;
