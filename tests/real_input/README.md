@@ -71,7 +71,7 @@ pwsh -STA -File tests\real_input\type_into_app.ps1 -App wt -Profile dayi -Keys "
 
 ## 不能放寬的保護
 - 每個鍵之前都確認前景和焦點是自己的測試視窗
-- `wt` 的 `ENTER` 前面一定要有自己的 `need`：候選窗開著才表示還在組字，否則 Enter 會把內容送給 Claude
+- `wt` 的 `ENTER` 只能用在新酷音，前面一定要有自己的 `need`：候選窗開著才表示還在組字，否則 Enter 會把內容送給 Claude。大易、酷倉送字後的聯想詞也是候選窗，注音選字就送出，所以都不能用
 - 只用 WM_CLOSE 關自己的視窗。不要結束 `WindowsTerminal` 行程，所有終端機視窗共用同一個
 
 ## 在 Ubuntu 或其他系統開發

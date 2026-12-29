@@ -111,7 +111,7 @@ class OnMenuReconnectTests(unittest.TestCase):
         # what the retry relies on: a reconnect while activated sends onActivate,
         # whose reply adds the language bar buttons again
         connect = _function(self.client_cpp, "bool Client::waitForRpcConnection(int connectTimeoutMs, int connectAttempts)")
-        self.assertRegex(connect, r"(?s)if \(!init\(\)\) \{.*?\}\s*if \(isActivated_\) \{\s*onActivate\(\);")
+        self.assertRegex(connect, r"(?s)initialized = init\(\);\s*if \(!initialized\) \{.*?\}\s*else if \(isActivated_\) \{\s*onActivate\(\);")
 
 
 if __name__ == "__main__":

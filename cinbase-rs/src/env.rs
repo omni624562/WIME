@@ -57,6 +57,37 @@ pub fn time() -> f64 {
     })
 }
 
+/// Is `last` (from time(); 0.0 = never) less than `seconds` ago? A clock set back
+/// makes the difference negative: that counts as expired, or nothing would be
+/// saved or re-read until the clock has caught up.
+pub fn within(last: f64, seconds: f64) -> bool {
+    (0.0..seconds).contains(&(time() - last))
+}
+
+/// Wait this long before a user file that could not be read is tried again (a dead
+/// network folder can take seconds, and this runs between two keys).
+pub const REREAD_INTERVAL_SECONDS: f64 = 60.0;
+
+/// The bytes of a file with the user's data, None when there is no such file yet.
+/// Err when it cannot be read right now (locked by a scanner, folder unavailable):
+/// it must not be mistaken for missing, or the next save writes over it.
+pub fn read_user_file(path: &std::path::Path) -> std::io::Result<Option<Vec<u8>>> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            // also what a missing folder says: it is only "no file yet" if the folder
+            // can be there
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir)?;
+            }
+            Ok(None)
+        }
+        // a folder in its place will not turn into a file
+        Err(_) if path.is_dir() => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 /// Python's time.monotonic(). The virtual clock serves both, like the reference.
 pub fn monotonic() -> f64 {
     if test_mode() {
@@ -259,4 +290,17 @@ pub fn system_prefers_light_theme() -> bool {
         )
     };
     status == 0 && data != 0
+}
+
+#[cfg(test)]
+mod within_tests {
+    use super::*;
+
+    #[test]
+    fn a_clock_set_back_counts_as_expired() {
+        assert!(within(time() - 1.0, 60.0));
+        assert!(!within(time() - 61.0, 60.0));
+        assert!(!within(0.0, 60.0));
+        assert!(!within(time() + 3600.0, 60.0));
+    }
 }

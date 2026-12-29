@@ -285,6 +285,10 @@ static bool usesModernCandidateDefault(const std::string& guid) {
 // could be typed until the user signed out and in again. (5 s before: one slow
 // reply then swallowed several seconds of typing.)
 static constexpr ULONGLONG kHoldKeysWhileBackendUnavailableMs = 1000;
+// a handshake that took this long before it failed blocked the app; wait this
+// long before the next one, and let the keys through to the app meanwhile
+constexpr ULONGLONG kSlowHandshakeMs = 500;
+constexpr ULONGLONG kHandshakeRetryDelayMs = 3000;
 
 // Diagnostics for keys that went missing: every failed request, recovery and
 // held key is appended to %LOCALAPPDATA%\PIME\PIMETextService.log, with the
@@ -388,6 +392,11 @@ bool Client::shouldHoldKeyWhenBackendUnavailable(Ime::KeyEvent& keyEvent) const 
 		return false;
 
 	if (keyEvent.isKeyDown(VK_CONTROL) || keyEvent.isKeyDown(VK_MENU))
+		return false;
+
+	// the app already waited a full handshake for nothing: these keys were typed
+	// during that wait or after it and must reach the app
+	if (::GetTickCount64() < handshakeRetryTick_)
 		return false;
 
 	ULONGLONG unavailableForMs = backendUnavailableSinceTick_ != 0 ? ::GetTickCount64() - backendUnavailableSinceTick_ : 0;
@@ -1615,8 +1624,11 @@ bool Client::callKeyRpcMethod(json& request, json& response) {
 // a sequence number will be added to the req object automatically.
 bool Client::callRpcMethod(json& request, json & response, int timeoutMs, int connectTimeoutMs, int connectAttempts) {
 	if (shouldWaitConnection_ && !waitForRpcConnection(connectTimeoutMs, connectAttempts)) {
-		diagnosticLog("%s: no connection to the launcher (error %lu, %d x %d ms)",
-			request.value("method", "").c_str(), (unsigned long)lastConnectError_, connectAttempts, connectTimeoutMs);
+		if (::GetTickCount64() < handshakeRetryTick_)
+			diagnosticLog("%s: the backend does not answer, waiting before the next try", request.value("method", "").c_str());
+		else
+			diagnosticLog("%s: no connection to the launcher (error %lu, %d x %d ms)",
+				request.value("method", "").c_str(), (unsigned long)lastConnectError_, connectAttempts, connectTimeoutMs);
 		noteBackendAvailable(false);
 		return false;
 	}
@@ -1902,6 +1914,9 @@ bool Client::waitForRpcConnection(int connectTimeoutMs, int connectAttempts) {
 	if (pipe_ != INVALID_HANDLE_VALUE) {
 		return true;
 	}
+	if (::GetTickCount64() < handshakeRetryTick_) {
+		return false;
+	}
 
 	wstring serverPipeName = getPipeName(L"Launcher");
 	int attempts = connectAttempts > 0 ? connectAttempts : 1;
@@ -1918,19 +1933,27 @@ bool Client::waitForRpcConnection(int connectTimeoutMs, int connectAttempts) {
 	if (pipe_ != INVALID_HANDLE_VALUE) {
 		// send initialization info to the server for hand-shake.
 		shouldWaitConnection_ = false;  // prevent recursive call of waitForRpcConnection
-		if (!init()) {
+		ULONGLONG handshakeStarted = ::GetTickCount64();
+		bool initialized = init();
+		if (!initialized) {
 			closeRpcConnection();
-			shouldWaitConnection_ = true;
-			return false;
 		}
-
-		if (isActivated_) {
+		else if (isActivated_) {
 			// we lost connection while being activated previously
 			// re-initialize the whole text service.
 			// activate the text service again.
 			onActivate();
 		}
 		shouldWaitConnection_ = true;
+
+		// The launcher accepts the pipe but its backend does not answer. Without a
+		// pause every key-down and key-up froze the app for another full timeout.
+		// A failure that came back at once costs nothing and is retried at once.
+		ULONGLONG now = ::GetTickCount64();
+		if (pipe_ != INVALID_HANDLE_VALUE)
+			handshakeRetryTick_ = 0;
+		else if (now - handshakeStarted >= kSlowHandshakeMs)
+			handshakeRetryTick_ = now + kHandshakeRetryDelayMs;
 	}
 	// if init() or onActivate() RPC fails, the pipe_ might have been closed.
 	return pipe_ != INVALID_HANDLE_VALUE;

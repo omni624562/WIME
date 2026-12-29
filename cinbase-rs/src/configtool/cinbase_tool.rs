@@ -96,10 +96,35 @@ fn read_cincount(path: &Path) -> Result<Value, String> {
 
 /// open(path, "r", encoding="UTF-8").read(): strict UTF-8, universal newlines
 fn read_text(path: &Path) -> std::io::Result<String> {
-    let raw = std::fs::read(path)?;
+    decode_text(std::fs::read(path)?)
+}
+
+fn decode_text(raw: Vec<u8>) -> std::io::Result<String> {
     let text = String::from_utf8(raw)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     Ok(text.replace("\r\n", "\n").replace('\r', "\n"))
+}
+
+/// Runs `read` again for a moment while a scanner or a backup program holds the file.
+/// Showing the defaults instead would let the page save them over the user's data.
+pub(super) fn read_patiently<T>(
+    name: &str,
+    mut read: impl FnMut() -> std::io::Result<T>,
+) -> Result<T, HttpError> {
+    let mut tries = 0;
+    loop {
+        match read() {
+            Ok(v) => return Ok(v),
+            Err(e) => {
+                tries += 1;
+                if tries >= 5 {
+                    log(&format!("cannot read {}: {}", name, e));
+                    return Err(HttpError::reason(500, "Cannot read the settings"));
+                }
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        }
+    }
 }
 
 pub struct CinbaseTool {
@@ -127,9 +152,15 @@ impl CinbaseTool {
     }
 
     /// ConfigHandler.load_config: reload and return the settings
-    fn load_config(&mut self) -> Value {
-        self.cfg.load();
-        Value::Object(self.cfg.to_json())
+    fn load_config(&mut self) -> Result<Value, HttpError> {
+        read_patiently("config.json", || {
+            self.cfg.load();
+            if self.cfg.read_failed() {
+                return Err(std::io::Error::other("in use or unavailable"));
+            }
+            Ok(())
+        })?;
+        Ok(Value::Object(self.cfg.to_json()))
     }
 
     /// ConfigHandler.load_rcin_available: the reverse-lookup tables installed
@@ -182,24 +213,25 @@ impl CinbaseTool {
     }
 
     /// ConfigHandler.load_data: the user's file, else the shipped one (whose
-    /// errors are not caught: the whole GET fails), "" for an unreadable user file
+    /// errors are not caught: the whole GET fails), "" for a damaged user file
     fn load_data(&self, name: &str) -> Result<Value, HttpError> {
-        match read_text(&self.config_dir.join(name)) {
-            Ok(text) => Ok(Value::String(text)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+        let path = self.config_dir.join(name);
+        match read_patiently(name, || crate::env::read_user_file(&path))? {
+            Some(raw) => Ok(Value::String(decode_text(raw).unwrap_or_default())),
+            None if path.is_dir() => Ok(Value::String(String::new())),
+            None => {
                 let default = self.assets.cinbase_data_dir().join(name);
                 read_text(&default)
                     .map(Value::String)
                     .map_err(|e| HttpError::Internal(format!("{}: {}", default.display(), e)))
             }
-            Err(_) => Ok(Value::String(String::new())),
         }
     }
 
     fn get_config(&mut self) -> HandlerResult {
         let mut data = Map::new();
         data.insert("imename".into(), Value::String(self.ime.clone()));
-        let config = self.load_config();
+        let config = self.load_config()?;
         data.insert("config".into(), config);
         let cincount = self.load_cindata();
         data.insert("cincount".into(), cincount);
@@ -349,7 +381,7 @@ impl CinbaseTool {
         let data = pyjson::loads(&request.body).map_err(HttpError::Internal)?;
         let field = |name: &str| data.get(name).and_then(Value::as_str).unwrap_or("").trim();
         let (ch, code) = (field("char"), field("code").to_lowercase());
-        let mut config = self.load_config();
+        let mut config = self.load_config()?;
         let was_on = self.cfg.user_extend_table;
         let paths = self.table_paths()?;
         let mut text = self.own_text("extendtable.dat")?;

@@ -226,7 +226,7 @@ pub fn emoji() -> Result<Rc<Emoji>, String> {
 
 /// CB:102 tableLoadRecentlyFailed(table)
 pub fn table_load_recently_failed(last_load_failure: f64) -> bool {
-    env::time() - last_load_failure < TABLE_RETRY_INTERVAL
+    env::within(last_load_failure, TABLE_RETRY_INTERVAL)
 }
 
 // ---------------------------------------------------------------------------

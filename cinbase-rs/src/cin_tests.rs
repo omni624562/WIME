@@ -834,3 +834,66 @@ fn restored_counts_are_read_again_and_not_written_over() {
     drop(c);
     let _ = std::fs::remove_dir_all(&pime);
 }
+
+/// A scanner or backup program that holds cincount.json while the table loads must
+/// not cost the user the counts: they are merged when the file can be read again.
+#[test]
+fn counts_that_cannot_be_read_are_not_overwritten() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let table = r#"{"chardefs": {"a": ["今", "天"]}}"#;
+    let load = |dir: &PathBuf| Cin::from_json(table, "t", false, dir.clone()).unwrap();
+    let dir = temp_count_dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut c = load(&dir);
+    for _ in 0..5 {
+        c.add_count("a", "今", "好");
+    }
+    c.save_count_file(true).unwrap();
+    let file = dir.join("cincount.json");
+    let saved = std::fs::read(&file).unwrap();
+
+    let lock = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&file)
+        .unwrap();
+    let mut c = load(&dir);
+    c.add_count("a", "今", "好");
+    c.add_count("a", "天", "");
+    c.save_count_file(true).unwrap();
+    assert!(c.count_dirty());
+    drop(lock);
+    assert_eq!(std::fs::read(&file).unwrap(), saved);
+
+    c.save_count_file(true).unwrap();
+    assert!(!c.count_dirty());
+    let again = load(&dir);
+    assert_eq!(again.cincount["a"]["今"].count, 6);
+    assert_eq!(again.cincount["a"]["今"].prev["好"], 6);
+    assert_eq!(again.cincount["a"]["天"].count, 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// After a restore there is a stamp; a folder that is gone for a while is not
+/// another restore, and the counts in memory stay.
+#[test]
+fn an_unavailable_folder_is_not_a_restore() {
+    let table = r#"{"chardefs": {"a": ["今", "天"]}}"#;
+    let root = temp_count_dir();
+    let pime = root.join("PIME");
+    let dir = pime.join("t");
+    std::fs::create_dir_all(&dir).unwrap();
+    crate::restore_stamp::touch(&pime).unwrap();
+    let mut c = Cin::from_json(table, "t", false, dir.clone()).unwrap();
+    c.add_count("a", "今", "");
+    let away = root.join("away");
+    std::fs::rename(&pime, &away).unwrap();
+    std::fs::write(&pime, b"").unwrap();
+    c.save_count_file(true).unwrap();
+    std::fs::remove_file(&pime).unwrap();
+    std::fs::rename(&away, &pime).unwrap();
+    c.save_count_file(true).unwrap();
+    let again = Cin::from_json(table, "t", false, dir).unwrap();
+    assert_eq!(again.cincount["a"]["今"].count, 1);
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -446,3 +446,46 @@ async fn test_many_windows_connect_at_once() {
     }
     assert_eq!(failed, 0, "windows that could not connect");
 }
+
+/// A hung backend must be restarted although the user keeps typing: every window
+/// reconnects and sends a new init, which used to restart the 15 s countdown.
+#[tokio::test(flavor = "multi_thread")]
+async fn test_hung_backend_restarts_while_the_user_keeps_typing() -> TestResult {
+    let pipe_name = format!(r"\\.\pipe\PIME_Test_Hang_{}", uuid::Uuid::new_v4());
+    let (_manager, _pime_root) = setup_test_environment(&pipe_name).await;
+    let handshake = format!(r#"{{"method": "init", "id": "{}"}}"#, GUID_TEST_HANG);
+
+    let (reader, mut writer) = tokio::io::split(connect_with_retry(&pipe_name).await);
+    let mut lines = BufReader::new(reader).lines();
+    send_msg(&mut writer, &handshake).await?;
+    read_line(&mut lines).await?;
+    send_msg(&mut writer, "HANG_NOW").await?;
+
+    let started = std::time::Instant::now();
+    while started.elapsed() < Duration::from_secs(30) {
+        let (reader, mut writer) = tokio::io::split(connect_with_retry(&pipe_name).await);
+        let mut lines = BufReader::new(reader).lines();
+        send_msg(&mut writer, &handshake).await?;
+        if let Ok(Ok(Some(_))) = timeout(Duration::from_secs(2), lines.next_line()).await {
+            assert!(
+                started.elapsed() > Duration::from_secs(10),
+                "it never hung: {:?}",
+                started.elapsed()
+            );
+            return Ok(());
+        }
+    }
+    Err("the hung backend was not restarted within 30 s".into())
+}
+
+/// More windows than the 254 instances that used to be the limit.
+#[tokio::test(flavor = "multi_thread")]
+async fn test_more_than_254_windows() {
+    let pipe_name = format!(r"\\.\pipe\PIME_Test_Many_{}", uuid::Uuid::new_v4());
+    let (_manager, _pime_root) = setup_test_environment(&pipe_name).await;
+    let mut windows = Vec::new();
+    for _ in 0..300 {
+        windows.push(connect_with_retry(&pipe_name).await);
+    }
+    assert_eq!(windows.len(), 300);
+}

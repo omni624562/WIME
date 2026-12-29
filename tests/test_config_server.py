@@ -16,6 +16,7 @@ talks HTTP to it, covering:
   because quit() called IOLoop.close() inside the running loop).
 """
 
+import ctypes
 import http.cookiejar
 import json
 import os
@@ -288,13 +289,39 @@ class ChewingConfigToolTests(ConfigToolTestMixin, unittest.TestCase):
     COOKIE_ID = "chewing_config_token"
 
 
+class LockedFileMixin:
+    """The defaults must not be shown for a file that cannot be read right now: the
+    page would save them over the user's settings."""
+
+    def test_9_a_locked_file_is_an_error_not_the_defaults(self):
+        opener, _ = self._logged_in_opener()
+        folder = os.path.join(self.tempdir.name, "Roaming", "PIME", self.IME)
+        os.makedirs(folder, exist_ok=True)
+        kernel32 = ctypes.WinDLL("kernel32")
+        kernel32.CreateFileW.restype = ctypes.c_void_p
+        kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+        for name in ("config.json", "symbols.dat"):
+            path = os.path.join(folder, name)
+            if not os.path.exists(path):
+                with open(path, "w", encoding="utf-8") as f:
+                    f.write("{}" if name == "config.json" else "測試=★\n")
+            # GENERIC_READ, no sharing, OPEN_EXISTING
+            handle = kernel32.CreateFileW(ctypes.c_wchar_p(path), 0x80000000, 0, None, 3, 0, None)
+            self.assertNotEqual(handle, ctypes.c_void_p(-1).value)
+            try:
+                self.assertEqual(_get(opener, self.base + "/config").status, 500, name)
+            finally:
+                kernel32.CloseHandle(handle)
+            self.assertEqual(_get(opener, self.base + "/config").status, 200, name)
+
+
 @requires("rust")
-class RustCinbaseConfigToolTests(CinbaseConfigToolTests):
+class RustCinbaseConfigToolTests(LockedFileMixin, CinbaseConfigToolTests):
     IMPL = "rust"
 
 
 @requires("rust")
-class RustChewingConfigToolTests(ChewingConfigToolTests):
+class RustChewingConfigToolTests(LockedFileMixin, ChewingConfigToolTests):
     IMPL = "rust"
 
 

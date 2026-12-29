@@ -9,7 +9,7 @@
 //! conversion, JSON in the replies).
 
 use crate::config::{
-    copy2, decode_mbcs, mtime, py_float_repr, py_int_from_str, py_strip, read_user_config,
+    copy2, decode_mbcs, mtime, parse_user_config, py_float_repr, py_int_from_str, py_strip,
 };
 use crate::env;
 use crate::paths;
@@ -456,12 +456,20 @@ impl ChewingConfig {
         self.remove_blank_symbol_lines();
         let mut version = self.current_version();
         if has_content(&filename) {
-            match read_user_config(&filename) {
+            match fs::read(&filename) {
                 Err(err) => {
                     eprintln!("chewing: cannot read {}: {}", filename.display(), err);
-                    backup_broken_config(&filename);
+                    // locked for a moment: differs from the file's version, so update()
+                    // reads it again
+                    version[0] = 0.0;
                 }
-                Ok(values) => self.apply_values(&values),
+                Ok(raw) => match parse_user_config(&raw) {
+                    Err(err) => {
+                        eprintln!("chewing: cannot read {}: {}", filename.display(), err);
+                        backup_broken_config(&filename);
+                    }
+                    Ok(values) => self.apply_values(&values),
+                },
             }
         } else {
             self.save();

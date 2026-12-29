@@ -262,6 +262,14 @@ class ConfigPageTests(unittest.TestCase):
         self.assertLess(body.index("if (swkbChanged)"), body.index('$("#ez_symbols")'))
         self.assertLess(body.index("if (symbolsChanged)"), body.index('$("#symbols")'))
 
+    def test_nothing_is_saved_after_a_failed_load(self):
+        # 欄位是空的，存下去會蓋掉使用者的設定：新酷音在 saveConfig 擋；大易、酷倉的
+        # 「套用設定」到 pageReady（載入成功後）才有作用
+        script = os.path.join(CHEWING_DIR, "js", "config.js")
+        body = function_body(script, "saveConfig")
+        self.assertLess(body.index("if (!chewingConfigReady)"), body.index("$.ajax("))
+        self.assertIn('$("#ok").on(', function_body(os.path.join(CINBASE_CONFIG_DIR, "js", "config.js"), "pageReady"))
+
     def test_pages_use_one_wording(self):
         for path in glob.glob(os.path.join(CHEWING_DIR, "*.html")) + glob.glob(os.path.join(CINBASE_CONFIG_DIR, "*.htm")):
             with open(path, encoding="utf-8-sig") as f:

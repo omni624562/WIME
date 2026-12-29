@@ -442,6 +442,12 @@ impl CbTs {
             let current = self.cin.clone();
             if self.re_load_cin_table || current.is_none() {
                 self.re_load_cin_table = false;
+                // the new table reads cincount.json: write what the old one counted in
+                // the last minute first, or the new one's next save drops it
+                let shared = table.borrow().cin.clone();
+                for old in [&current, &shared].into_iter().flatten() {
+                    let _ = old.borrow_mut().save_count_file(true);
+                }
                 // parse the new table first; replace the old one only on success
                 let new_cin = match Cin::load(
                     &json_path,

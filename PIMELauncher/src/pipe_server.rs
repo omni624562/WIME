@@ -49,12 +49,13 @@ impl PipeServer {
         loop {
             let mut options = ServerOptions::new();
             options.first_pipe_instance(is_first_instance);
-            options.max_instances(254);
+            // no max_instances: at a limit every loop slept in the backoff below, and
+            // new windows had no input method for up to 30 s after others had closed
             options.pipe_mode(PipeMode::Byte);
 
             let created = {
-                let sa = PipeSecurityAttributes::new()
-                    .expect("Failed to create PipeSecurityAttributes");
+                let sa =
+                    PipeSecurityAttributes::new().expect("Failed to create PipeSecurityAttributes");
                 // Tokio 1.x allows creating with raw security attributes
                 unsafe {
                     options.create_with_security_attributes_raw(
@@ -95,7 +96,7 @@ impl PipeServer {
                     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
                 }
             }
-            // only now: with all instances in use this waits, and must not hold up
+            // only now: creating an instance can wait (backoff), and must not hold up
             // the client that was just accepted
             server = self.create_instance(false).await;
         }
@@ -154,8 +155,7 @@ impl PipeServer {
 
         // Phase 1: Wait for initial handshake.
         // Bound each read so a client that connects but never sends a handshake
-        // cannot pin a pipe instance (and its handler task) forever — 254 such
-        // silent connections would otherwise exhaust max_instances (DoS).
+        // cannot pin a pipe instance (and its handler task) forever.
         const HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
         loop {
             let result = match tokio::time::timeout(HANDSHAKE_TIMEOUT, line_reader.next()).await {
