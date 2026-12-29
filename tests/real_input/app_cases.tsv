@@ -1,9 +1,13 @@
-# 真實程式案例：名稱<TAB>程式（edge,wt）<TAB>輸入法<TAB>按鍵<TAB>預期文字（只有 edge）<TAB>說明
+# 真實程式案例：名稱<TAB>程式（edge,chrome,wt）<TAB>輸入法<TAB>按鍵<TAB>預期文字（瀏覽器才有）<TAB>說明
 # wt＝Windows Terminal 裡的 Claude Code，讀不到文字，要看擷取的圖；說明寫每張圖該看到什麼。
 # 大易的 w x f＝山水土（三碼、四碼碼表都有）；其他輸入法用預設鍵盤。
 edge-dayi	edge	dayi	w x f wait SPACE wait LEFT wait w x f wait ' wait BACK wait RIGHT wait	峰	送字、左移後插入峯、刪掉它
 edge-chewing	edge	chewing	r u p SPACE w u 0 SPACE c l 3 wait ENTER wait BACK wait LEFT wait s u 3 DOWN wait need 1 wait ENTER wait	今你天	整句送出、刪字、插入
 edge-checj	edge	checj	o n f wait SPACE wait BACK wait a b SPACE wait ESC wait LEFT wait o n f SPACE wait ESC wait	你明	送字、刪字、插入
 edge-phonetic	edge	phonetic	r u p SPACE wait 1 wait BACK wait w u 0 SPACE wait 1 wait LEFT wait s u 3 wait SPACE wait	你天	選字、刪字、插入
+chrome-dayi	chrome	dayi	w x f wait SPACE wait LEFT wait w x f wait ' wait BACK wait RIGHT wait	峰	送字、左移後插入峯、刪掉它
+chrome-chewing	chrome	chewing	r u p SPACE w u 0 SPACE c l 3 wait ENTER wait BACK wait LEFT wait s u 3 DOWN wait need 1 wait ENTER wait	今你天	整句送出、刪字、插入
+chrome-checj	chrome	checj	o n f wait SPACE wait BACK wait a b SPACE wait ESC wait LEFT wait o n f SPACE wait ESC wait	你明	送字、刪字、插入
+chrome-phonetic	chrome	phonetic	r u p SPACE wait 1 wait BACK wait w u 0 SPACE wait 1 wait LEFT wait s u 3 wait SPACE wait	你天	選字、刪字、插入
 wt-dayi	wt	dayi	w x f wait cand SPACE wait SPACE wait shot BACK wait LEFT wait w x f wait ' wait shot BACK wait shot RIGHT wait ^u wait shot		候選窗有峰、峯｜峰＋一個空格｜峯峰｜峰｜輸入框清空
 wt-chewing	wt	chewing	r u p SPACE w u 0 SPACE c l 3 wait DOWN wait need cand 1 wait ENTER wait SPACE wait shot BACK wait BACK wait LEFT wait s u 3 wait DOWN wait need 1 wait ENTER wait shot RIGHT wait ^u wait shot		候選窗有好｜今天好＋一個空格｜今你天｜輸入框清空

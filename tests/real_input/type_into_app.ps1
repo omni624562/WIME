@@ -1,4 +1,4 @@
-# 真實輸入測試：在 Edge 或 Windows Terminal 的 Claude Code 裡打字。
+# 真實輸入測試：在 Edge、Chrome 或 Windows Terminal 的 Claude Code 裡打字。
 # type_into_box.ps1 測一般文字框；這支測「只有在真的程式裡才會出現」的問題，例如
 # beta26 以前 Claude Code 送字後空白、方向、Backspace 全部沒反應（PR #111）。
 #
@@ -14,12 +14,12 @@
 #   need   候選窗必須開著，否則停止
 #   shot   擷取測試視窗上半部
 #   cand   擷取候選窗
-# Edge 的文字會讀回來和 -Want 比對；Windows Terminal 讀不到文字，要看擷取的圖。
+# Edge、Chrome 的文字會讀回來和 -Want 比對；Windows Terminal 讀不到文字，要看擷取的圖。
 #
 # wt 的 ENTER 會把輸入框的內容送給 Claude：每個 ENTER 前面都要有自己的 need
 # （候選窗開著＝還在組字，這時 Enter 只會送字），沒有的話整串按鍵都不執行。
 param(
-    [Parameter(Mandatory)][ValidateSet("edge", "wt")][string]$App,
+    [Parameter(Mandatory)][ValidateSet("edge", "chrome", "wt")][string]$App,
     [ValidateSet("dayi", "chewing", "checj", "phonetic")][string]$Profile = "dayi",
     [Parameter(Mandatory)][string]$Keys,
     [string]$Want,
@@ -104,7 +104,7 @@ public static class WimeAppKb {
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $prefix = "WIME-TEST|$($App.ToUpper())"
 $shots = [Collections.Generic.List[string]]::new()
-$h = [IntPtr]::Zero; $own = 0; $edgeData = $null; $activated = $false
+$h = [IntPtr]::Zero; $own = 0; $browserData = $null; $activated = $false
 $status = "done"; $text = $null
 
 function Mine { [WimeAppKb]::GetForegroundWindow() -eq $h -and [WimeAppKb]::FocusPid() -eq $own }
@@ -124,13 +124,14 @@ function Capture([IntPtr]$w, [int]$maxHeight) {
 if ([WimeAppKb]::Find($prefix) -ne [IntPtr]::Zero) { throw "已經有一個 $prefix 測試視窗，先把它關掉" }
 $prev = [WimeAppTsf]::Active()
 try {
-    if ($App -eq "edge") {
-        $edge = "${env:ProgramFiles(x86)}", $env:ProgramFiles | ForEach-Object { "$_\Microsoft\Edge\Application\msedge.exe" } | Where-Object { Test-Path $_ } | Select-Object -First 1
-        if (-not $edge) { throw "找不到 Edge" }
-        # 全新的暫存設定檔：不碰使用者的 Edge
-        $edgeData = Join-Path ([IO.Path]::GetTempPath()) ("wime-edge-" + [guid]::NewGuid().ToString("N"))
-        $url = ([Uri](Join-Path $PSScriptRoot "app_box.html")).AbsoluteUri
-        Start-Process $edge -ArgumentList "--user-data-dir=`"$edgeData`"", "--no-first-run", "--inprivate", "--disable-sync", "--no-default-browser-check", "--app=$url"
+    if ($App -ne "wt") {
+        $exe = @{ edge = "Microsoft\Edge\Application\msedge.exe"; chrome = "Google\Chrome\Application\chrome.exe" }[$App]
+        $browser = $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA | ForEach-Object { "$_\$exe" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $browser) { throw "找不到 $App" }
+        # 全新的暫存設定檔：不碰使用者的瀏覽器
+        $browserData = Join-Path ([IO.Path]::GetTempPath()) ("wime-browser-" + [guid]::NewGuid().ToString("N"))
+        $url = ([Uri](Join-Path $PSScriptRoot "app_box.html")).AbsoluteUri + "?" + $App.ToUpper()
+        Start-Process $browser -ArgumentList "--user-data-dir=`"$browserData`"", "--no-first-run", $(if ($App -eq "edge") { "--inprivate" } else { "--incognito" }), "--disable-sync", "--no-default-browser-check", "--app=$url"
     } else {
         $claude = (Get-Command claude.exe -ErrorAction Ignore).Source
         if (-not $claude) { $claude = "$env:USERPROFILE\.local\bin\claude.exe" }
@@ -171,16 +172,16 @@ try {
         }
     }
     Start-Sleep -Milliseconds 600
-    if ($App -eq "edge") { $text = ([WimeAppKb]::Title($h) -split '\|')[2] }
+    if ($App -ne "wt") { $text = ([WimeAppKb]::Title($h) -split '\|')[2] }
 } finally {
     if ($activated) { [void][WimeAppTsf]::Activate($prev) }
     if ($h -ne [IntPtr]::Zero) {
         [void][WimeAppKb]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
         for ($n = 0; $n -lt 25 -and [WimeAppKb]::Find($prefix) -ne [IntPtr]::Zero; $n++) { Start-Sleep -Milliseconds 200 }
     }
-    if ($edgeData) {
-        # Edge 關閉後還會佔用檔案一下子
-        for ($n = 0; $n -lt 15 -and (Test-Path $edgeData); $n++) { Start-Sleep -Milliseconds 400; Remove-Item $edgeData -Recurse -Force -ErrorAction Ignore }
+    if ($browserData) {
+        # 瀏覽器關閉後還會佔用檔案一下子
+        for ($n = 0; $n -lt 15 -and (Test-Path $browserData); $n++) { Start-Sleep -Milliseconds 400; Remove-Item $browserData -Recurse -Force -ErrorAction Ignore }
     }
 }
 $result = if ($status -ne "done") { "ABORT" } elseif ($App -eq "wt") { "LOOK" } elseif (-not $PSBoundParameters.ContainsKey("Want") -or $text -ceq $Want) { "OK" } else { "FAIL" }
