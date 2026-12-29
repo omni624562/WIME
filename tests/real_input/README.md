@@ -35,7 +35,7 @@ pwsh -STA -File tests\real_input\type_into_box.ps1 -Profile chewing -Keys "s u 3
 ## 新增案例
 在 `cases.tsv` 加一行（Tab 分隔）：輸入法、按鍵、預期文字、文字框（可省略）、說明。修 bug 時先用修正前的版本跑一次，確認案例真的會失敗。
 
-# 在真的程式裡打字（Edge、Windows Terminal 的 Claude Code）
+# 在真的程式裡打字（Edge、Chrome、Windows Terminal 的 Claude Code）
 
 有些問題連一般文字框都測不到，只在特定程式出現。例如 beta26 以前，大易在 Claude Code 送字後空白、方向、Backspace 全部沒反應：Windows Terminal 在組字中不會把按鍵交給程式，而輸入法留著一個看不見的空組字（PR #111）。用 node 或 python 寫的讀鍵程式重現不了，只有真的 Claude Code 會。
 
@@ -52,7 +52,7 @@ pwsh -File tests\real_input\install_and_compare.ps1 -Installer installer\WIME-<�
 
 ## 用法
 ```powershell
-pwsh -STA -File tests\real_input\run_app_cases.ps1                  # 全部，約 2 分鐘
+pwsh -STA -File tests\real_input\run_app_cases.ps1                  # 全部，約 3 分鐘
 pwsh -STA -File tests\real_input\run_app_cases.ps1 -Match "^wt"     # 只跑 Windows Terminal
 pwsh -STA -File tests\real_input\run_app_cases.ps1 -Match "dayi"    # 只跑大易
 ```
@@ -62,7 +62,7 @@ pwsh -STA -File tests\real_input\type_into_app.ps1 -App wt -Profile dayi -Keys "
 ```
 
 ## 判讀
-- `OK`／`FAIL`：Edge 的文字和預期相同／不同
+- `OK`／`FAIL`：瀏覽器的文字和預期相同／不同
 - `LOOK`：Windows Terminal 讀不到文字，依「說明」的順序看擷取的圖。**`LOOK` 不等於通過**
 - `ABORT`：沒有測完（失去焦點、候選窗沒出現、輸入法停用），原因在 status
 - 新酷音組字時，Claude Code 的灰色提示（`Try "…"`）會接在字後面，送字後消失；那不是打進去的字

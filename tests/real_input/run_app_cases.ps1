@@ -1,7 +1,7 @@
-# 跑 app_cases.tsv：在 Edge 和 Windows Terminal 的 Claude Code 裡實際打字。
+# 跑 app_cases.tsv：在 Edge、Chrome 和 Windows Terminal 的 Claude Code 裡實際打字。
 # 有案例失敗或中止時結束碼為 1；沒有可用的桌面或有人正在用鍵盤滑鼠時為 2。
 #
-#   pwsh -STA -File tests\real_input\run_app_cases.ps1                  # 全部，約 2 分鐘
+#   pwsh -STA -File tests\real_input\run_app_cases.ps1                  # 全部，約 3 分鐘
 #   pwsh -STA -File tests\real_input\run_app_cases.ps1 -Match "^wt"     # 只跑 Windows Terminal
 #   pwsh -STA -File tests\real_input\run_app_cases.ps1 -Match "dayi"    # 只跑大易
 param(
@@ -32,7 +32,7 @@ $rows = foreach ($line in Get-Content "$PSScriptRoot\app_cases.tsv" -Encoding ut
     $f = $line -split "`t"
     if ($Match -and $f[0] -notmatch $Match) { continue }
     $a = @{ Name = $f[0]; App = $f[1]; Profile = $f[2]; Keys = $f[3]; OutDir = $OutDir }
-    if ($f[1] -eq "edge") { $a.Want = $f[4] }
+    if ($f[1] -ne "wt") { $a.Want = $f[4] }
     try { $r = & "$PSScriptRoot\type_into_app.ps1" @a }
     catch { $r = [pscustomobject]@{ result = "ABORT"; name = $f[0]; status = "$_"; text = $null; want = $f[4]; shots = @() } }
     $r | Add-Member note $f[5] -PassThru
