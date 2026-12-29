@@ -507,6 +507,12 @@ $(function () {
     }
 
     function saveConfig(callbackFunc) {
+        // 設定沒有載入成功：頁面上是空的欄位，存下去會蓋掉使用者的設定
+        if (!chewingConfigReady) {
+            WimeDialog.alert({ title: "儲存失敗", message: "設定沒有載入，不能儲存。<br>請關閉此頁後重新開啟設定。", icon: "error" });
+            return false;
+        }
+
         if (!checkSymbolTables()) {
             return false;
         }
