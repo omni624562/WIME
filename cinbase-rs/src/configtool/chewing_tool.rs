@@ -33,13 +33,16 @@ const IMPORT_DONE: &str = "\n            <script type=\"text/javascript\">\n    
 
 /// read_text_file: symbols.dat / swkb.dat with a BOM, or saved in the ANSI code page
 fn read_text_file(path: &Path) -> std::io::Result<String> {
-    let raw = std::fs::read(path)?;
-    let utf8 = raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&raw);
+    Ok(decode_text(&std::fs::read(path)?))
+}
+
+fn decode_text(raw: &[u8]) -> String {
+    let utf8 = raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(raw);
     let text = match std::str::from_utf8(utf8) {
         Ok(t) => t.to_string(),
-        Err(_) => decode_mbcs(&raw).unwrap_or_else(|| String::from_utf8_lossy(&raw).into_owned()),
+        Err(_) => decode_mbcs(raw).unwrap_or_else(|| String::from_utf8_lossy(raw).into_owned()),
     };
-    Ok(text.replace("\r\n", "\n"))
+    text.replace("\r\n", "\n")
 }
 
 /// normalize_symbols: no blank lines (libchewing shows them as empty ` menu
@@ -144,12 +147,14 @@ impl ChewingTool {
     }
 
     /// ConfigHandler.load_config: defaults, the user's config.json over them, normalized
-    fn load_config(&self) -> Value {
+    fn load_config(&self) -> Result<Value, HttpError> {
         let defaults = default_values();
         let mut config = defaults.clone();
         let path = self.config_dir.join("config.json");
-        match std::fs::read(&path) {
-            Ok(raw) => {
+        match super::cinbase_tool::read_patiently("config.json", || {
+            crate::env::read_user_file(&path)
+        })? {
+            Some(raw) => {
                 let text =
                     match std::str::from_utf8(raw.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&raw)) {
                         Ok(t) => Some(t.to_string()),
@@ -166,36 +171,32 @@ impl ChewingTool {
                     None => log("config.json: cannot decode"),
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => log(&e.to_string()),
+            None => {}
         }
         // emptied fields (null) and values out of range show as the defaults
-        Value::Object(normalize_values(&config, &defaults))
+        Ok(Value::Object(normalize_values(&config, &defaults)))
     }
 
     /// ConfigHandler.load_data: the user's file, else libchewing's
-    fn load_data(&self, name: &str) -> String {
-        for path in [
-            self.config_dir.join(name),
-            self.assets.chewing_data_dir().join(name),
-        ] {
-            match read_text_file(&path) {
-                Ok(text) => return text,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
-                Err(_) => return String::new(),
-            }
-        }
-        String::new()
+    fn load_data(&self, name: &str) -> Result<String, HttpError> {
+        let path = self.config_dir.join(name);
+        let raw =
+            super::cinbase_tool::read_patiently(name, || crate::env::read_user_file(&path))?;
+        Ok(match raw {
+            Some(raw) => decode_text(&raw),
+            None if path.is_dir() => String::new(),
+            None => read_text_file(&self.assets.chewing_data_dir().join(name)).unwrap_or_default(),
+        })
     }
 
     fn get_config(&self) -> HandlerResult {
         let mut data = Map::new();
-        data.insert("config".into(), self.load_config());
+        data.insert("config".into(), self.load_config()?);
         data.insert(
             "symbols".into(),
-            Value::String(self.load_data("symbols.dat")),
+            Value::String(self.load_data("symbols.dat")?),
         );
-        data.insert("swkb".into(), Value::String(self.load_data("swkb.dat")));
+        data.insert("swkb".into(), Value::String(self.load_data("swkb.dat")?));
         let mut response = Response::new();
         response.write_json(&Value::Object(data));
         Ok(response)

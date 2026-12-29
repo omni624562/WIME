@@ -167,6 +167,8 @@ private:
 	// when the backend stopped answering (0 while it answers): printable keys are
 	// held only for a short while after that, then they reach the app again
 	ULONGLONG backendUnavailableSinceTick_;
+	// no reconnecting before this tick (0: any time). See kHandshakeRetryDelayMs
+	ULONGLONG handshakeRetryTick_ = 0;
 	// GetLastError() of the last failed connectPipe(): ERROR_FILE_NOT_FOUND means
 	// no launcher is running (startLauncherIfMissing)
 	DWORD lastConnectError_;

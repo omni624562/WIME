@@ -272,3 +272,95 @@ fn update_is_throttled() {
     assert_eq!(cfg.get("keyboardLayout"), Some(json!(0)));
     let _ = fs::remove_dir_all(&root);
 }
+
+/// config.json locked for a moment: keep the settings in use, do not write over the
+/// file, and read it again at the next check.
+#[test]
+fn locked_config_keeps_the_settings_and_is_read_again() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let root = temp_root();
+    let paths = || ConfigPaths {
+        appdata: root.clone(),
+        home: root.join("home"),
+        ..ConfigPaths::from_env()
+    };
+    let file = root.join("PIME").join("chedayi").join("config.json");
+    write(&file, br#"{"fontSize": 21}"#);
+    set_mtime(&file, T1);
+    let lock = || {
+        fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&file)
+            .unwrap()
+    };
+    let new = || {
+        let mut c = CinBaseConfig::with_paths(paths());
+        c.ime_dir_name = "chedayi".into();
+        c
+    };
+    let mut cfg = new();
+    cfg.load();
+    assert_eq!(cfg.font_size, 21);
+
+    write(&file, br#"{"fontSize": 23}"#);
+    set_mtime(&file, T2);
+    let held = lock();
+    cfg.last_update_time = 0.0;
+    cfg.update();
+    assert_eq!(cfg.font_size, 21, "kept while locked");
+    drop(held);
+    cfg.last_update_time = 0.0;
+    cfg.update();
+    assert_eq!(cfg.font_size, 23, "read again");
+
+    // locked when the program starts
+    let held = lock();
+    let mut cfg = new();
+    cfg.load();
+    let version = cfg.get_version();
+    drop(held);
+    cfg.save();
+    assert_eq!(fs::read(&file).unwrap(), br#"{"fontSize": 23}"#);
+    cfg.last_update_time = 0.0;
+    cfg.update();
+    assert_eq!(cfg.font_size, 23);
+    assert!(cfg.is_config_changed(&version));
+    assert!(!listing(file.parent().unwrap())
+        .to_string()
+        .contains("broken"));
+    let _ = fs::remove_dir_all(&root);
+}
+
+/// The whole data folder is gone for a while (a redirected profile): the settings in
+/// use stay, and the file is read again when it is back.
+#[test]
+fn unavailable_config_folder_keeps_the_settings() {
+    let root = temp_root();
+    let pime = root.join("PIME");
+    let file = pime.join("chedayi").join("config.json");
+    write(&file, br#"{"fontSize": 21}"#);
+    let mut cfg = CinBaseConfig::with_paths(ConfigPaths {
+        appdata: root.clone(),
+        home: root.join("home"),
+        ..ConfigPaths::from_env()
+    });
+    cfg.ime_dir_name = "chedayi".into();
+    cfg.load();
+    assert_eq!(cfg.font_size, 21);
+    let away = root.join("away");
+    fs::rename(&pime, &away).unwrap();
+    fs::write(&pime, b"").unwrap();
+    for _ in 0..2 {
+        cfg.last_update_time = 0.0;
+        cfg.update();
+        assert_eq!(cfg.font_size, 21);
+    }
+    fs::remove_file(&pime).unwrap();
+    fs::rename(&away, &pime).unwrap();
+    write(&file, br#"{"fontSize": 22}"#);
+    cfg.last_update_time = 0.0;
+    cfg.update();
+    assert_eq!(cfg.font_size, 22);
+    let _ = fs::remove_dir_all(&root);
+}

@@ -42,6 +42,9 @@ pub struct Learned {
     loaded: bool,
     dirty: bool,
     last_save: f64,
+    /// the file could not be read: it is read again, and merged, before it is written
+    unread: bool,
+    last_read: f64,
     /// the restore stamp when the file was read (restore_stamp.rs)
     restored: Option<std::time::SystemTime>,
 }
@@ -75,13 +78,17 @@ impl Learned {
     }
 
     fn ensure_loaded(&mut self) {
-        let restored = self
-            .path
-            .as_deref()
-            .and_then(Path::parent)
-            .and_then(crate::restore_stamp::current);
+        let restored = self.restore_stamp();
         if self.loaded {
-            if restored == self.restored {
+            if self.unread {
+                // nothing of the file is in memory yet
+                if !env::within(self.last_read, env::REREAD_INTERVAL_SECONDS) {
+                    self.read_again();
+                }
+                return;
+            }
+            // Err: the folder is unavailable, nothing was restored
+            if restored.is_err() || restored.is_ok_and(|s| s == self.restored) {
                 return;
             }
             // a backup was restored: what is in memory is the replaced data
@@ -89,19 +96,74 @@ impl Learned {
             self.dirty = false;
         }
         self.loaded = true;
-        self.restored = restored;
-        let Some(path) = &self.path else { return };
-        let Ok(text) = std::fs::read_to_string(path) else {
-            return;
+        self.restored = self.restore_stamp().unwrap_or(None);
+        self.last_read = env::time();
+        match self.read_file() {
+            Some(entries) => self.entries = entries,
+            None => self.unread = true,
+        }
+    }
+
+    fn restore_stamp(&self) -> std::io::Result<Option<std::time::SystemTime>> {
+        match self.path.as_deref().and_then(Path::parent) {
+            Some(dir) => crate::restore_stamp::current(dir),
+            None => Ok(None),
+        }
+    }
+
+    /// 之前讀不到的檔案再讀一次，合併進來；還是讀不到就回傳 false
+    fn read_again(&mut self) -> bool {
+        self.last_read = env::time();
+        let restored = self.restore_stamp().unwrap_or(None);
+        let Some(from_file) = self.read_file() else {
+            return false;
         };
-        match serde_json::from_str::<Value>(&text) {
-            Ok(v) => self.entries = parse_entries(&v),
+        self.merge(from_file);
+        self.restored = restored;
+        self.unread = false;
+        true
+    }
+
+    /// 檔案裡的聯想詞；None＝現在讀不到（被別的程式鎖住、資料夾連不上）
+    fn read_file(&self) -> Option<HashMap<String, Vec<Continuation>>> {
+        let Some(path) = &self.path else {
+            return Some(HashMap::new());
+        };
+        let Some(bytes) = env::read_user_file(path).ok()? else {
+            return Some(HashMap::new());
+        };
+        match serde_json::from_slice::<Value>(&bytes) {
+            Ok(v) => Some(parse_entries(&v)),
             Err(_) => {
-                // 留一份讀不懂的檔案，不讓下次存檔蓋掉
-                let mut backup = path.clone().into_os_string();
-                backup.push(".broken");
-                let _ = std::fs::copy(path, PathBuf::from(backup));
+                // 留一份讀不懂的檔案，不讓下次存檔蓋掉；留不了就先不要蓋
+                if !bytes.is_empty() {
+                    let mut backup = path.clone().into_os_string();
+                    backup.push(".broken");
+                    std::fs::copy(path, PathBuf::from(backup)).ok()?;
+                }
+                Some(HashMap::new())
             }
+        }
+    }
+
+    /// 把檔案裡的加進這段時間學到的
+    fn merge(&mut self, from_file: HashMap<String, Vec<Continuation>>) {
+        for (lead, conts) in from_file {
+            let list = self.entries.entry(lead).or_default();
+            for c in conts {
+                match list.iter_mut().find(|m| m.text == c.text) {
+                    Some(m) => {
+                        m.count = m.count.saturating_add(c.count);
+                        m.last = m.last.max(c.last);
+                    }
+                    None => list.push(c),
+                }
+            }
+            sort_list(list);
+            list.truncate(MAX_PER_LEAD);
+        }
+        if self.entries.len() > MAX_LEADS {
+            self.evict();
         }
     }
 
@@ -170,6 +232,7 @@ impl Learned {
         self.ensure_loaded();
         self.entries.clear();
         self.dirty = false;
+        self.unread = false;
         if let Some(path) = &self.path {
             if path.exists() {
                 let mut backup = path.clone().into_os_string();
@@ -191,8 +254,16 @@ impl Learned {
             return;
         }
         let now = env::time();
-        if !force && self.last_save > 0.0 && now - self.last_save < SAVE_INTERVAL_SECONDS {
+        if !force && env::within(self.last_save, SAVE_INTERVAL_SECONDS) {
             return;
+        }
+        if self.unread {
+            if !force && env::within(self.last_read, env::REREAD_INTERVAL_SECONDS) {
+                return;
+            }
+            if !self.read_again() {
+                return;
+            }
         }
         let Some(path) = self.path.clone() else {
             self.dirty = false;
@@ -507,5 +578,44 @@ mod tests {
         assert!(!is_han('，'));
         assert!(!is_han('a'));
         assert!(!is_han('ㄅ'));
+    }
+
+    /// 讀不到檔案時不能蓋掉它：讀得到了再合併
+    #[test]
+    fn a_locked_file_is_merged_later_not_overwritten() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = std::env::temp_dir().join(format!("wime-learned-locked-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("learned.json");
+        let mut l = Learned::with_path(path.clone());
+        l.add("今", "天");
+        l.save(true);
+        let lock = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)
+            .unwrap();
+        let mut l = Learned::with_path(path.clone());
+        l.add("今", "日");
+        l.add("今", "天");
+        l.save(true);
+        drop(lock);
+        l.save(true);
+        let mut again = Learned::with_path(path.clone());
+        assert_eq!(again.suggestions("今", 6), vec!["天", "日"]);
+        assert_eq!(again.count(), 2);
+
+        // 不是 UTF-8：留一份再重新開始
+        std::fs::write(&path, b"\xff\xfe{").unwrap();
+        let mut l = Learned::with_path(path.clone());
+        l.add("好", "的");
+        l.save(true);
+        assert_eq!(
+            std::fs::read(dir.join("learned.json.broken")).unwrap(),
+            b"\xff\xfe{"
+        );
+        assert_eq!(Learned::with_path(path).count(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

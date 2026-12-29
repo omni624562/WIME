@@ -13,10 +13,17 @@ use std::time::SystemTime;
 pub const RESTORE_STAMP_NAME: &str = "restored.stamp";
 
 /// The stamp for a file in %APPDATA%\PIME\<folder> (`dir` is that folder);
-/// None when nothing was ever restored.
-pub fn current(dir: &Path) -> Option<SystemTime> {
-    let path = dir.parent()?.join(RESTORE_STAMP_NAME);
-    std::fs::metadata(path).ok()?.modified().ok()
+/// None when nothing was ever restored. Err when that cannot be told because the
+/// folder is unavailable: not a sign of a restore.
+pub fn current(dir: &Path) -> std::io::Result<Option<SystemTime>> {
+    let Some(pime_dir) = dir.parent() else {
+        return Ok(None);
+    };
+    match std::fs::metadata(pime_dir.join(RESTORE_STAMP_NAME)).and_then(|m| m.modified()) {
+        Ok(t) => Ok(Some(t)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound && pime_dir.is_dir() => Ok(None),
+        Err(e) => Err(e),
+    }
 }
 
 /// Mark a restore in `pime_dir` (%APPDATA%\PIME).

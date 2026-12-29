@@ -369,7 +369,12 @@ impl BackendManager {
                     let now = Self::current_ms();
                     // only a request the backend answers can be waiting for output
                     if protocol::backend_input_expects_reply(&data) {
-                        last_request_time = Some(now);
+                        // keep the oldest unanswered one: a user who keeps typing (every
+                        // window reconnects and asks again) must not postpone the restart
+                        let last_out = last_output_time.load(Ordering::SeqCst);
+                        if last_request_time.map_or(true, |req_t| last_out >= req_t) {
+                            last_request_time = Some(now);
+                        }
                     }
                     info!("Backend {} received request from channel. Data len: {}. req_t={}", backend_name, data.len(), now);
 

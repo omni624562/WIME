@@ -680,11 +680,10 @@ fn decode_utf8_sig(raw: &[u8]) -> Option<&str> {
 }
 
 /// CinBaseConfig._readUserConfig
-pub(crate) fn read_user_config(filename: &Path) -> Result<Map<String, Value>, String> {
-    let raw = fs::read(filename).map_err(|e| e.to_string())?;
-    let text = match decode_utf8_sig(&raw) {
+pub(crate) fn parse_user_config(raw: &[u8]) -> Result<Map<String, Value>, String> {
+    let text = match decode_utf8_sig(raw) {
         Some(t) => t.to_string(),
-        None => decode_mbcs(&raw).ok_or("UnicodeDecodeError")?,
+        None => decode_mbcs(raw).ok_or("UnicodeDecodeError")?,
     };
     match serde_json::from_str::<Value>(&text).map_err(|e| e.to_string())? {
         Value::Object(m) => Ok(m),
@@ -710,6 +709,10 @@ pub struct CinBaseConfig {
     /// _lastUpdateTime (checkConfigChange resets it to 0.0 to force a re-read)
     pub last_update_time: f64,
     in_update: bool,
+    loaded: bool,
+    /// config.json is there but could not be read (locked by a scanner or a backup
+    /// program): update() tries again
+    read_failed: bool,
     pub paths: ConfigPaths,
 }
 
@@ -748,6 +751,8 @@ impl CinBaseConfig {
             version: [0.0; 7],
             last_update_time: 0.0,
             in_update: false,
+            loaded: false,
+            read_failed: false,
             paths,
         }
     }
@@ -892,6 +897,9 @@ impl CinBaseConfig {
     /// CinBaseConfig.load(): shipped defaults, then the user's config.json.
     pub fn load(&mut self) {
         self.store_fields();
+        let before = self.loaded.then(|| self.values.clone());
+        self.loaded = true;
+        self.read_failed = false;
 
         // Layer 1: the shipped per-IME defaults
         let default_config = self.get_default_config_dir().join("config.json");
@@ -914,7 +922,17 @@ impl CinBaseConfig {
         let mut user_values = Map::new();
         let result = (|| -> Result<(), String> {
             let f = filename.clone().unwrap();
-            if !f.exists() || file_size(&f).unwrap_or(0) == 0 {
+            // Err: locked, or its folder is unavailable; that is not "no config yet"
+            let raw = env::read_user_file(&f).map_err(|e| {
+                self.read_failed = true;
+                e.to_string()
+            })?;
+            if let Some(raw) = raw.filter(|raw| !raw.is_empty()) {
+                user_values = parse_user_config(&raw)?;
+                self.apply(user_values.clone());
+                return Ok(());
+            }
+            {
                 let legacy_dir = self.paths.home.join("PIME").join(&self.ime_dir_name);
                 let legacy = legacy_dir.join("config.json");
                 if !legacy.exists() || file_size(&legacy).unwrap_or(0) == 0 {
@@ -936,12 +954,25 @@ impl CinBaseConfig {
                 }
             }
             if let Some(f) = &filename {
-                user_values = read_user_config(f)?;
+                let raw = fs::read(f).map_err(|e| {
+                    self.read_failed = true;
+                    e.to_string()
+                })?;
+                user_values = parse_user_config(&raw)?;
                 self.apply(user_values.clone());
             }
             Ok(())
         })();
-        if result.is_err() {
+        if self.read_failed {
+            // not the shipped defaults: they would change the font, the layout and the
+            // table under the user's hands
+            if let Some(before) = before {
+                self.values = before;
+                self.load_fields();
+                self.update();
+                return;
+            }
+        } else if result.is_err() {
             backup_broken_config(filename.as_deref());
         }
         for key in RETIRED_KEYS {
@@ -1018,7 +1049,7 @@ impl CinBaseConfig {
     /// update(): at most every 3 seconds, re-read the file mtimes and reload
     /// when config.json changed.
     pub fn update(&mut self) {
-        if env::time() - self.last_update_time < 3.0 {
+        if env::within(self.last_update_time, 3.0) {
             return;
         }
         let config_time = mtime(&self.get_config_file("config.json")).unwrap_or(0.0);
@@ -1044,7 +1075,15 @@ impl CinBaseConfig {
             self.load();
             self.in_update = false;
         }
+        if self.read_failed {
+            self.version[0] = 0.0; // differs from the file's: the next update() reads it again
+        }
         self.last_update_time = env::time();
+    }
+
+    /// config.json is there but could not be read: these are not the user's settings
+    pub fn read_failed(&self) -> bool {
+        self.read_failed
     }
 
     pub fn get_version(&self) -> ConfigVersion {
@@ -1069,6 +1108,9 @@ impl CinBaseConfig {
 
     /// save(): config.json via a fsynced temporary file; errors are swallowed.
     pub fn save(&mut self) {
+        if self.read_failed {
+            return; // these are not the user's settings: do not write over them
+        }
         self.store_fields();
         let filename = self.get_config_file("config.json");
         let tmp = crate::chewing::userdict::temp_path_for(&filename);

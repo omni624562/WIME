@@ -16,8 +16,9 @@
 #   cand   擷取候選窗
 # Edge、Chrome 的文字會讀回來和 -Want 比對；Windows Terminal 讀不到文字，要看擷取的圖。
 #
-# wt 的 ENTER 會把輸入框的內容送給 Claude：每個 ENTER 前面都要有自己的 need
-# （候選窗開著＝還在組字，這時 Enter 只會送字），沒有的話整串按鍵都不執行。
+# wt 的 ENTER 會把輸入框的內容送給 Claude：只有新酷音可以用，而且每個 ENTER 前面都要有
+# 自己的 need（候選窗開著＝還在組字，這時 Enter 只會送字），否則整串按鍵都不執行。
+# 大易、酷倉送字後的聯想詞也是候選窗，注音選字就送出：這時 Enter 會送給 Claude。
 param(
     [Parameter(Mandatory)][ValidateSet("edge", "chrome", "wt")][string]$App,
     [ValidateSet("dayi", "chewing", "checj", "phonetic")][string]$Profile = "dayi",
@@ -43,7 +44,7 @@ foreach ($t in $tokens) {
     $k = $t -replace '^\^(?=.)', ''
     if (-not $named.ContainsKey($k) -and $k -notmatch '^[A-Za-z0-9]$') { throw "看不懂的按鍵記號：$t" }
     if ($App -eq "wt" -and ($k -eq "ENTER" -or $t -match '^\^[mj]$')) {
-        if ($t -ne "ENTER" -or -not $composing) { throw "wt 的 ENTER 前面要有 need，否則可能把內容送給 Claude" }
+        if ($t -ne "ENTER" -or -not $composing -or $Profile -ne "chewing") { throw "wt 的 ENTER 只能用在新酷音，而且前面要有 need，否則可能把內容送給 Claude" }
         $composing = $false
     } elseif ($t -notmatch '^[0-9]$') { $composing = $false }  # need 和 ENTER 之間只能選字
 }
@@ -139,7 +140,7 @@ try {
         $repo = Split-Path (Split-Path $PSScriptRoot)
         Start-Process wt.exe -ArgumentList "-w", "new", "--title", "`"$prefix`"", "--suppressApplicationTitle", "-d", "`"$repo`"", "`"$claude`""
     }
-    for ($n = 0; $n -lt 75 -and $h -eq [IntPtr]::Zero; $n++) { Start-Sleep -Milliseconds 200; $h = [WimeAppKb]::Find($prefix) }
+    for ($n = 0; $n -lt 300 -and $h -eq [IntPtr]::Zero; $n++) { Start-Sleep -Milliseconds 200; $h = [WimeAppKb]::Find($prefix) }
     if ($h -eq [IntPtr]::Zero) { throw "測試視窗沒有出現" }
     $own = [WimeAppKb]::Pid($h)
     Start-Sleep -Milliseconds $(if ($App -eq "wt") { 9000 } else { 800 })  # 等 Claude Code 畫好輸入框
@@ -153,6 +154,7 @@ try {
     else {
         foreach ($t in $tokens) {
             if ($t -ceq "wait") { Start-Sleep -Milliseconds 800; continue }
+            if (-not (Mine)) { $status = "aborted: 做 $t 之前測試視窗失去焦點"; break }
             if ($t -ceq "shot") { Capture $h 300; continue }
             if ($t -cin "need", "cand") {
                 $w = [WimeAppKb]::FindCand($own)
@@ -160,7 +162,6 @@ try {
                 if ($t -ceq "cand") { Capture $w 600 }
                 continue
             }
-            if (-not (Mine)) { $status = "aborted: 按 $t 之前測試視窗失去焦點"; break }
             $ctrl = $t.Length -gt 1 -and $t[0] -eq "^"
             $k = if ($ctrl) { $t.Substring(1) } else { $t }
             $vk = if ($named.ContainsKey($k)) { $named[$k] } else { [int][char]$k.ToUpper() }
@@ -175,6 +176,7 @@ try {
     if ($App -ne "wt") { $text = ([WimeAppKb]::Title($h) -split '\|')[2] }
 } finally {
     if ($activated) { [void][WimeAppTsf]::Activate($prev) }
+    if ($h -eq [IntPtr]::Zero) { $h = [WimeAppKb]::Find($prefix) }  # 逾時後才出現的視窗也要關
     if ($h -ne [IntPtr]::Zero) {
         [void][WimeAppKb]::PostMessage($h, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
         for ($n = 0; $n -lt 25 -and [WimeAppKb]::Find($prefix) -ne [IntPtr]::Zero; $n++) { Start-Sleep -Milliseconds 200 }

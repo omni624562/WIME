@@ -1069,6 +1069,10 @@ pub struct Cin {
     cincount: CinCount,
     count_dirty: bool,
     last_count_save_time: f64,
+    /// cincount.json could not be read: it is read again, and merged, before it is
+    /// written
+    count_unread: bool,
+    last_count_read_time: f64,
     /// the restore stamp when cincount.json was read (restore_stamp.rs)
     count_restored: Option<std::time::SystemTime>,
     count_dir: PathBuf,
@@ -1111,6 +1115,8 @@ impl Cin {
             cincount: IndexMap::new(),
             count_dirty: false,
             last_count_save_time: 0.0,
+            count_unread: false,
+            last_count_read_time: 0.0,
             count_restored: None,
             count_dir,
             char_to_keys: HashMap::new(),
@@ -1492,25 +1498,38 @@ impl Cin {
         Ok(self.count_dir.join(COUNT_FILE_NAME))
     }
 
-    /// loadCountFile(). A directory that cannot be created (no permission, a file
-    /// in its place) only means that there are no counts to load: an error here
-    /// made the whole table fail and nothing could be typed.
+    /// loadCountFile(). A file that cannot be read now, or a directory that cannot be
+    /// created (no permission, a file in its place), only means that there are no
+    /// counts yet: an error here made the whole table fail and nothing could be
+    /// typed. save_count_file reads it again before it writes.
     pub fn load_count_file(&mut self) -> Result<(), String> {
-        let Ok(filename) = self.get_count_file() else {
-            return Ok(());
-        };
-        self.count_restored = crate::restore_stamp::current(&self.count_dir);
-        let size = match std::fs::metadata(&filename) {
-            Ok(m) => m.len(),
-            Err(_) => return Ok(()),
-        };
-        if size == 0 {
-            return Ok(());
+        self.count_restored = crate::restore_stamp::current(&self.count_dir).unwrap_or(None);
+        self.last_count_read_time = env::time();
+        match self.read_count_file() {
+            Some((counts, changed)) => {
+                self.count_unread = false;
+                self.cincount.extend(counts);
+                if changed {
+                    self.count_dirty = true;
+                }
+            }
+            None => self.count_unread = true,
         }
-        let parsed: Result<PyVal, ()> = std::fs::read(&filename)
-            .ok()
-            .and_then(|b| String::from_utf8(b).ok())
-            .ok_or(())
+        Ok(())
+    }
+
+    /// The normalized counts in cincount.json and whether normalizing changed them
+    /// (none for a missing or damaged file). None when it cannot be read right now
+    /// and must not be written over.
+    fn read_count_file(&self) -> Option<(CinCount, bool)> {
+        let filename = self.get_count_file().ok()?;
+        let nothing = Some((IndexMap::new(), false));
+        let bytes = match env::read_user_file(&filename).ok()? {
+            Some(bytes) if !bytes.is_empty() => bytes,
+            _ => return nothing,
+        };
+        let parsed: Result<PyVal, ()> = String::from_utf8(bytes)
+            .map_err(|_| ())
             .and_then(|text| py_json_parse(&text).map_err(|_| ()));
         // (normalized counts, changed) or Err for any exception (backup below)
         let result: Result<Option<(CinCount, bool)>, ()> = parsed.and_then(|data| {
@@ -1537,32 +1556,51 @@ impl Cin {
             Ok(Some((normalized, changed)))
         });
         match result {
-            Ok(Some((normalized, changed))) => {
-                for (k, v) in normalized {
-                    self.cincount.insert(k, v);
-                }
-                if changed {
-                    self.count_dirty = true;
-                }
-            }
-            Ok(None) => {}
+            Ok(Some(counts)) => Some(counts),
+            Ok(None) => nothing,
             Err(()) => {
-                // keep a copy of the unreadable file before the next save overwrites it
-                if let Ok(mtime) = std::fs::metadata(&filename).and_then(|m| m.modified()) {
-                    let secs = match mtime.duration_since(std::time::UNIX_EPOCH) {
-                        Ok(d) => d.as_secs_f64().trunc() as i64,
-                        Err(e) => -(e.duration().as_secs_f64().trunc() as i64),
-                    };
-                    let mut backup = filename.clone().into_os_string();
-                    backup.push(format!(".broken-{}", secs));
-                    let backup = PathBuf::from(backup);
-                    if !backup.exists() {
-                        let _ = std::fs::copy(&filename, &backup);
-                    }
+                // keep a copy of the damaged file before the next save overwrites it;
+                // without a copy, do not overwrite it
+                let mtime = std::fs::metadata(&filename)
+                    .and_then(|m| m.modified())
+                    .ok()?;
+                let secs = match mtime.duration_since(std::time::UNIX_EPOCH) {
+                    Ok(d) => d.as_secs_f64().trunc() as i64,
+                    Err(e) => -(e.duration().as_secs_f64().trunc() as i64),
+                };
+                let mut backup = filename.clone().into_os_string();
+                backup.push(format!(".broken-{}", secs));
+                let backup = PathBuf::from(backup);
+                if !backup.exists() {
+                    std::fs::copy(&filename, &backup).ok()?;
                 }
+                nothing
             }
         }
-        Ok(())
+    }
+
+    /// Adds the counts of this session to those of the file that could not be read
+    /// when the table was loaded.
+    fn merge_counts(&mut self, mut from_file: CinCount) {
+        for (key, entries) in std::mem::take(&mut self.cincount) {
+            let known = from_file.entry(key).or_default();
+            for (ch, new) in entries {
+                let Some(old) = known.get_mut(&ch) else {
+                    known.insert(ch, new);
+                    continue;
+                };
+                old.count = old.count.saturating_add(new.count);
+                if new.last.as_f64() > old.last.as_f64() {
+                    old.last = new.last;
+                }
+                for (previous, n) in new.prev {
+                    let v = old.prev.entry(previous).or_insert(0);
+                    *v = v.saturating_add(n);
+                }
+                old.prev = trim_context_counts(&old.prev, "");
+            }
+        }
+        self.cincount = from_file;
     }
 
     /// saveCountFile(force): at most once a minute unless forced; temp file,
@@ -1575,17 +1613,27 @@ impl Cin {
         if !self.count_dirty {
             return Ok(());
         }
-        if crate::restore_stamp::current(&self.count_dir) != self.count_restored {
+        if self.count_unread {
+            if !force && env::within(self.last_count_read_time, env::REREAD_INTERVAL_SECONDS) {
+                return Ok(());
+            }
+            self.last_count_read_time = env::time();
+            let restored = crate::restore_stamp::current(&self.count_dir).unwrap_or(None);
+            let Some((from_file, _)) = self.read_count_file() else {
+                return Ok(());
+            };
+            self.merge_counts(from_file);
+            self.count_restored = restored;
+            self.count_unread = false;
+        }
+        if crate::restore_stamp::current(&self.count_dir).is_ok_and(|s| s != self.count_restored) {
             // a backup was restored: use its counts, do not write over them
             self.cincount = IndexMap::new();
             self.count_dirty = false;
             return self.load_count_file();
         }
         let now = env::time();
-        if !force
-            && self.last_count_save_time > 0.0
-            && now - self.last_count_save_time < COUNT_SAVE_INTERVAL_SECONDS
-        {
+        if !force && env::within(self.last_count_save_time, COUNT_SAVE_INTERVAL_SECONDS) {
             return Ok(());
         }
         let Ok(filename) = self.get_count_file() else {

@@ -104,6 +104,40 @@ class DamagedUserFileTests(unittest.TestCase):
         self.check([("keyboardLayout=%r" % (value,), "chephonetic", with_config("chephonetic", {"keyboardLayout": value}))
                     for value in (None, "", "x", -1, 4, 10 ** 12, 1e300, [], {})])
 
+    def test_changing_a_table_setting_keeps_the_latest_counts(self):
+        # 使用次數一分鐘才存一次；以前這時改碼表設定，新碼表先讀舊檔，還沒存的次數就不見了
+        found = {}
+        folder = []
+
+        def prepare(appdata):
+            folder.append(os.path.join(appdata, "PIME", "chedayi"))
+            os.makedirs(folder[0])
+
+        def count():
+            with open(os.path.join(folder[0], "cincount.json"), encoding="utf-8") as f:
+                data = json.load(f)
+            return sum(e["count"] for chars in data.values() for e in chars.values())
+
+        for change in (False, True):
+            folder.clear()
+            backend = driver.Backend([RUST_BACKEND], "chedayi", prepare=prepare)
+            try:
+                session = driver.Session(backend, "client", "chedayi", [])
+                session.start()
+                steps = TYPED["chedayi"][0].split()
+                for index, step in enumerate(steps):
+                    session.step(index, step)
+                    if index == 5 and change:
+                        with open(os.path.join(folder[0], "config.json"), "w", encoding="utf-8") as f:
+                            json.dump({"ignorePrivateUseArea": False}, f)
+                        session.step(100, {"wait": 5})
+                session.stop()
+                found[change] = count()
+            finally:
+                backend.close()
+        self.assertGreater(found[False], 1)
+        self.assertEqual(found[True], found[False])
+
     def test_chewing_numbers_too_large(self):
         # 以前啟用到一半就停住，後面的設定都沒套用
         self.check([(key, "chewing", with_config("chewing", {key: 10 ** 12}))
